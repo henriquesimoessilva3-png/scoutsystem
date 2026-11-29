@@ -443,7 +443,7 @@ async function criarComp(ut,sid,nome){
     logJ('Lendo os grupos…');
     const sel={}; let ordem=0;
     try{ const st=await sofa(`/unique-tournament/${ut}/season/${sid}/standings/total`);
-      for(const g of st.standings||[]){ const gn=String(g.name||'').replace(/^.*,\s*/,'').replace(/^Group/i,'GRUPO'); for(const row of g.rows||[]){ const t=row.team; sel[t.id]={nome:nomePT(t),grupo:gn.toUpperCase(),ordem:ordem++,a2:t.country&&t.country.alpha2||null,tid:t.id}; } }
+      for(const g of st.standings||[]){ if(/third|terceir/i.test(g.name||'')) continue; const gn=String(g.name||'').replace(/^.*,\s*/,'').replace(/^Group/i,'GRUPO'); for(const row of g.rows||[]){ const t=row.team; sel[t.id]={nome:nomePT(t),grupo:gn.toUpperCase(),ordem:ordem++,a2:t.country&&t.country.alpha2||null,tid:t.id}; } }
     }catch(e){ logJ('  sem tabela de grupos: '+e.message); }
     if(!Object.keys(sel).length){ const ts=(await sofa(`/unique-tournament/${ut}/season/${sid}/teams`)).teams||[]; ts.forEach(t=>sel[t.id]={nome:nomePT(t),grupo:'SELEÇÕES',ordem:ordem++,a2:t.country&&t.country.alpha2||null,tid:t.id}); }
     logJ(`${Object.keys(sel).length} seleções.`);
@@ -459,14 +459,43 @@ async function criarComp(ut,sid,nome){
 const PAIS_PT={'Argentina':'Argentina','Brazil':'Brasil','Uruguay':'Uruguai','Paraguay':'Paraguai','Chile':'Chile','Colombia':'Colômbia','Ecuador':'Equador','Venezuela':'Venezuela','Peru':'Peru','Bolivia':'Bolívia','Mexico':'México','USA':'Estados Unidos','United States':'Estados Unidos','Canada':'Canadá','Costa Rica':'Costa Rica','Panama':'Panamá','Honduras':'Honduras','Haiti':'Haiti','Cuba':'Cuba','Jamaica':'Jamaica','El Salvador':'El Salvador','Guatemala':'Guatemala','Dominican Republic':'República Dominicana','England':'Inglaterra','France':'França','Germany':'Alemanha','Spain':'Espanha','Portugal':'Portugal','Italy':'Itália','Netherlands':'Holanda','Belgium':'Bélgica','Croatia':'Croácia','Serbia':'Sérvia','Denmark':'Dinamarca','Greece':'Grécia','Ireland':'Irlanda','Republic of Ireland':'Irlanda','Romania':'Romênia','Montenegro':'Montenegro','Austria':'Áustria','Switzerland':'Suíça','Poland':'Polônia','Czechia':'Tchéquia','Scotland':'Escócia','Norway':'Noruega','Sweden':'Suécia','Turkey':'Turquia','Türkiye':'Turquia','Japan':'Japão','South Korea':'Coreia do Sul','Korea Republic':'Coreia do Sul','North Korea':'Coreia do Norte','China':'China','Australia':'Austrália','New Zealand':'Nova Zelândia','New Caledonia':'Nova Caledônia','Fiji':'Fiji','Tahiti':'Taiti','Saudi Arabia':'Arábia Saudita','Qatar':'Catar','UAE':'Emirados','United Arab Emirates':'Emirados','Uzbekistan':'Uzbequistão','Tajikistan':'Tajiquistão','Iran':'Irã','Iraq':'Iraque','Indonesia':'Indonésia','Vietnam':'Vietnã','Thailand':'Tailândia','India':'Índia','Egypt':'Egito','Morocco':'Marrocos','Algeria':'Argélia','Tunisia':'Tunísia','Senegal':'Senegal','Mali':'Mali','Ivory Coast':'Costa do Marfim',"Côte d'Ivoire":'Costa do Marfim','Ghana':'Gana','Nigeria':'Nigéria','Cameroon':'Camarões','Burkina Faso':'Burkina Faso','South Africa':'África do Sul','Zambia':'Zâmbia','Uganda':'Uganda','Tanzania':'Tanzânia','Mozambique':'Moçambique','Angola':'Angola','Gambia':'Gâmbia','Guinea':'Guiné','Kenya':'Quênia'};
 function nomePT(t){ const n=String(t.name||'').replace(/\s+U\d{2}$/,'').trim(); return PAIS_PT[n]||PAIS_PT[t.country&&t.country.name]||n; }
 
+// Convocados de verdade = quem esteve na súmula (titular ou banco) de algum jogo da competição. A lista do time no
+// SofaScore traz gente de fora da convocação (Egito 35, Costa Rica 34...); a súmula dá os 21 e o número da camisa.
+let _sumulas=null, _sumKey='';
+async function sumulasTorneio(cid=CID){
+  const L=LISTA[cid]||{}; if(!L.ut) return {};
+  if(_sumulas&&_sumKey===cid) return _sumulas;
+  const evs=[];
+  for(let p=0;p<12;p++){ let r; try{ r=await sofa(`/unique-tournament/${L.ut}/season/${L.sid}/events/last/${p}`); }catch(e){ break; } (r.events||[]).forEach(e=>evs.push(e)); if(!r.hasNextPage) break; }
+  logJ(`${evs.length} jogos já disputados — lendo as súmulas…`);
+  const T={};
+  for(const [i,e] of evs.entries()){
+    try{ const lu=await sofa(`/event/${e.id}/lineups`);
+      for(const lado of ['home','away']){ const tid=String((lado==='home'?e.homeTeam:e.awayTeam).id); T[tid]=T[tid]||{};
+        for(const x of (lu[lado]&&lu[lado].players)||[]){ const pl=x.player||{}; T[tid][pl.id]={num:x.shirtNumber||x.jerseyNumber||pl.jerseyNumber||null,p:pl}; } }
+    }catch(er){}
+    if(i%10===9) logJ(`  ${i+1}/${evs.length} súmulas`);
+  }
+  _sumulas=T; _sumKey=cid; return T;
+}
 async function carregarConvocados(ids,cid=CID,atual=null){
   const S=atual||((D&&D.selecoes)||{});
+  const SUM=await sumulasTorneio(cid);
   for(const [i,k] of ids.entries()){
-    const s=S[k]||{}; const tid=s.tid||k;
+    const s=S[k]||{}; const tid=String(s.tid||k);
     try{ const ps=(await sofa(`/team/${tid}/players`)).players||[];
-      const conv={}; ps.forEach(x=>{ const c=convDe(x); const old=(s.convocados||{})[c.pid]||{}; conv[c.pid]={...c,...(old.foto?{foto:old.foto}:{}),...(old.contrato?{contrato:old.contrato}:{}),...(old.pe?{pe:old.pe}:{})}; });
+      const sm=SUM[tid]||{}, temSum=Object.keys(sm).length>=11;
+      const todos={}; ps.forEach(x=>{ const c=convDe(x); todos[c.pid]=c; });
+      Object.entries(sm).forEach(([pid,v])=>{ if(!todos[pid]) todos[pid]=convDe(v.p); });
+      const conv={};
+      Object.values(todos).forEach(c=>{
+        if(temSum&&!sm[c.pid]) return;                       // fora da súmula: não foi convocado
+        if(sm[c.pid]&&sm[c.pid].num) c.num=sm[c.pid].num;
+        const old=(s.convocados||{})[c.pid]||{};
+        conv[c.pid]={...c,...(old.foto?{foto:old.foto}:{}),...(old.contrato?{contrato:old.contrato}:{}),...(old.pe?{pe:old.pe}:{})};
+      });
       await db.ref(`${RAIZ}/dados/${chaveFB(cid)}/selecoes/${k}/convocados`).set(conv);
-      logJ(`[${i+1}/${ids.length}] ${s.nome||k}: ${ps.length} jogadores`);
+      logJ(`[${i+1}/${ids.length}] ${s.nome||k}: ${Object.keys(conv).length} convocados${temSum?' (súmulas)':' (lista do SofaScore — sem súmula ainda)'}`);
     }catch(e){ logJ(`[${i+1}/${ids.length}] ${s.nome||k}: ERRO ${e.message}`); }
   }
 }
