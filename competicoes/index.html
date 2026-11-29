@@ -172,6 +172,9 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .pc.cima .bts{top:auto;bottom:calc(100% + 6px)}
 .pc.selc .bts{display:flex}.pc.selc{z-index:9;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.5)}
 .pc{cursor:pointer}
+.campo .zn{position:absolute;display:none;border:2px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.06);border-radius:6px;pointer-events:none}
+.campo .zn span{position:absolute;left:4px;top:2px;font:700 11px Arial;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.campo.zonas .zn{display:block}
 
 .pc .bts span{font:700 13px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:5px;padding:3px 7px;color:#fff;cursor:pointer}
 .pc .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
@@ -407,23 +410,41 @@ function abrirDP(){ DP_ON=true; document.getElementById('dpov').classList.add('o
 function fecharDP(){ DP_ON=false; document.getElementById('dpov').classList.remove('on'); document.getElementById('dpc').innerHTML=''; }
 function zoomDP(){ const sl=document.querySelector('#dpc .slide'); if(sl) sl.style.zoom=Math.min(innerWidth*.96/1920,(innerHeight-60)/1080).toFixed(4); }
 function zoomBest(){ const pr=document.getElementById('princ'), sl=pr.querySelector('.slide'); if(sl) sl.style.zoom=Math.min(pr.clientWidth/1920,pr.clientHeight/1080).toFixed(4); }
-// tira sobreposição: cards arrastados ficam onde estão; os automáticos sobem/descem (depois andam no x) até achar lugar livre
+/* zonas do campo por posição (em % do campo; ataque para a direita, y alto = lado direito do time).
+   Zagueiros ficam na largura da área; laterais e extremos nos corredores; ninguém sai da sua zona. */
+const ZONAS={GOL:[0,12,26,74],ZE:[12,30,20,50],ZD:[12,30,50,80],LE:[16,50,0,20],LD:[16,50,80,100],
+  VOL:[30,46,22,78],MED:[46,61,20,80],MEIA:[61,75,22,78],EE:[58,92,0,22],ED:[58,92,78,100],ATA:[75,100,24,76]};
+function zonaPx(pos,W,H){ const z=ZONAS[pos]||[0,100,0,100]; return {l:z[0]/100*W,r:z[1]/100*W,t:z[2]/100*H,b:z[3]/100*H}; }
+function prenderNaZona(el,cx,cy,W,H){ const z=zonaPx(el.dataset.pos,W,H), w=el.offsetWidth/2+3, h=el.offsetHeight/2+3;
+  const lim=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));
+  return [lim(lim(cx,z.l+Math.min(w,(z.r-z.l)/2),z.r-Math.min(w,(z.r-z.l)/2)),w,W-w), lim(lim(cy,z.t+Math.min(h,(z.b-z.t)/2),z.b-Math.min(h,(z.b-z.t)/2)),h,H-h)]; }
+// arrumação: cards arrastados ficam onde estão; os automáticos ocupam vagas dentro da zona da posição (mais perto do centro primeiro)
 function desembolar(root){
-  const campo=root&&root.querySelector('.campo'); if(!campo) return; const R={width:campo.offsetWidth,height:campo.offsetHeight}; if(!R.width) return;
-  const els=[...campo.querySelectorAll('.pc')], ocup=[], G=6;
-  const bate=(a)=>ocup.some(b=>a.l<b.r+G&&a.r>b.l-G&&a.t<b.b+G&&a.b>b.t-G);
+  const campo=root&&root.querySelector('.campo'); if(!campo) return; const W=campo.offsetWidth,H=campo.offsetHeight; if(!W) return;
+  const els=[...campo.querySelectorAll('.pc')], ocup=[], G=5;
   const ret=(el,cx,cy)=>{ const w=el.offsetWidth,h=el.offsetHeight; return {l:cx-w/2,r:cx+w/2,t:cy-h/2,b:cy+h/2}; };
-  els.filter(e=>e.dataset.auto!=='1').forEach(e=>{ ocup.push(ret(e,parseFloat(e.style.left)/100*R.width,parseFloat(e.style.top)/100*R.height)); });
-  els.filter(e=>e.dataset.auto==='1').forEach(e=>{
-    const w=e.offsetWidth,h=e.offsetHeight, x0=parseFloat(e.style.left)/100*R.width, y0=parseFloat(e.style.top)/100*R.height;
-    const lim=(v,m,M)=>Math.max(m,Math.min(M,v));
-    let achou=null;
-    for(let dx=0;dx<=4&&!achou;dx++) for(const sx of dx?[1,-1]:[1]){ for(let i=0;i<14;i++){ const dy=(i%2?-1:1)*Math.ceil(i/2)*(h+G);
-      const cx=lim(x0+sx*dx*(w+G),w/2+4,R.width-w/2-4), cy=lim(y0+dy,h/2+4,R.height-h/2-4); const r=ret(e,cx,cy);
-      if(!bate(r)){ achou=[cx,cy,r]; break; } } if(achou) break; }
-    if(!achou){ const r=ret(e,x0,y0); achou=[x0,y0,r]; }
-    e.style.left=(achou[0]/R.width*100)+'%'; e.style.top=(achou[1]/R.height*100)+'%'; ocup.push(achou[2]);
-  });
+  const bate=a=>ocup.some(b=>a.l<b.r+G&&a.r>b.l-G&&a.t<b.b+G&&a.b>b.t-G);
+  els.filter(e=>e.dataset.auto!=='1').forEach(e=>{ const [x,y]=prenderNaZona(e,parseFloat(e.style.left)/100*W,parseFloat(e.style.top)/100*H,W,H);
+    e.style.left=(x/W*100)+'%'; e.style.top=(y/H*100)+'%'; ocup.push(ret(e,x,y)); });
+  const porPos={}; els.filter(e=>e.dataset.auto==='1').forEach(e=>(porPos[e.dataset.pos]=porPos[e.dataset.pos]||[]).push(e));
+  for(const [pos,lista] of Object.entries(porPos)){
+    const z=zonaPx(pos,W,H), w=lista[0].offsetWidth+G, h=lista[0].offsetHeight+G, cx=(z.l+z.r)/2, cy=(z.t+z.b)/2;
+    const cols=Math.max(1,Math.floor((z.r-z.l)/w)), rowsZ=Math.max(1,Math.floor((z.b-z.t)/h));
+    const vagas=[];   // grade centrada na zona; se faltar vaga, cresce para fora (sempre dentro do campo)
+    for(let ext=0;vagas.length<lista.length+ocup.length&&ext<6;ext++){
+      vagas.length=0; const C=cols, Rr=rowsZ+ext*2;
+      for(let r=0;r<Rr;r++) for(let c=0;c<C;c++){ const x=cx+(c-(C-1)/2)*w, y=cy+(r-(Rr-1)/2)*h;
+        if(y-h/2<-1||y+h/2>H+1||x-w/2<-1||x+w/2>W+1) continue; vagas.push([x,y]); }
+    }
+    vagas.sort((a,b)=>Math.hypot(a[0]-cx,(a[1]-cy)*1.4)-Math.hypot(b[0]-cx,(b[1]-cy)*1.4));
+    lista.forEach(e=>{ let v=vagas.find(v=>!bate(ret(e,v[0],v[1]))); if(!v) v=vagas[0]||[cx,cy];
+      const [x,y]=prenderNaZona(e,v[0],v[1],W,H); const rr=ret(e,v[0],v[1]); ocup.push(rr);
+      e.style.left=(v[0]/W*100)+'%'; e.style.top=(v[1]/H*100)+'%'; });
+  }
+}
+function mostrarZonas(campo,on){
+  if(on&&!campo.querySelector('.zn')) campo.insertAdjacentHTML('beforeend',Object.entries(ZONAS).map(([k,z])=>`<div class="zn" style="left:${z[0]}%;width:${z[1]-z[0]}%;top:${z[2]}%;height:${z[3]-z[2]}%"><span>${(P11[k]||[k,k])[1]}</span></div>`).join(''));
+  campo.classList.toggle('zonas',!!on);
 }
 // lista sem rolagem: alarga a coluna (até 34% da tela), depois aperta os cards, depois 4 por linha
 function caberJogs(){ const wk=document.querySelector('.wk'), j=wk&&wk.querySelector('.jogs'); if(!j) return;
@@ -497,7 +518,7 @@ function posEf(s,c){
   return p;
 }
 function xyPadrao(c,usados,s){
-  let [x,y]=(P11[posEf(s,c)]||[0,0,50,50]).slice(2);
+  const z=ZONAS[posEf(s,c)]; let [x,y]=z?[(z[0]+z[1])/2,(z[2]+z[3])/2]:[50,50];
   let t=0; while(usados.some(u=>Math.abs(u[0]-x)<13&&Math.abs(u[1]-y)<15)&&t<8){ y+= (t%2?-1:1)*16*(Math.floor(t/2)+1); y=Math.max(8,Math.min(92,y)); t++; }
   usados.push([x,y]); return [x,y];
 }
@@ -508,7 +529,7 @@ function cardCampo(c,x,y,path,flag,k,s){
   const q=encodeURIComponent(c.nome||'');
   const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" onclick="return abrirPerfil(event,'tm','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" onclick="return abrirPerfil(event,'ogol','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no ogol">ogol</a>`;
   const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
-  return `<div class="pc${ehNovo(c)?' novo':''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
+  return `<div class="pc${ehNovo(c)?' novo':''}" data-pos="${pe}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
     <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
 }
 function slideCampo(k,s){
@@ -639,10 +660,12 @@ function ligarArraste(root){
   root.querySelectorAll('.pc').forEach(el=>{
     el.addEventListener('pointerdown',ev=>{
       if(ev.target.closest('.bts')) return;
-      const campo=el.parentElement, r=campo.getBoundingClientRect(); el.setPointerCapture(ev.pointerId); el.classList.add('arr');
+      const campo=el.parentElement, r=campo.getBoundingClientRect(), W=campo.offsetWidth, H=campo.offsetHeight, k=r.width/W||1, x0=ev.clientX, y0=ev.clientY;
+      el.setPointerCapture(ev.pointerId); el.classList.add('arr');
       let x=null,y=null;
-      const mv=e=>{ x=Math.max(4,Math.min(96,(e.clientX-r.left)/r.width*100)); y=Math.max(6,Math.min(94,(e.clientY-r.top)/r.height*100)); el.style.left=x+'%'; el.style.top=y+'%'; };
-      const up=()=>{ el.removeEventListener('pointermove',mv); el.classList.remove('arr'); if(x==null){ selCard(el); return; } if(x!=null){ const p=el.dataset.path; if(p.startsWith('bestof/')) atualizar({[p+'/x']:+x.toFixed(1),[p+'/y']:+y.toFixed(1)}); else gravar(p,{x:+x.toFixed(1),y:+y.toFixed(1)}); } };
+      const mv=e=>{ if(x==null&&Math.hypot(e.clientX-x0,e.clientY-y0)<5) return; if(x==null) mostrarZonas(campo,true);
+        const [px,py]=prenderNaZona(el,(e.clientX-r.left)/k,(e.clientY-r.top)/k,W,H); x=px/W*100; y=py/H*100; el.style.left=x+'%'; el.style.top=y+'%'; };
+      const up=()=>{ el.removeEventListener('pointermove',mv); el.classList.remove('arr'); mostrarZonas(campo,false); if(x==null){ selCard(el); return; } if(x!=null){ const p=el.dataset.path; if(p.startsWith('bestof/')) atualizar({[p+'/x']:+x.toFixed(1),[p+'/y']:+y.toFixed(1)}); else gravar(p,{x:+x.toFixed(1),y:+y.toFixed(1)}); } };
       el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up,{once:true});
     });
   });
