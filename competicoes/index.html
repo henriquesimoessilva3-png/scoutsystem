@@ -168,8 +168,11 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .cv.novo{background:#2b1d4d;border-color:#5b45a0}.cv.novo.dest{border-color:var(--ciano)}
 .cv .gen{position:absolute;left:10px;bottom:34px;font:700 12px Arial;background:var(--roxo);color:#fff;padding:2px 6px;border-radius:3px;letter-spacing:.5px}
 .pc.novo{background:#2b1d4d}.pc.novo .h{background:var(--roxo)}.pc.novo .h span{color:#fff}
-.pc .bts{position:absolute;right:-2px;bottom:100%;padding-bottom:3px;display:none;gap:4px;z-index:3}
-.pc:hover .bts,.pc .bts:hover,.pc .bts:focus-within{display:flex}.pc:hover{z-index:6}
+.pc .bts{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);display:none;gap:4px;z-index:3;background:#eef2f6;border-radius:9px;padding:5px;box-shadow:0 4px 14px rgba(0,0,0,.55);white-space:nowrap;align-items:center}
+.pc.cima .bts{top:auto;bottom:calc(100% + 6px)}
+.pc.selc .bts{display:flex}.pc.selc{z-index:9;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.5)}
+.pc{cursor:pointer}
+
 .pc .bts span{font:700 13px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:5px;padding:3px 7px;color:#fff;cursor:pointer}
 .pc .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
 .pc .mk{position:absolute;left:50%;top:-12px;transform:translateX(-50%);z-index:2}.wk .pc .mk .sl{width:22px;height:22px;font-size:13px}.wk .pc .mk .sl.bo{font-size:11px}
@@ -391,7 +394,7 @@ function render(){
   const bb=document.getElementById('btBest'); if(bb){ bb.textContent=BEST_MODE?'◀ Voltar à seleção':`🏆 The Best Of${best?' ('+best+')':''}`; bb.className=BEST_MODE?'':'cz'; }
   lado.innerHTML=html||'<div style="padding:10px;color:#666">Sem seleções. Clique em ↻ SofaScore de todas.</div>';
   pr.classList.toggle('best',BEST_MODE);
-  if(BEST_MODE){ pr.innerHTML=slideBest(); zoomBest(); desembolar(pr); ligarArraste(pr); return; }
+  if(BEST_MODE){ pr.innerHTML=slideBest(); zoomBest(); desembolar(pr); ligarArraste(pr); aplicarSelCard(); return; }
   const s=S[SEL];
   if(!s){ pr.innerHTML='<div class="vazio">Escolha uma seleção.</div>'; return; }
   pr.innerHTML=telaTrab(SEL,s);
@@ -428,7 +431,18 @@ function caberJogs(){ const wk=document.querySelector('.wk'), j=wk&&wk.querySele
   const passos=[[larg[0],''],[larg[1],''],[larg[1],'ap1'],[larg[2],'ap1'],[larg[2],'ap1 ap2']];
   for(const [w,cl] of passos){ wk.style.setProperty('--esq',Math.round(w)+'px'); wk.classList.remove('ap1','ap2'); cl&&cl.split(' ').forEach(c=>wk.classList.add(c)); if(j.scrollHeight<=j.clientHeight+1) break; }
 }
-function ajustarCampo(){ caberJogs(); const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; desembolar(w); }
+/* clique no card do campo: abre o menu (posição, TM, ogol, ★, 🏆, ✕) fixo embaixo dele até clicar fora */
+let CARD_SEL=null;
+function selCard(el){ const p=el.dataset.path; CARD_SEL=CARD_SEL===p?null:p; aplicarSelCard(); }
+function aplicarSelCard(){
+  document.querySelectorAll('.pc.selc').forEach(e=>e.classList.remove('selc','cima'));
+  if(!CARD_SEL) return; const el=[...document.querySelectorAll('.pc')].find(e=>e.dataset.path===CARD_SEL); if(!el){ CARD_SEL=null; return; }
+  el.classList.add('selc'); const b=el.querySelector('.bts'), campo=el.parentElement;
+  if(b&&campo&&el.offsetTop+el.offsetHeight/2+b.offsetHeight+10>campo.offsetHeight) el.classList.add('cima');
+}
+document.addEventListener('pointerdown',e=>{ if(CARD_SEL&&!e.target.closest('.pc')){ CARD_SEL=null; aplicarSelCard(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&CARD_SEL){ CARD_SEL=null; aplicarSelCard(); } });
+function ajustarCampo(){ caberJogs(); const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; desembolar(w); aplicarSelCard(); }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DP_ON) fecharDP(); });
 window.addEventListener('resize',()=>{ ajustarCampo(); zoomDP(); if(BEST_MODE) zoomBest(); });
 function abrirBest(){ BEST_MODE=true; render(); window.scrollTo(0,0); }
@@ -531,7 +545,7 @@ function telaTrab(k,s){
   const np=principais(s).length;
   return `<div class="wk nao-imprime">
     <div class="esq"><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
-      <div class="legen2"><span class="legen" title="Clique no jogador para marcar/desmarcar destaque. Passe o mouse para ★ e 🏆. No campo: arraste para posicionar, ✕ tira o jogador."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div></div>
+      <div class="legen2"><span class="legen" title="Clique no jogador da lista para marcar/desmarcar destaque. No campo: clique no card para abrir o menu (posição, TM, ogol, ★, 🏆, ✕) e arraste para posicionar."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div></div>
     <div class="dir">
       <div class="hd"><button onclick="irSel(-1)" title="Seleção anterior">◀</button><button onclick="irSel(1)" title="Próxima seleção">▶</button>
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
@@ -628,7 +642,7 @@ function ligarArraste(root){
       const campo=el.parentElement, r=campo.getBoundingClientRect(); el.setPointerCapture(ev.pointerId); el.classList.add('arr');
       let x=null,y=null;
       const mv=e=>{ x=Math.max(4,Math.min(96,(e.clientX-r.left)/r.width*100)); y=Math.max(6,Math.min(94,(e.clientY-r.top)/r.height*100)); el.style.left=x+'%'; el.style.top=y+'%'; };
-      const up=()=>{ el.removeEventListener('pointermove',mv); el.classList.remove('arr'); if(x!=null){ const p=el.dataset.path; if(p.startsWith('bestof/')) atualizar({[p+'/x']:+x.toFixed(1),[p+'/y']:+y.toFixed(1)}); else gravar(p,{x:+x.toFixed(1),y:+y.toFixed(1)}); } };
+      const up=()=>{ el.removeEventListener('pointermove',mv); el.classList.remove('arr'); if(x==null){ selCard(el); return; } if(x!=null){ const p=el.dataset.path; if(p.startsWith('bestof/')) atualizar({[p+'/x']:+x.toFixed(1),[p+'/y']:+y.toFixed(1)}); else gravar(p,{x:+x.toFixed(1),y:+y.toFixed(1)}); } };
       el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up,{once:true});
     });
   });
