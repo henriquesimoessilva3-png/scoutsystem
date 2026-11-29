@@ -273,8 +273,8 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
   <span class="esp"></span>
   <span class="st">Eu sou:</span>
   <select id="selEu" onchange="setEu(this.value)"></select>
-  <button class="cz" onclick="atualizarSofa(false)" title="Convocados e números da competição desta seleção (SofaScore)">↻ SofaScore desta seleção</button>
-  <button class="cz" onclick="atualizarSofa(true)" title="Convocados de todas as seleções e números dos destaques (SofaScore)">↻ SofaScore de todas</button>
+  <button class="cz" onclick="atualizarSofa(false)" title="Convocados e números da competição desta seleção (SofaScore)">↻ SofaScore: seleção</button>
+  <button class="cz" onclick="atualizarSofa(true)" title="Convocados de todas as seleções e números dos destaques (SofaScore)">↻ SofaScore: todas</button>
   <button class="ouro" onclick="imprimir(false)" title="PDF só desta seleção">PDF da seleção</button>
   <button class="ouro" onclick="imprimir(true)" title="Capa + seleções com destaques + The Best Of">PDF completo</button>
   <span class="st" id="stBanco">conectando…</span>
@@ -309,7 +309,7 @@ async function iniciar(){
     await firebase.auth().signInAnonymously();
     db=firebase.database(); storage=firebase.storage();
     db.ref(RAIZ+'/lista').on('value',s=>{ LISTA=s.val()||{}; montarSelComp(); if(!CID||!LISTA[CID]){ const k=Object.keys(LISTA).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''))[0]; if(k) trocarComp(k); else render(); } else if(!_ouvindo) trocarComp(CID); });
-    document.getElementById('stBanco').textContent='● salvo para a equipe';
+    document.getElementById('stBanco').textContent='● salvo';
   }catch(e){ document.getElementById('stBanco').textContent='sem conexão: '+e.message; render(); }
   montarSelEu(); checarExtensao();
 }
