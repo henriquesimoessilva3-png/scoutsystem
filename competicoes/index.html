@@ -207,7 +207,7 @@ async function iniciar(){
     firebase.initializeApp(FIREBASE_CONFIG);
     await firebase.auth().signInAnonymously();
     db=firebase.database(); storage=firebase.storage();
-    db.ref(RAIZ+'/lista').on('value',s=>{ LISTA=s.val()||{}; montarSelComp(); if(!CID||!LISTA[CID]){ const k=Object.keys(LISTA).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''))[0]; if(k) trocarComp(k); else render(); } });
+    db.ref(RAIZ+'/lista').on('value',s=>{ LISTA=s.val()||{}; montarSelComp(); if(!CID||!LISTA[CID]){ const k=Object.keys(LISTA).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''))[0]; if(k) trocarComp(k); else render(); } else if(!_ouvindo) trocarComp(CID); });
     document.getElementById('stBanco').textContent='● salvo para a equipe';
   }catch(e){ document.getElementById('stBanco').textContent='sem conexão: '+e.message; render(); }
   montarSelEu(); checarExtensao();
