@@ -108,7 +108,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .pc .fl{position:absolute;right:6px;top:-14px;width:36px;height:24px;object-fit:cover;border:1px solid #fff}
 .pc.arr{cursor:grabbing;z-index:5}
 /* tela de trabalho: jogadores na vertical por posição | campinho grande */
-.wk{display:grid;grid-template-columns:410px minmax(0,1fr);gap:10px;background:var(--azul);border-radius:10px;padding:10px;color:#fff;font-family:"BFR",Arial,sans-serif}
+.wk{display:grid;grid-template-columns:var(--esq,410px) minmax(0,1fr);gap:10px;background:var(--azul);border-radius:10px;padding:10px;color:#fff;font-family:"BFR",Arial,sans-serif}
 .wk .jogs{display:flex;flex-direction:column;gap:2px;align-self:start}
 .wk .jogs h5{margin:3px 0 1px;font:700 11px Arial;color:var(--ciano2);letter-spacing:1px}.wk .jogs h5:first-child{margin-top:0}
 .wk .gpos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -119,7 +119,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .jl .no{font:700 11.5px/1.05 "BFR";text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .jl.novo{background:#2b1d4d;border-color:#5b45a0;border-top-color:var(--roxo)}
 .jl.dest{background:#0f4a47;border-color:var(--ciano);border-top-color:var(--ciano)}
-.jl .mk{position:absolute;right:-5px;bottom:-5px;gap:2px}.jl .mk .sl{width:17px;height:17px;font-size:10px;border-width:1px}.jl .mk .sl.bo{font-size:9px}
+.jl .mk{position:absolute;right:3px;bottom:3px;gap:2px}.jl .mk .sl{width:17px;height:17px;font-size:10px;border-width:1px}.jl .mk .sl.bo{font-size:9px}
 .jl .bts{position:absolute;right:3px;top:2px;display:none;gap:3px}
 .jl:hover .bts{display:flex}.jl:hover .an{visibility:hidden}
 .jl .bts span{font:700 11px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:4px;padding:1px 4px;color:#fff}
@@ -130,6 +130,8 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .wk .hd b{font:700 26px "BFRC";letter-spacing:.5px}.wk .hd small{color:var(--ciano);font-size:13px}
 .wk .hd select,.wk .hd button{font:600 12px Arial;border-radius:6px;padding:4px 8px;border:1px solid #3d6582;background:#0f2233;color:#fff;cursor:pointer}
 .wk .hd .legen{font-size:12px;color:#9fb3c6;margin-left:auto}
+.wk.ap1 .jl{min-height:34px}.wk.ap1 .jl .no{font-size:10.5px}.wk.ap1 .jl .nu{font-size:12.5px}.wk.ap1 .jogs h5{margin:2px 0 0;font-size:10px}
+.wk.ap2 .gpos{grid-template-columns:repeat(4,minmax(0,1fr))}
 .wk .legen2 .legen{margin:0;font:11px Arial;color:#9fb3c6}.wk .legen2{flex-shrink:0}
 .wk .aj{font:12px Arial;color:#9fb3c6}
 .wk .campo{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;aspect-ratio:1.55;border-radius:16px}
@@ -232,7 +234,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
   .princ.best{overflow:hidden;align-items:center}
   .wk{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
   .wk .esq{display:flex;flex-direction:column;gap:6px;min-height:0}
-  .wk .jogs{overflow-y:auto;min-height:0;scrollbar-width:thin}
+  .wk .jogs{overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:thin}
   .wk .esq .ob{flex:1;min-height:52px;display:flex;flex-direction:column}
   .wk .esq .ob .ed{flex:1;overflow-y:auto;min-height:0}
   .wk .cw{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
@@ -420,7 +422,13 @@ function desembolar(root){
     e.style.left=(achou[0]/R.width*100)+'%'; e.style.top=(achou[1]/R.height*100)+'%'; ocup.push(achou[2]);
   });
 }
-function ajustarCampo(){ const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; desembolar(w); }
+// lista sem rolagem: alarga a coluna (até 34% da tela), depois aperta os cards, depois 4 por linha
+function caberJogs(){ const wk=document.querySelector('.wk'), j=wk&&wk.querySelector('.jogs'); if(!j) return;
+  const larg=[410,Math.min(480,innerWidth*.30),Math.min(520,innerWidth*.34)];
+  const passos=[[larg[0],''],[larg[1],''],[larg[1],'ap1'],[larg[2],'ap1'],[larg[2],'ap1 ap2']];
+  for(const [w,cl] of passos){ wk.style.setProperty('--esq',Math.round(w)+'px'); wk.classList.remove('ap1','ap2'); cl&&cl.split(' ').forEach(c=>wk.classList.add(c)); if(j.scrollHeight<=j.clientHeight+1) break; }
+}
+function ajustarCampo(){ caberJogs(); const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; desembolar(w); }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DP_ON) fecharDP(); });
 window.addEventListener('resize',()=>{ ajustarCampo(); zoomDP(); if(BEST_MODE) zoomBest(); });
 function abrirBest(){ BEST_MODE=true; render(); window.scrollTo(0,0); }
@@ -484,7 +492,7 @@ function cardCampo(c,x,y,path,flag,k,s){
   const pe=posEf(s,c), ehBest=path.startsWith('bestof/');
   const selP=ehBest?'':`<select title="Trocar a posição" onchange="trocarPos('${k}','${c.pid}',this.value)">${POS11.map(p=>`<option value="${p[0]}"${p[0]===pe?' selected':''}>${p[1]}</option>`).join('')}</select>`;
   const q=encodeURIComponent(c.nome||'');
-  const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" target="_blank" rel="noopener" title="Buscar no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" target="_blank" rel="noopener" title="Buscar no ogol">ogol</a>`;
+  const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" onclick="return abrirPerfil(event,'tm','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" onclick="return abrirPerfil(event,'ogol','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no ogol">ogol</a>`;
   const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
   return `<div class="pc${ehNovo(c)?' novo':''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
     <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
@@ -533,6 +541,31 @@ function telaTrab(k,s){
         <span>Responsável: <select onchange="gravar('selecoes/${esc(k)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span></div>
       <div class="cw"><div class="campo">${pcs}</div></div>
     </div></div>`;
+}
+/* TM e ogol direto no perfil: só abre direto quando o jogador é inequívoco (ogol confere país + ano de nascimento);
+   senão cai na busca. O link achado fica guardado no jogador. */
+const semAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+async function acharPerfil(tipo,s,c){
+  const q=encodeURIComponent(c.nome||'');
+  if(tipo==='tm'){ const r=await extPedido({tipo:'baixar',url:`https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}`,como:'json'},30000);
+    const ps=(JSON.parse(r.texto||'{}').players)||[]; let ok=ps.length===1?ps:ps.filter(p=>semAc(p.playerName)===semAc(c.nome));
+    if(ok.length>1&&c.clube) ok=ok.filter(p=>semAc(p.club).includes(semAc(c.clube).split(' ')[0]));
+    return ok.length===1?`https://www.transfermarkt.com.br/x/profil/spieler/${ok[0].id}`:null; }
+  const r=await extPedido({tipo:'baixar',url:`https://www.ogol.com.br/pesquisa?search_txt=${q}`,como:'json'},30000);
+  const d=new DOMParser().parseFromString(r.texto||'','text/html'), vistos={};
+  [...d.querySelectorAll('a[href*="/jogador/"]')].forEach(a=>{ const h=a.getAttribute('href').split('?')[0]; const bl=a.closest('div,tr,li'); const t=bl?bl.textContent:''; if(t.trim()) vistos[h]=(vistos[h]||'')+' '+t; });
+  let hs=Object.keys(vistos); const pais=semAc(s.nome), ano=String(c.nasc||'');
+  const bom=hs.filter(h=>semAc(vistos[h]).includes(pais)&&(!ano||vistos[h].includes(ano+'-')));
+  if(bom.length===1) hs=bom; else if(hs.length!==1) return null;
+  return 'https://www.ogol.com.br'+hs[0];
+}
+function abrirPerfil(ev,tipo,k,pid){
+  const s=D.selecoes[k], c=s&&s.convocados[pid]; if(!c) return true;
+  const salvo=c[tipo==='tm'?'tmUrl':'ogolUrl']; if(salvo){ ev.preventDefault(); window.open(salvo,'_blank'); return false; }
+  if(!EXT_OK) return true;                       // sem extensão: abre a busca normal
+  ev.preventDefault(); const busca=ev.currentTarget.href; const w=window.open('about:blank','_blank');
+  acharPerfil(tipo,s,c).then(u=>{ if(u){ w.location=u; gravar(`selecoes/${k}/convocados/${pid}/${tipo==='tm'?'tmUrl':'ogolUrl'}`,u); } else w.location=busca; }).catch(()=>{ w.location=busca; });
+  return false;
 }
 function trocarPos(k,pid,v){ atualizar({[`selecoes/${k}/posicoes/${pid}`]:v,[`selecoes/${k}/campo/${pid}`]:null}); }
 function irSel(d){ const o=ordemSel(); const i=o.indexOf(SEL); if(i<0) return; abrirSel(o[(i+d+o.length)%o.length]); }
@@ -683,7 +716,7 @@ async function carregarConvocados(ids,cid=CID,atual=null){
         if(temSum&&!sm[c.pid]) return;                       // fora da súmula: não foi convocado
         if(sm[c.pid]&&sm[c.pid].num) c.num=sm[c.pid].num;
         const old=(s.convocados||{})[c.pid]||{};
-        conv[c.pid]={...c,...(old.foto?{foto:old.foto}:{}),...(old.contrato?{contrato:old.contrato}:{}),...(old.pe?{pe:old.pe}:{})};
+        conv[c.pid]={...c,...(old.foto?{foto:old.foto}:{}),...(old.contrato?{contrato:old.contrato}:{}),...(old.pe?{pe:old.pe}:{}),...(old.tmUrl?{tmUrl:old.tmUrl}:{}),...(old.ogolUrl?{ogolUrl:old.ogolUrl}:{})};
       });
       await db.ref(`${RAIZ}/dados/${chaveFB(cid)}/selecoes/${k}/convocados`).set(conv);
       logJ(`[${i+1}/${ids.length}] ${s.nome||k}: ${Object.keys(conv).length} convocados${temSum?' (súmulas)':' (lista do SofaScore — sem súmula ainda)'}`);
