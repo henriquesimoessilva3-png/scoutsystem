@@ -361,7 +361,7 @@ function anoBase(){ if(_abD===D) return _ab; const n={}; Object.values((D&&D.sel
   const k=Object.keys(n).sort((a,b)=>n[b]-n[a])[0]; _abD=D; _ab=k?+k:null; return _ab; }
 const ehNovo=c=>{ const b=anoBase(); return !!(b&&+c.nasc>b); };
 // selos: ★ Destaque Principal (prata, 2º nível) e 🏆 The Best Of (ouro, o melhor), fora do texto do card
-const selos=(pp,bo)=>pp||bo?`<span class="mk">${pp?'<i class="sl pr" title="Destaque Principal">★</i>':''}${bo?'<i class="sl bo" title="The Best Of">🏆</i>':''}</span>`:'';
+const selos=(pp,bo)=>bo?'<span class="mk"><i class="sl bo" title="The Best Of (também Destaque Principal)">🏆</i></span>':pp?'<span class="mk"><i class="sl pr" title="Destaque Principal">★</i></span>':'';
 const isDest=(s,pid)=>!!(s.destaques&&s.destaques[pid]);
 const principais=s=>Object.keys(s.principais||{}).filter(p=>s.convocados&&s.convocados[p]&&isDest(s,p)).sort((a,b)=>(s.principais[a]||0)-(s.principais[b]||0)).slice(0,3);
 
@@ -443,7 +443,7 @@ function cardConv(k,s,c,estilo,mini){
       ${ehNovo(c)?`<span class="gen">GERAÇÃO ${esc(c.nasc)}</span>`:''}
       <div class="an">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div>
       ${selos(pp,bo)}
-      <div class="bts nao-imprime"><span class="${pp?'on':''}" title="Destaques Principais" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></div></div>`; }
+      <div class="bts nao-imprime"><span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></div></div>`; }
 function slideConv(k,s){
   const cs=convOrdenados(s), rows=Math.max(3,Math.ceil(cs.length/7));
   const h=Math.floor((560-(rows-1)*12)/rows);
@@ -485,7 +485,7 @@ function cardCampo(c,x,y,path,flag,k,s){
   const selP=ehBest?'':`<select title="Trocar a posição" onchange="trocarPos('${k}','${c.pid}',this.value)">${POS11.map(p=>`<option value="${p[0]}"${p[0]===pe?' selected':''}>${p[1]}</option>`).join('')}</select>`;
   const q=encodeURIComponent(c.nome||'');
   const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" target="_blank" rel="noopener" title="Buscar no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" target="_blank" rel="noopener" title="Buscar no ogol">ogol</a>`;
-  const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
+  const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
   return `<div class="pc${ehNovo(c)?' novo':''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
     <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
 }
@@ -516,7 +516,7 @@ function telaTrab(k,s){
     return `<div class="jl${d?' dest':''}${ehNovo(c)?' novo':''}" title="${esc(c.nome)}${c.clube?' · '+esc(c.clube):''}${c.alt?' · '+c.alt+' cm':''}" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="nu">${esc(c.num||'')}</span><span class="an">${esc(c.nasc||'')}</span></div><span class="no">${esc(c.nome)}</span>
       ${selos(pp,bo)}
-      <span class="bts"><span class="${pp?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
+      <span class="bts"><span class="${pp&&!bo?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
   const outros=cs.filter(c=>!GRUPOS_POS.some(g=>g[0]===c.pos));
   const jogs=GRUPOS_POS.map(([p,t])=>{ const l=cs.filter(c=>c.pos===p); return l.length?`<h5>${t}</h5><div class="gpos">`+l.map(linha).join('')+'</div>':''; }).join('')+(outros.length?'<h5>OUTROS</h5><div class="gpos">'+outros.map(linha).join('')+'</div>':'');
   const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s).replace('<div class="pc',`<div data-auto="${p?0:1}" class="pc`); }).join('');
@@ -575,10 +575,15 @@ function slideCapa(){
 
 /* ───────── ações ───────── */
 function togDest(k,pid){ const s=D.selecoes[k]; const on=!isDest(s,pid); const u={[`selecoes/${k}/destaques/${pid}`]:on||null}; if(!on){ u[`selecoes/${k}/campo/${pid}`]=null; u[`selecoes/${k}/principais/${pid}`]=null; if((D.bestof||{})[pid]&&D.bestof[pid].sel===k) u[`bestof/${pid}`]=null; } atualizar(u); if(on) completarJogador(k,pid,false); }
-function togPrinc(k,pid){ const s=D.selecoes[k]; const on=!(s.principais&&s.principais[pid]);
-  if(on&&principais(s).length>=3) return alert('Já tem 3 Destaques Principais nesta seleção. Tire um antes (★ de novo).');
-  const u={[`selecoes/${k}/principais/${pid}`]:on?Date.now():null}; if(on) u[`selecoes/${k}/destaques/${pid}`]=true; atualizar(u); if(on) completarJogador(k,pid,true); }
-function togBest(k,pid){ const on=!((D.bestof||{})[pid]); const u={[`bestof/${pid}`]:on?{sel:k}:null}; if(on) u[`selecoes/${k}/destaques/${pid}`]=true; atualizar(u); }
+// três níveis, um só por jogador: destaque → ★ Destaque Principal (prata) → 🏆 The Best Of (ouro, também conta como principal)
+function togPrinc(k,pid){ const s=D.selecoes[k], bo=!!(D.bestof||{})[pid], pp=!!(s.principais&&s.principais[pid]);
+  if(bo){ atualizar({[`bestof/${pid}`]:null,[`selecoes/${k}/principais/${pid}`]:s.principais&&s.principais[pid]||Date.now(),[`selecoes/${k}/destaques/${pid}`]:true}); return; } // 🏆 → ★
+  if(!pp&&principais(s).length>=3) return alert('Já tem 3 Destaques Principais nesta seleção (★ ou 🏆). Tire um antes.');
+  const u={[`selecoes/${k}/principais/${pid}`]:pp?null:Date.now()}; if(!pp) u[`selecoes/${k}/destaques/${pid}`]=true; atualizar(u); if(!pp) completarJogador(k,pid,true); }
+function togBest(k,pid){ const s=D.selecoes[k], bo=!!(D.bestof||{})[pid], pp=!!(s.principais&&s.principais[pid]);
+  if(bo){ atualizar({[`bestof/${pid}`]:null}); return; }                                   // 🏆 → volta a ★
+  if(!pp&&principais(s).length>=3) return alert('Já tem 3 Destaques Principais nesta seleção (★ ou 🏆). O 🏆 também conta como principal — tire um antes.');
+  atualizar({[`bestof/${pid}`]:{sel:k},[`selecoes/${k}/principais/${pid}`]:pp?s.principais[pid]:Date.now(),[`selecoes/${k}/destaques/${pid}`]:true}); if(!pp) completarJogador(k,pid,true); }
 // textos: gravam ao sair do campo
 document.addEventListener('focusout',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.path||!el.isContentEditable) return; const v=el.innerText.replace(/\s+$/,''); gravar(el.dataset.path,v||null); });
 
