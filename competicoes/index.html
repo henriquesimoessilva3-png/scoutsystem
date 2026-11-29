@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Competições</title>
+<!-- Competições (Scout System) — 29/11/2026, a partir do Keynote do Cristian (Mundial Sub-17 2026).
+     Um relatório por campeonato: para cada seleção, (1) convocados com os destaques marcados, (2) campinho com os
+     destaques e (3) Destaques Principais (3 jogadores com dados, estrelas, características, forças e fraquezas);
+     no fim, The Best Of da competição. Convocados, clube, altura, nascimento, foto e números da competição vêm do
+     SofaScore pela extensão BFR Relatório Jogadores. Cada scout pega as seleções que viu; tudo grava no Firebase
+     do Scout System (competicoes/...) e o PDF sai no formato 1920x1080 do Keynote. -->
+<script>
+(function(){ const o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ try{ return o.call(this,k,v); }catch(e){ if(String(k).startsWith('firebase:')) return; throw e; } }; })();
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<style>
+@font-face{font-family:"BFR";font-weight:400;src:url("../lista-observacao/assets/fonts/BFRManga-Regular.otf")}
+@font-face{font-family:"BFR";font-weight:700;src:url("../lista-observacao/assets/fonts/BFRManga-Bold.otf")}
+@font-face{font-family:"BFRC";font-weight:700;src:url("../lista-observacao/assets/fonts/BFRManga-CompressedBold.otf")}
+@font-face{font-family:"BFRC";font-weight:400;src:url("../lista-observacao/assets/fonts/BFRManga-Compressed.otf")}
+@font-face{font-family:"BFRCond";font-weight:700;src:url("../lista-observacao/assets/fonts/BFRManga-CondensedBold.otf")}
+@page{size:1920px 1080px;margin:0}
+:root{--azul:#0b1824;--azul2:#11263a;--card:#132b40;--borda:#2b4a63;--ciano:#3fe0cf;--ciano2:#9ff3ea;--ouro:#e8c84a}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
+/* barra */
+.app{position:sticky;top:0;z-index:20;background:#151a21;color:#e8ecf2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;font-size:13px}
+.app b.t{font-size:15px;margin-right:6px}
+.app select,.app button,.app input{font:600 12.5px Arial;border-radius:7px;padding:6px 10px;border:1px solid #2c3542;background:#0f141a;color:#e8ecf2}
+.app button{cursor:pointer;background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.app button.cz{background:#283241;border-color:#344155}
+.app button.ouro{background:var(--ouro);border-color:var(--ouro);color:#111}
+.app .esp{flex:1}
+.app .st{color:#8b95a5;font-size:12px}
+.aviso{background:#fff3cd;border-bottom:1px solid #e8c84a;padding:8px 14px;font-size:13px}
+/* layout */
+.lay{display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px;padding:12px}
+.lado{background:#fff;border-radius:10px;padding:8px;align-self:start;position:sticky;top:58px;max-height:calc(100vh - 70px);overflow-y:auto}
+.lado h4{margin:10px 6px 4px;font:700 11px Arial;color:#666;letter-spacing:.5px}
+.sel{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:7px;align-items:center;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:13px}
+.sel:hover{background:#eef2f6}.sel.on{background:#dbeafe}
+.sel img{width:26px;height:18px;object-fit:cover;border-radius:2px;border:1px solid #ddd}
+.sel .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel .q{font-size:10.5px;color:#666;text-align:right;white-space:nowrap}
+.sel .q i{font-style:normal;color:#0b7d70;font-weight:700}
+.princ{min-width:0}
+.cab{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px}
+.cab h2{margin:0;font-size:18px}
+.cab .ajuda{color:#555;font-size:12px;flex-basis:100%}
+.cab select,.cab button{font:600 12.5px Arial;border-radius:7px;padding:5px 9px;border:1px solid #bbb;background:#fff;cursor:pointer}
+.vazio{background:#fff;border-radius:10px;padding:40px;text-align:center;color:#555}
+/* slides 1920x1080 reduzidos por zoom */
+.slide{width:1920px;height:1080px;position:relative;overflow:hidden;zoom:var(--z,.5);margin-bottom:22px;box-shadow:0 4px 18px rgba(0,0,0,.25);background:var(--azul);color:#fff;font-family:"BFR",Arial,sans-serif}
+.topo{position:absolute;left:60px;top:40px;display:flex;gap:16px;align-items:center}
+.topo img{width:58px;height:58px}
+.topo b{display:block;font:700 24px "BFR"}.topo small{font-size:16px;color:#9fb3c6;letter-spacing:1px}
+.selo{position:absolute;right:60px;top:38px;font:700 30px "BFRC";letter-spacing:1px;color:#fff}
+.selo i{font-style:normal;color:var(--ouro)}
+/* convocados */
+.conv h1{position:absolute;left:60px;top:140px;margin:0;font:700 72px "BFR"}
+.conv .flag{position:absolute;right:60px;top:140px;width:190px;height:120px;object-fit:cover;border-radius:4px}
+.conv .gr{position:absolute;left:60px;top:240px;font-size:24px;color:var(--ciano)}
+.conv .dica{position:absolute;left:60px;top:278px;font-size:19px;color:#9fb3c6}
+.grade{position:absolute;left:60px;right:60px;top:322px;display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
+.cv{position:relative;border:2px solid var(--borda);background:var(--card);border-radius:4px;padding:8px 10px 0;cursor:pointer;min-height:150px;display:flex;flex-direction:column}
+.cv:hover{border-color:var(--ciano)}
+.cv .tp{display:flex;justify-content:space-between;align-items:center}
+.cv .num{font:700 30px "BFR"}
+.cv .ps{font:700 15px "BFR";background:#1f4561;color:var(--ciano2);padding:2px 8px;border-radius:3px}
+.cv .nm{font:700 20px "BFR";line-height:1.1;margin-top:4px;text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cv .cl{font-size:15px;color:#a9bccd;margin-top:auto;padding:4px 0;border-top:1px solid #23415a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv .an{font-size:15px;color:#a9bccd;margin:0 -10px;padding:5px 10px;border-top:1px solid #23415a}
+.cv.dest{border-color:var(--ciano)}
+.cv.dest .an{background:var(--ciano);color:#062a28;font-weight:700}
+.cv .bts{position:absolute;right:6px;top:44px;display:none;gap:4px;flex-direction:column}
+.cv:hover .bts{display:flex}
+.cv .bts span{font:700 13px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:5px;padding:3px 6px;color:#fff}
+.cv .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
+.cv .mk{position:absolute;right:8px;bottom:36px;font-size:18px}
+.obs{position:absolute;left:60px;right:60px;bottom:60px;height:150px}
+.obs b{font:700 24px "BFR";color:var(--ciano)}
+.obs .ed{margin-top:8px;font-size:20px;line-height:1.35;color:#dbe6ef;min-height:100px;outline:none;white-space:pre-wrap}
+.ed:empty:before{content:attr(data-ph);color:#6f8496}
+.rodape{position:absolute;left:60px;right:60px;bottom:22px;display:flex;justify-content:space-between;font-size:15px;color:#7f93a6;border-top:1px solid #23415a;padding-top:8px}
+/* campinho */
+.colpreta{position:absolute;left:0;top:130px;bottom:0;width:300px;background:#000;display:flex;flex-direction:column;align-items:center;padding-top:60px;text-align:center}
+.colpreta .oc{font-size:48px}
+.colpreta h3{font:700 40px "BFRC";margin:14px 20px;line-height:1.05}
+.colpreta hr{width:70%;border:0;border-top:2px solid #444;margin:20px 0}
+.colpreta img.flag{width:180px;height:115px;object-fit:cover;border-radius:3px}
+.titc{position:absolute;left:0;right:0;top:40px;text-align:center;font:700 56px "BFRC";letter-spacing:1px}
+.campo{position:absolute;left:350px;right:50px;top:150px;bottom:40px;background:url("../lista-observacao/assets/campo.webp") center/100% 100% no-repeat;border-radius:24px}
+.pc{position:absolute;transform:translate(-50%,-50%);width:250px;background:#0b1824;border:2px solid var(--ciano);border-radius:4px;color:#fff;cursor:grab;user-select:none;touch-action:none}
+.pc .h{display:flex;justify-content:space-between;align-items:center;background:#173650;padding:3px 8px}
+.pc .h b{font:700 22px "BFR"}.pc .h span{font:700 14px "BFR";color:var(--ciano2)}
+.pc .n{font:700 19px "BFR";padding:4px 8px 0;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .c{font-size:14px;color:#a9bccd;padding:0 8px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .a{font-size:14px;background:var(--ciano);color:#062a28;font-weight:700;padding:3px 8px}
+.pc .fl{position:absolute;right:6px;top:-14px;width:36px;height:24px;object-fit:cover;border:1px solid #fff}
+.pc.arr{cursor:grabbing;z-index:5}
+.semdest{position:absolute;left:350px;right:50px;top:500px;text-align:center;font-size:26px;color:#e8f5ff;text-shadow:0 2px 6px #000}
+/* destaques principais */
+.dp{background:#fff url("assets/fundo_branco.jpg") center/cover;color:#111}
+.dp .titd{position:absolute;left:0;right:0;top:24px;text-align:center;font:700 72px "BFRC"}
+.dp .topo b,.dp .topo small{color:#111}.dp .selo{color:#111}
+.dp .esq{position:absolute;left:0;top:130px;bottom:0;width:330px;background:#000}
+.lin{position:absolute;left:0;right:40px;height:300px}
+.lin .ln{position:absolute;left:24px;top:0;width:290px;color:#fff}
+.lin .ln .nm{font:700 40px "BFRC";line-height:1;text-transform:uppercase}
+.lin .ln .cl{font-size:17px;color:#bbb;margin-top:4px}
+.lin .ln img.foto{position:absolute;left:0;top:100px;width:120px;height:120px;object-fit:cover;border-radius:50%;background:#222}
+.lin .ln img.flag{position:absolute;left:150px;top:130px;width:110px;height:70px;object-fit:cover}
+.lin .sepl{position:absolute;left:24px;width:280px;bottom:4px;border-top:2px solid #444}
+.bx{position:absolute;top:0}
+.bx .bh{background:#000;color:#fff;font:700 18px "BFR";text-align:center;padding:4px 0}
+.dados{left:350px;width:600px}
+.dados .g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 10px;padding:8px 0}
+.dados .g div small{display:block;font-size:13px;color:#444}
+.dados .g div b,.dados .g div .ed{display:block;font:700 17px Arial;background:#4a4a4a;color:#fff;border-radius:3px;padding:4px 8px;min-height:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
+.dados .g div.l2{grid-column:span 2}
+.nums{display:flex;gap:18px;font-size:14px;color:#333;padding:2px 2px 6px}
+.nums b{font:700 22px "BFR";color:#000;margin-right:4px}
+.squad .bh{margin-top:4px}
+.stars{display:flex;justify-content:center;gap:12px;padding:8px 0 0;font-size:44px;cursor:pointer}
+.stars span{color:#c9b98a}.stars span.on{color:#d9a400;text-shadow:0 1px 0 #7a5a00}
+.status{text-align:center;font:700 18px "BFR"}
+.status select{font:700 16px Arial;border:0;background:transparent;text-align:center;cursor:pointer}
+.carac{left:970px;width:420px}
+.carac .ed{font-size:17px;line-height:1.35;padding:8px 4px;height:250px;overflow:hidden;outline:none;white-space:pre-wrap;color:#222}
+.anal{left:1410px;width:430px}
+.anal .fz{font:700 16px "BFR";color:#fff;text-align:center;padding:3px;margin-top:8px}
+.anal .ed{font-size:16px;line-height:1.3;padding:6px 4px;height:92px;overflow:hidden;outline:none;white-space:pre-wrap;color:#222}
+.dpvazio{position:absolute;left:360px;right:40px;top:420px;text-align:center;font-size:26px;color:#333}
+/* capa */
+.capa{background:#06101a url("assets/capa_mundo.jpg") right center/auto 100% no-repeat}
+.capa h1{position:absolute;left:90px;top:330px;margin:0;font:700 110px "BFRC";line-height:.95;max-width:1100px}
+.capa .sub{position:absolute;left:94px;top:560px;font-size:34px;color:var(--ciano)}
+.capa .dt{position:absolute;left:94px;top:620px;font-size:22px;color:#9fb3c6}
+.capa .eq{position:absolute;left:94px;bottom:80px;font-size:20px;color:#9fb3c6;max-width:900px;line-height:1.5}
+/* janela */
+.jan{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none;align-items:center;justify-content:center}
+.jan.on{display:flex}
+.jan .box{background:#fff;border-radius:12px;padding:18px;width:min(620px,94vw);max-height:86vh;overflow:auto;font-size:14px}
+.jan h3{margin:0 0 10px}
+.jan .op{padding:8px 10px;border:1px solid #ddd;border-radius:8px;margin:6px 0;cursor:pointer}
+.jan .op:hover{background:#eef2f6}
+.jan input{width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:8px;font-size:14px}
+.jan .log{font:12px Menlo,monospace;background:#0d1014;color:#cfe;padding:10px;border-radius:8px;max-height:300px;overflow:auto;margin-top:10px;white-space:pre-wrap}
+.jan .rod{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.jan button{font:600 13px Arial;border-radius:7px;padding:7px 12px;border:1px solid #bbb;background:#fff;cursor:pointer}
+.jan button.az{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+#imp{display:none}
+@media print{
+  html,body{background:#fff}
+  .app,.lay,.aviso,.jan,.nao-imprime{display:none!important}
+  #imp{display:block}
+  .slide{zoom:1!important;margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ed:empty:before{content:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <b class="t">🌍 Competições</b>
+  <select id="selComp" onchange="trocarComp(this.value)"></select>
+  <button class="cz" onclick="novaCompeticao()" title="Criar o relatório de outro campeonato (busca no SofaScore)">＋ Nova competição</button>
+  <span class="esp"></span>
+  <span class="st">Eu sou:</span>
+  <select id="selEu" onchange="setEu(this.value)"></select>
+  <button class="cz" onclick="atualizarSofa(false)" title="Convocados e números da competição desta seleção (SofaScore)">↻ SofaScore desta seleção</button>
+  <button class="cz" onclick="atualizarSofa(true)" title="Convocados de todas as seleções e números dos destaques (SofaScore)">↻ SofaScore de todas</button>
+  <button class="ouro" onclick="imprimir(false)" title="PDF só desta seleção">PDF da seleção</button>
+  <button class="ouro" onclick="imprimir(true)" title="Capa + seleções com destaques + The Best Of">PDF completo</button>
+  <span class="st" id="stBanco">conectando…</span>
+</div>
+<div id="avisos"></div>
+<div class="lay"><div class="lado" id="lado"></div><div class="princ" id="princ"><div class="vazio">Carregando…</div></div></div>
+<div id="imp"></div>
+<div class="jan" id="jan"><div class="box" id="janBox"></div></div>
+
+<script>
+const FIREBASE_CONFIG={apiKey:"AIzaSyBi4pOl1hkP8t-NcIMAhYuTGWtMcm290HE",authDomain:"scout-system-2026.firebaseapp.com",databaseURL:"https://scout-system-2026-default-rtdb.firebaseio.com",projectId:"scout-system-2026",storageBucket:"scout-system-2026.firebasestorage.app"};
+const RJ_EXT_ID='ohjijihiclegbdhbpphaofkjicenplla';
+const RAIZ='competicoes';
+const SCOUTS=['Cristian','Gabriel','Humberto','Juninho','Rodrigo','Pedro','Brunno','Henrique'];
+const STATUS=['KEY PLAYER','TITULAR','ROTAÇÃO','RESERVA'];
+const ESCUDO='../lista-observacao/assets/escudo_botafogo.png';
+
+let db=null, storage=null;
+let LISTA={}, D=null, CID=null, SEL=null, EU='', BEST_MODE=false;
+try{ EU=localStorage.getItem('cp_eu')||''; CID=localStorage.getItem('cp_comp')||null; }catch(e){}
+
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chaveFB=s=>String(s).replace(/[.#$\[\]\/]/g,'_');
+const ano=ts=>ts?new Date(ts*1000).getFullYear():null;
+
+/* ───────── Firebase ───────── */
+let _ouvindo=null;
+async function iniciar(){
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    await firebase.auth().signInAnonymously();
+    db=firebase.database(); storage=firebase.storage();
+    db.ref(RAIZ+'/lista').on('value',s=>{ LISTA=s.val()||{}; montarSelComp(); if(!CID||!LISTA[CID]){ const k=Object.keys(LISTA).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''))[0]; if(k) trocarComp(k); else render(); } });
+    document.getElementById('stBanco').textContent='● salvo para a equipe';
+  }catch(e){ document.getElementById('stBanco').textContent='sem conexão: '+e.message; render(); }
+  montarSelEu(); checarExtensao();
+}
+function trocarComp(cid){
+  if(_ouvindo) _ouvindo.off();
+  CID=cid; try{localStorage.setItem('cp_comp',cid)}catch(e){}
+  D=null; render();
+  _ouvindo=db.ref(`${RAIZ}/dados/${chaveFB(cid)}`);
+  _ouvindo.on('value',s=>{ D=s.val()||{selecoes:{}}; if(!D.selecoes) D.selecoes={}; if(!SEL||!D.selecoes[SEL]) SEL=ordemSel()[0]||null; agendarRender(); });
+  montarSelComp();
+}
+const P=path=>db.ref(`${RAIZ}/dados/${chaveFB(CID)}/${path}`);
+async function gravar(path,v){ if(!db||!CID) return; try{ await P(path).set(v===undefined?null:v); }catch(e){ alert('Não deu para gravar: '+e.message); } }
+async function atualizar(obj){ if(!db||!CID) return; try{ await P('').update(obj); }catch(e){ alert('Não deu para gravar: '+e.message); } }
+
+function montarSelComp(){
+  const s=document.getElementById('selComp');
+  const ks=Object.keys(LISTA).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''));
+  s.innerHTML=ks.length?ks.map(k=>`<option value="${esc(k)}"${k===CID?' selected':''}>${esc(LISTA[k].nome)}</option>`).join(''):'<option>(nenhuma competição)</option>';
+}
+function montarSelEu(){
+  const s=document.getElementById('selEu');
+  s.innerHTML='<option value="">—</option>'+SCOUTS.map(n=>`<option${n===EU?' selected':''}>${n}</option>`).join('');
+}
+function setEu(v){ EU=v; try{localStorage.setItem('cp_eu',v)}catch(e){} agendarRender(); }
+
+/* ───────── extensão (mesma da Lista de Observação) ───────── */
+let EXT_OK=false;
+function extPedido(msg,limite=90000){
+  return new Promise((res,rej)=>{
+    if(!(window.chrome&&chrome.runtime&&chrome.runtime.connect)) return rej(new Error('sem extensão'));
+    let port; try{ port=chrome.runtime.connect(RJ_EXT_ID,{name:'competicoes'}); }catch(e){ return rej(new Error('sem extensão')); }
+    const id=Date.now()+Math.random(); let fim=false;
+    const t=setTimeout(()=>{ if(!fim){fim=true;try{port.disconnect()}catch(e){} rej(new Error('a extensão não respondeu'));} },limite);
+    port.onMessage.addListener(m=>{ if(m.id!==id||m.log) return; fim=true; clearTimeout(t); try{port.disconnect()}catch(e){} m.erro?rej(new Error(m.erro)):res(m); });
+    port.onDisconnect.addListener(()=>{ void chrome.runtime.lastError; if(!fim){fim=true;clearTimeout(t);rej(new Error('sem extensão'));} });
+    port.postMessage({id,...msg});
+  });
+}
+async function checarExtensao(){
+  try{ await extPedido({tipo:'ping'},4000); EXT_OK=true; }catch(e){ EXT_OK=false; }
+  document.getElementById('avisos').innerHTML=EXT_OK?'':`<div class="aviso">Para buscar convocados, fotos e números no SofaScore, precisa da extensão <b>BFR Relatório Jogadores</b> neste Chrome (a mesma da Lista de Observação). Sem ela dá para ver e escrever normalmente.</div>`;
+  return EXT_OK;
+}
+const sofa=async c=>JSON.parse((await extPedido({tipo:'baixar',url:'https://www.sofascore.com/api/v1'+c,como:'json'},30000)).texto);
+
+/* ───────── seleções ───────── */
+const FLAG_FIX={EN:'gb-eng',WA:'gb-wls',SX:'gb-sct',NI:'gb-nir'};
+const bandeira=s=>s&&s.a2?`https://flagcdn.com/w320/${(FLAG_FIX[s.a2]||s.a2).toLowerCase()}.png`:'';
+function ordemSel(){
+  const S=(D&&D.selecoes)||{};
+  return Object.keys(S).sort((a,b)=>(S[a].grupo||'').localeCompare(S[b].grupo||'')||(S[a].ordem??99)-(S[b].ordem??99)||(S[a].nome||'').localeCompare(S[b].nome||''));
+}
+const POS_PT={G:'GOL',D:'DEF',M:'MEI',F:'ATA'};
+const ORDEM_POS={G:0,D:1,M:2,F:3};
+function convOrdenados(s){
+  return Object.values(s.convocados||{}).sort((a,b)=>(ORDEM_POS[a.pos]??9)-(ORDEM_POS[b.pos]??9)||(+a.num||99)-(+b.num||99)||String(a.nome).localeCompare(String(b.nome)));
+}
+const isDest=(s,pid)=>!!(s.destaques&&s.destaques[pid]);
+const principais=s=>Object.keys(s.principais||{}).filter(p=>s.convocados&&s.convocados[p]).sort((a,b)=>(s.principais[a]||0)-(s.principais[b]||0)).slice(0,3);
+
+/* ───────── render ───────── */
+let _rt=null;
+function agendarRender(){ clearTimeout(_rt); _rt=setTimeout(()=>{ const a=document.activeElement; if(a&&a.isContentEditable&&document.getElementById('princ').contains(a)){ a.addEventListener('blur',agendarRender,{once:true}); return; } render(); },120); }
+function zoom(){ const w=document.getElementById('princ').clientWidth; document.documentElement.style.setProperty('--z',Math.max(.2,Math.min(1,w/1920)).toFixed(4)); }
+window.addEventListener('resize',zoom);
+
+function render(){
+  zoom();
+  const lado=document.getElementById('lado'), pr=document.getElementById('princ');
+  if(!CID){ lado.innerHTML=''; pr.innerHTML=`<div class="vazio">Nenhuma competição ainda.<br><br><button onclick="novaCompeticao()">＋ Criar a primeira (busca no SofaScore)</button></div>`; return; }
+  if(!D){ pr.innerHTML='<div class="vazio">Carregando…</div>'; return; }
+  const S=D.selecoes||{}, ord=ordemSel();
+  // lado: seleções por grupo
+  let html='', g0=null;
+  const best=Object.keys(D.bestof||{}).length;
+  html+=`<div class="sel${BEST_MODE?' on':''}" onclick="abrirBest()"><span style="font-size:18px;text-align:center">🏆</span><span class="n"><b>The Best Of</b></span><span class="q">${best?`<i>${best}</i>`:''}</span></div>`;
+  for(const k of ord){ const s=S[k];
+    if(s.grupo!==g0){ g0=s.grupo; html+=`<h4>${esc(s.grupo||'SELEÇÕES')}</h4>`; }
+    const nd=Object.keys(s.destaques||{}).length, np=principais(s).length;
+    html+=`<div class="sel${!BEST_MODE&&k===SEL?' on':''}" onclick="abrirSel('${esc(k)}')"><img src="${esc(bandeira(s))}" alt="" onerror="this.style.visibility='hidden'"><span class="n">${esc(s.nome)}</span><span class="q">${s.resp?esc(s.resp)+' · ':''}${nd?`<i>${nd}</i>/${np}★`:'—'}</span></div>`;
+  }
+  lado.innerHTML=html||'<div style="padding:10px;color:#666">Sem seleções. Clique em ↻ SofaScore de todas.</div>';
+  if(BEST_MODE){ pr.innerHTML=cabBest()+slideBest(); ligarArraste(pr); return; }
+  const s=S[SEL];
+  if(!s){ pr.innerHTML='<div class="vazio">Escolha uma seleção.</div>'; return; }
+  pr.innerHTML=cabSel(s)+slideConv(SEL,s)+slideCampo(SEL,s)+slideDP(SEL,s);
+  ligarArraste(pr);
+}
+function abrirSel(k){ BEST_MODE=false; SEL=k; render(); window.scrollTo(0,0); }
+function abrirBest(){ BEST_MODE=true; render(); window.scrollTo(0,0); }
+
+function cabSel(s){
+  const n=Object.keys(s.convocados||{}).length;
+  return `<div class="cab nao-imprime"><h2>${esc(s.nome)}</h2><span>${esc(s.grupo||'')} · ${n} convocados</span>
+    <span>Responsável: <select onchange="gravar('selecoes/${esc(SEL)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span>
+    ${EU&&s.resp!==EU?`<button onclick="gravar('selecoes/${esc(SEL)}/resp','${esc(EU)}')">Eu vi esta seleção</button>`:''}
+    <div class="ajuda">Clique no jogador para marcar como <b>destaque</b> (fica turquesa e vai para o campinho). Passe o mouse no card: <b>★</b> = Destaques Principais (até 3), <b>🏆</b> = The Best Of. No campinho, arraste para posicionar. Os textos gravam sozinhos ao sair do campo.</div></div>`;
+}
+const topo=(dp)=>`<div class="topo"><img src="${ESCUDO}" alt=""><div><b>BOTAFOGO</b><small>SCOUT · ${esc((LISTA[CID]||{}).nome||'')}</small></div></div><div class="selo"><i>SAF</i> BOTAFOGO</div>`;
+
+function slideConv(k,s){
+  const cs=convOrdenados(s), rows=Math.max(3,Math.ceil(cs.length/7));
+  const h=Math.floor((560-(rows-1)*12)/rows);
+  const best=D.bestof||{};
+  const cards=cs.map(c=>{ const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]), bo=!!best[c.pid];
+    return `<div class="cv${d?' dest':''}" style="min-height:${h}px;height:${h}px" onclick="togDest('${k}','${c.pid}')">
+      <div class="tp"><span class="num">${esc(c.num||'')}</span><span class="ps">${esc(POS_PT[c.pos]||c.pos||'')}</span></div>
+      <div class="nm">${esc(c.nome)}</div>
+      <div class="cl">${esc(c.clube||'—')}</div>
+      <div class="an">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div>
+      ${pp||bo?`<span class="mk">${pp?'★':''}${bo?'🏆':''}</span>`:''}
+      <div class="bts nao-imprime"><span class="${pp?'on':''}" title="Destaques Principais" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></div></div>`; }).join('');
+  return `<section class="slide conv">${topo()}
+    <h1>${esc(s.nome)}</h1>${bandeira(s)?`<img class="flag" src="${esc(bandeira(s))}" alt="">`:''}
+    <div class="gr">${esc(s.grupo||'')} / ${cs.length} convocados${s.resp?` · observado por ${esc(s.resp)}`:''}</div>
+    <div class="dica">Destaque em turquesa</div>
+    <div class="grade">${cards||'<div style="grid-column:1/-1;font-size:26px;color:#9fb3c6">Sem convocados ainda — clique em ↻ SofaScore desta seleção.</div>'}</div>
+    <div class="obs"><b>Destaques e observações de viagem</b><div class="ed" contenteditable="true" spellcheck="true" data-path="selecoes/${k}/obs" data-ph="Escreva aqui os destaques e as observações da viagem…">${esc(s.obs||'')}</div></div>
+    <div class="rodape"><span>${esc((LISTA[CID]||{}).nome||'')}</span><span>OBSERVAÇÃO PRESENCIAL</span></div></section>`;
+}
+
+/* posição no campo (ataque para a direita) */
+const XY={GK:[6,50],LB:[22,12],RB:[22,88],CB:[18,50],LCB:[18,34],RCB:[18,66],LWB:[34,10],RWB:[34,90],DM:[34,50],LDM:[34,36],RDM:[34,64],CM:[48,50],LCM:[46,32],RCM:[46,68],LM:[52,12],RM:[52,88],AM:[62,50],LAM:[62,30],RAM:[62,70],LW:[72,14],RW:[72,86],ST:[84,50],LF:[82,34],RF:[82,66],CF:[84,50],SS:[74,50],DMF:[34,50],AMF:[62,50]};
+const XY_POS={G:[6,50],D:[18,50],M:[48,50],F:[84,50]};
+function xyPadrao(c,usados){
+  let [x,y]=(c.posD&&XY[c.posD])||XY_POS[c.pos]||[50,50];
+  let t=0; while(usados.some(u=>Math.abs(u[0]-x)<10&&Math.abs(u[1]-y)<14)&&t<8){ y+= (t%2?-1:1)*16*(Math.floor(t/2)+1); y=Math.max(8,Math.min(92,y)); t++; }
+  usados.push([x,y]); return [x,y];
+}
+function cardCampo(c,x,y,path,flag){
+  return `<div class="pc" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}
+    <div class="h"><b>${esc(c.num||'')}</b><span>${esc(POS_PT[c.pos]||'')}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
+}
+function slideCampo(k,s){
+  const ds=convOrdenados(s).filter(c=>isDest(s,c.pid)), usados=[];
+  const cs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`); }).join('');
+  return `<section class="slide">${topo()}<div class="titc">${esc(String(s.nome).toUpperCase())}</div>
+    <div class="colpreta"><div class="oc">👓</div><h3>DESTAQUES DA SELEÇÃO NA COMPETIÇÃO</h3><hr>${bandeira(s)?`<img class="flag" src="${esc(bandeira(s))}" alt="">`:''}</div>
+    <div class="campo">${cs}</div>${ds.length?'':'<div class="semdest">Nenhum destaque marcado ainda.</div>'}</section>`;
+}
+
+function slideDP(k,s){
+  const ps=principais(s);
+  const linhas=ps.map((pid,i)=>{ const c=s.convocados[pid], f=(s.fichas||{})[pid]||{}, st=(s.stats||{})[pid], base=`selecoes/${k}/fichas/${pid}`;
+    const top=150+i*305, est=f.estrelas||0;
+    const campo=(rot,v,cl='')=>`<div class="${cl}"><small>${rot}</small><b>${esc(v||'—')}</b></div>`;
+    const edit=(rot,campoF,ph,cl='',padrao='')=>`<div class="${cl}"><small>${rot}</small><div class="ed" contenteditable="true" data-path="${base}/${campoF}" data-ph="${ph}">${esc(f[campoF]||padrao||'')}</div></div>`;
+    return `<div class="lin" style="top:${top}px">
+      <div class="ln"><div class="nm">${esc(c.nome)}</div><div class="cl">${esc(c.clube||'')}</div>
+        ${c.foto?`<img class="foto" src="${esc(c.foto)}" alt="">`:''}${bandeira(s)?`<img class="flag" src="${esc(bandeira(s))}" alt="">`:''}${i<ps.length-1?'<div class="sepl"></div>':''}</div>
+      <div class="bx dados"><div class="bh">DADOS</div>
+        <div class="g">${campo('Posição',(POS_PT[c.pos]||'')+(c.posD?' · '+c.posD:''))}${campo('Ano Nasc.',c.nasc)}${campo('Altura',c.alt?c.alt+' cm':'')}${edit('Perna','perna','—','',c.pe)}
+          ${campo('Clube atual',c.clube,'l2')}${edit('Função','funcao','ex.: 8 de chegada','')}${campo('Contrato',c.contrato)}</div>
+        <div class="nums">${st?`<span><b>${st.jogos??'–'}</b>jogos</span><span><b>${st.min??'–'}</b>min</span><span><b>${st.gols??'–'}</b>gols</span><span><b>${st.assist??'–'}</b>assist.</span><span><b>${st.nota!=null?Number(st.nota).toFixed(2):'–'}</b>nota SofaScore</span>`:'<span style="color:#777">números da competição: ↻ SofaScore desta seleção</span>'}</div>
+        <div class="squad"><div class="bh">SQUAD STATUS</div>
+          <div class="stars">${[1,2,3,4,5].map(n=>`<span class="${n<=est?'on':''}" onclick="gravar('${base}/estrelas',${n===est?0:n})">★</span>`).join('')}</div>
+          <div class="status"><select onchange="gravar('${base}/status',this.value)">${STATUS.map(x=>`<option${x===(f.status||'KEY PLAYER')?' selected':''}>${x}</option>`).join('')}</select></div></div></div>
+      <div class="bx carac"><div class="bh">CARACTERÍSTICAS</div><div class="ed" contenteditable="true" data-path="${base}/caract" data-ph="Como joga, o que mais chamou atenção…">${esc(f.caract||'')}</div></div>
+      <div class="bx anal"><div class="bh">ANÁLISE</div><div class="fz" style="background:#2e8b3a">FORÇAS</div><div class="ed" contenteditable="true" data-path="${base}/forcas" data-ph="• Técnica&#10;• Passe chave">${esc(f.forcas||'')}</div>
+        <div class="fz" style="background:#c0392b">FRAQUEZAS</div><div class="ed" contenteditable="true" data-path="${base}/fraquezas" data-ph="• Duelos aéreos">${esc(f.fraquezas||'')}</div></div></div>`; }).join('');
+  return `<section class="slide dp">${topo()}<div class="titd">DESTAQUES PRINCIPAIS</div><div class="esq"></div>${linhas||'<div class="dpvazio">Marque até 3 jogadores com ★ nos convocados.</div>'}</section>`;
+}
+
+function cabBest(){ return `<div class="cab nao-imprime"><h2>🏆 The Best Of</h2><span>Melhores jogadores da competição</span><div class="ajuda">Entra pelo 🏆 no card do jogador (convocados de cada seleção). Arraste para posicionar.</div></div>`; }
+function slideBest(){
+  const B=D.bestof||{}, S=D.selecoes||{}, usados=[];
+  const cs=Object.entries(B).map(([pid,b])=>{ const s=S[b.sel]; const c=s&&s.convocados&&s.convocados[pid]; if(!c) return ''; const [x,y]=b.x!=null?[b.x,b.y]:xyPadrao(c,usados); if(b.x!=null) usados.push([x,y]); return cardCampo(c,x,y,`bestof/${pid}`,bandeira(s)); }).join('');
+  return `<section class="slide">${topo()}<div class="titc">THE BEST OF</div>
+    <div class="colpreta"><div class="oc">👓</div><h3>MELHORES JOGADORES DA COMPETIÇÃO</h3><hr><div style="font:700 34px 'BFRC';padding:0 20px">${esc((LISTA[CID]||{}).nome||'')}</div></div>
+    <div class="campo">${cs}</div>${cs?'':'<div class="semdest">Ninguém no The Best Of ainda.</div>'}</section>`;
+}
+function slideCapa(){
+  const S=D.selecoes||{}, resp=[...new Set(Object.values(S).map(s=>s.resp).filter(Boolean))];
+  return `<section class="slide capa"><div class="topo"><img src="${ESCUDO}" alt=""><div><b>BOTAFOGO</b><small>SCOUT</small></div></div>
+    <h1>${esc(String((LISTA[CID]||{}).nome||'').toUpperCase())}</h1><div class="sub">Relatório e destaques por seleção</div>
+    <div class="dt">${new Date().toLocaleDateString('pt-BR')}</div>${resp.length?`<div class="eq">Observação: ${esc(resp.join(', '))}</div>`:''}</section>`;
+}
+
+/* ───────── ações ───────── */
+function togDest(k,pid){ const s=D.selecoes[k]; const on=!isDest(s,pid); const u={[`selecoes/${k}/destaques/${pid}`]:on||null}; if(!on){ u[`selecoes/${k}/campo/${pid}`]=null; } atualizar(u); if(on) completarJogador(k,pid,false); }
+function togPrinc(k,pid){ const s=D.selecoes[k]; const on=!(s.principais&&s.principais[pid]);
+  if(on&&principais(s).length>=3) return alert('Já tem 3 Destaques Principais nesta seleção. Tire um antes (★ de novo).');
+  const u={[`selecoes/${k}/principais/${pid}`]:on?Date.now():null}; if(on) u[`selecoes/${k}/destaques/${pid}`]=true; atualizar(u); if(on) completarJogador(k,pid,true); }
+function togBest(k,pid){ const on=!((D.bestof||{})[pid]); const u={[`bestof/${pid}`]:on?{sel:k}:null}; if(on) u[`selecoes/${k}/destaques/${pid}`]=true; atualizar(u); }
+// textos: gravam ao sair do campo
+document.addEventListener('focusout',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.path||!el.isContentEditable) return; const v=el.innerText.replace(/\s+$/,''); gravar(el.dataset.path,v||null); });
+
+/* arrastar cards no campo */
+function ligarArraste(root){
+  root.querySelectorAll('.pc').forEach(el=>{
+    el.addEventListener('pointerdown',ev=>{
+      const campo=el.parentElement, r=campo.getBoundingClientRect(); el.setPointerCapture(ev.pointerId); el.classList.add('arr');
+      let x=null,y=null;
+      const mv=e=>{ x=Math.max(4,Math.min(96,(e.clientX-r.left)/r.width*100)); y=Math.max(6,Math.min(94,(e.clientY-r.top)/r.height*100)); el.style.left=x+'%'; el.style.top=y+'%'; };
+      const up=()=>{ el.removeEventListener('pointermove',mv); el.classList.remove('arr'); if(x!=null){ const p=el.dataset.path; if(p.startsWith('bestof/')) atualizar({[p+'/x']:+x.toFixed(1),[p+'/y']:+y.toFixed(1)}); else gravar(p,{x:+x.toFixed(1),y:+y.toFixed(1)}); } };
+      el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up,{once:true});
+    });
+  });
+}
+
+/* ───────── SofaScore ───────── */
+function jan(html){ const j=document.getElementById('jan'); document.getElementById('janBox').innerHTML=html; j.classList.add('on'); }
+function fecharJan(){ document.getElementById('jan').classList.remove('on'); }
+function logJ(t){ const l=document.getElementById('jlog'); if(l){ l.textContent+=t+'\n'; l.scrollTop=1e9; } }
+function convDe(x){ const p=x.player||x; const cl=p.team&&p.team.name||'';
+  return {pid:String(p.id),nome:p.name||p.shortName,pos:p.position||'',posD:(p.positionsDetailed||[])[0]||null,alt:p.height||null,nasc:ano(p.dateOfBirthTimestamp),
+    num:p.jerseyNumber||p.shirtNumber||null,clube:/U1[5-9]|U2[0-3]|^No team$/i.test(cl)?'':cl,a2:p.country&&p.country.alpha2||null}; }
+async function novaCompeticao(){
+  if(!await checarExtensao()) return alert('Precisa da extensão BFR Relatório Jogadores neste Chrome para buscar a competição no SofaScore.');
+  jan(`<h3>Nova competição</h3><p>Nome do campeonato no SofaScore (ex.: <i>U17 World Cup</i>, <i>U20 South American</i>, <i>Toulon</i>):</p><input id="jq" onkeydown="if(event.key==='Enter')buscarComp()"><div id="jres"></div><div class="rod"><button onclick="fecharJan()">Fechar</button><button class="az" onclick="buscarComp()">Buscar</button></div>`);
+  setTimeout(()=>document.getElementById('jq').focus(),50);
+}
+async function buscarComp(){
+  const q=document.getElementById('jq').value.trim(); if(!q) return;
+  const r=document.getElementById('jres'); r.innerHTML='buscando…';
+  try{ const s=await sofa('/search/all?q='+encodeURIComponent(q));
+    const ts=(s.results||[]).filter(x=>x.type==='uniqueTournament').map(x=>x.entity).slice(0,10);
+    r.innerHTML=ts.map(t=>`<div class="op" onclick="escolherTemp(${t.id},'${esc(t.name).replace(/'/g,'')}')"><b>${esc(t.name)}</b> · ${esc(t.category&&t.category.name||'')}</div>`).join('')||'nada encontrado';
+  }catch(e){ r.innerHTML='Erro: '+esc(e.message); }
+}
+async function escolherTemp(ut,nome){
+  const r=document.getElementById('jres'); r.innerHTML='temporadas…';
+  try{ const ss=(await sofa(`/unique-tournament/${ut}/seasons`)).seasons.slice(0,6);
+    r.innerHTML='<p>Escolha a edição:</p>'+ss.map(s=>`<div class="op" onclick="criarComp(${ut},${s.id},'${esc(s.name).replace(/'/g,'')}')"><b>${esc(s.name)}</b></div>`).join('');
+  }catch(e){ r.innerHTML='Erro: '+esc(e.message); }
+}
+async function criarComp(ut,sid,nome){
+  const cid=`${ut}_${sid}`;
+  jan(`<h3>${esc(nome)}</h3><div class="log" id="jlog"></div><div class="rod"><button onclick="fecharJan()">Fechar</button></div>`);
+  try{
+    logJ('Lendo os grupos…');
+    const sel={}; let ordem=0;
+    try{ const st=await sofa(`/unique-tournament/${ut}/season/${sid}/standings/total`);
+      for(const g of st.standings||[]){ const gn=String(g.name||'').replace(/^.*,\s*/,'').replace(/^Group/i,'GRUPO'); for(const row of g.rows||[]){ const t=row.team; sel[t.id]={nome:nomePT(t),grupo:gn.toUpperCase(),ordem:ordem++,a2:t.country&&t.country.alpha2||null,tid:t.id}; } }
+    }catch(e){ logJ('  sem tabela de grupos: '+e.message); }
+    if(!Object.keys(sel).length){ const ts=(await sofa(`/unique-tournament/${ut}/season/${sid}/teams`)).teams||[]; ts.forEach(t=>sel[t.id]={nome:nomePT(t),grupo:'SELEÇÕES',ordem:ordem++,a2:t.country&&t.country.alpha2||null,tid:t.id}); }
+    logJ(`${Object.keys(sel).length} seleções.`);
+    await db.ref(`${RAIZ}/lista/${chaveFB(cid)}`).set({nome,ut,sid,criado:new Date().toISOString()});
+    const atual=(await db.ref(`${RAIZ}/dados/${chaveFB(cid)}/selecoes`).once('value')).val()||{};
+    const u={}; for(const [k,v] of Object.entries(sel)){ for(const [kk,vv] of Object.entries(v)) u[`selecoes/${k}/${kk}`]=vv; }
+    await db.ref(`${RAIZ}/dados/${chaveFB(cid)}`).update(u);
+    trocarComp(cid);
+    await carregarConvocados(Object.keys(sel),cid,atual);
+    logJ('Pronto.');
+  }catch(e){ logJ('Erro: '+e.message); }
+}
+const PAIS_PT={'Argentina':'Argentina','Brazil':'Brasil','Uruguay':'Uruguai','Paraguay':'Paraguai','Chile':'Chile','Colombia':'Colômbia','Ecuador':'Equador','Venezuela':'Venezuela','Peru':'Peru','Bolivia':'Bolívia','Mexico':'México','USA':'Estados Unidos','United States':'Estados Unidos','Canada':'Canadá','Costa Rica':'Costa Rica','Panama':'Panamá','Honduras':'Honduras','Haiti':'Haiti','Cuba':'Cuba','Jamaica':'Jamaica','El Salvador':'El Salvador','Guatemala':'Guatemala','Dominican Republic':'República Dominicana','England':'Inglaterra','France':'França','Germany':'Alemanha','Spain':'Espanha','Portugal':'Portugal','Italy':'Itália','Netherlands':'Holanda','Belgium':'Bélgica','Croatia':'Croácia','Serbia':'Sérvia','Denmark':'Dinamarca','Greece':'Grécia','Ireland':'Irlanda','Republic of Ireland':'Irlanda','Romania':'Romênia','Montenegro':'Montenegro','Austria':'Áustria','Switzerland':'Suíça','Poland':'Polônia','Czechia':'Tchéquia','Scotland':'Escócia','Norway':'Noruega','Sweden':'Suécia','Turkey':'Turquia','Türkiye':'Turquia','Japan':'Japão','South Korea':'Coreia do Sul','Korea Republic':'Coreia do Sul','North Korea':'Coreia do Norte','China':'China','Australia':'Austrália','New Zealand':'Nova Zelândia','New Caledonia':'Nova Caledônia','Fiji':'Fiji','Tahiti':'Taiti','Saudi Arabia':'Arábia Saudita','Qatar':'Catar','UAE':'Emirados','United Arab Emirates':'Emirados','Uzbekistan':'Uzbequistão','Tajikistan':'Tajiquistão','Iran':'Irã','Iraq':'Iraque','Indonesia':'Indonésia','Vietnam':'Vietnã','Thailand':'Tailândia','India':'Índia','Egypt':'Egito','Morocco':'Marrocos','Algeria':'Argélia','Tunisia':'Tunísia','Senegal':'Senegal','Mali':'Mali','Ivory Coast':'Costa do Marfim',"Côte d'Ivoire":'Costa do Marfim','Ghana':'Gana','Nigeria':'Nigéria','Cameroon':'Camarões','Burkina Faso':'Burkina Faso','South Africa':'África do Sul','Zambia':'Zâmbia','Uganda':'Uganda','Tanzania':'Tanzânia','Mozambique':'Moçambique','Angola':'Angola','Gambia':'Gâmbia','Guinea':'Guiné','Kenya':'Quênia'};
+function nomePT(t){ const n=String(t.name||'').replace(/\s+U\d{2}$/,'').trim(); return PAIS_PT[n]||PAIS_PT[t.country&&t.country.name]||n; }
+
+async function carregarConvocados(ids,cid=CID,atual=null){
+  const S=atual||((D&&D.selecoes)||{});
+  for(const [i,k] of ids.entries()){
+    const s=S[k]||{}; const tid=s.tid||k;
+    try{ const ps=(await sofa(`/team/${tid}/players`)).players||[];
+      const conv={}; ps.forEach(x=>{ const c=convDe(x); const old=(s.convocados||{})[c.pid]||{}; conv[c.pid]={...c,...(old.foto?{foto:old.foto}:{}),...(old.contrato?{contrato:old.contrato}:{}),...(old.pe?{pe:old.pe}:{})}; });
+      await db.ref(`${RAIZ}/dados/${chaveFB(cid)}/selecoes/${k}/convocados`).set(conv);
+      logJ(`[${i+1}/${ids.length}] ${s.nome||k}: ${ps.length} jogadores`);
+    }catch(e){ logJ(`[${i+1}/${ids.length}] ${s.nome||k}: ERRO ${e.message}`); }
+  }
+}
+async function completarJogador(k,pid,comFoto){
+  if(!EXT_OK) return;
+  const L=LISTA[CID]||{}, base=`selecoes/${k}/`;
+  try{
+    const u={};
+    if(L.ut){ try{ const st=(await sofa(`/player/${pid}/unique-tournament/${L.ut}/season/${L.sid}/statistics/overall`)).statistics||{};
+      u[base+'stats/'+pid]={jogos:st.appearances??0,min:st.minutesPlayed??0,gols:st.goals??0,assist:st.assists??0,nota:st.rating!=null?Math.round(st.rating*100)/100:null}; }catch(e){} }
+    if(comFoto){
+      try{ const p=(await sofa(`/player/${pid}`)).player||{};
+        if(p.preferredFoot) u[base+`convocados/${pid}/pe`]={Right:'Direita',Left:'Esquerda',Both:'Ambas'}[p.preferredFoot]||p.preferredFoot;
+        if(p.contractUntilTimestamp) u[base+`convocados/${pid}/contrato`]=new Date(p.contractUntilTimestamp*1000).toLocaleDateString('pt-BR',{month:'2-digit',year:'numeric'});
+        const cl=p.team&&p.team.name; if(cl&&!/U1[5-9]|U2[0-3]|^No team$/i.test(cl)) u[base+`convocados/${pid}/clube`]=cl;
+      }catch(e){}
+      try{ const r=await extPedido({tipo:'baixar',url:`https://img.sofascore.com/api/v1/player/${pid}/image`,como:'bytes'},60000);
+        let url=r.dataurl;
+        if(storage&&url){ const blob=await (await fetch(url)).blob(); const ref=storage.ref(`${RAIZ}/fotos/${pid}.png`); await ref.put(blob,{contentType:blob.type||'image/png',cacheControl:'public,max-age=31536000'}); url=await ref.getDownloadURL(); }
+        if(url) u[base+`convocados/${pid}/foto`]=url; }catch(e){}
+    }
+    if(Object.keys(u).length) await atualizar(u);
+  }catch(e){}
+}
+async function atualizarSofa(todas){
+  if(!CID) return;
+  if(!await checarExtensao()) return alert('Precisa da extensão BFR Relatório Jogadores neste Chrome.');
+  const ids=todas?ordemSel():(SEL&&!BEST_MODE?[SEL]:[]); if(!ids.length) return;
+  if(todas&&!confirm(`Buscar no SofaScore os convocados das ${ids.length} seleções e os números dos destaques? (alguns minutos)`)) return;
+  jan(`<h3>SofaScore</h3><div class="log" id="jlog"></div><div class="rod"><button onclick="fecharJan()">Fechar</button></div>`);
+  await carregarConvocados(ids);
+  for(const k of ids){ const s=(D.selecoes||{})[k]||{}; const ds=Object.keys(s.destaques||{}); if(ds.length) logJ(`${s.nome}: números de ${ds.length} destaques…`);
+    for(const pid of ds) await completarJogador(k,pid,!!(s.principais&&s.principais[pid])); }
+  logJ('Pronto.');
+}
+
+/* ───────── PDF ───────── */
+function imprimir(tudo){
+  if(!D) return;
+  const S=D.selecoes||{}; let h='';
+  if(tudo){ h+=slideCapa(); for(const k of ordemSel()){ const s=S[k]; if(!Object.keys(s.destaques||{}).length&&!s.obs) continue; h+=slideConv(k,s)+slideCampo(k,s)+(principais(s).length?slideDP(k,s):''); } if(Object.keys(D.bestof||{}).length) h+=slideBest(); }
+  else if(BEST_MODE) h=slideBest();
+  else if(SEL&&S[SEL]){ const s=S[SEL]; h=slideConv(SEL,s)+slideCampo(SEL,s)+(principais(s).length?slideDP(SEL,s):''); }
+  if(!h) return alert('Nada para imprimir ainda (marque destaques).');
+  const imp=document.getElementById('imp'); imp.innerHTML=h;
+  imp.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+  const t=document.title; document.title=((LISTA[CID]||{}).nome||'Competicao')+(tudo?'':' - '+((S[SEL]||{}).nome||'The Best Of'));
+  setTimeout(()=>{ window.print(); document.title=t; imp.innerHTML=''; },300);
+}
+
+iniciar();
+</script>
+</body>
+</html>

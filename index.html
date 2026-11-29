@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-versao" content="2026-11-03 10:00"><!-- AO PUBLICAR MUDANÇA, TROQUE ESTA DATA-HORA: as abas abertas mostram o aviso de versão nova -->
+<meta name="app-versao" content="2026-11-29 15:30"><!-- AO PUBLICAR MUDANÇA, TROQUE ESTA DATA-HORA: as abas abertas mostram o aviso de versão nova -->
 <title>Scout System 2026</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -1287,6 +1287,7 @@ function renderNav(){
   const tools=[
     {id:'metas',label:'Metas',ic:'🎯',t:'Controle de Metas: jogos de cada atleta contra a meta do contrato (contagem pelo SofaScore)'},
     {id:'listaobs',label:'Lista de Observação',ic:'📋',t:'Lista de Observação (Main, Backup, Youth): atualiza pelo print do Squad View do TransferRoom, avaliação de cada jogador e PDF'},
+    {id:'competicoes',label:'Competições',ic:'🌍',t:'Competições: relatório por campeonato (convocados, destaques no campinho, Destaques Principais e The Best Of), preenchido pela equipe e com PDF'},
     {id:'elenco',label:'Elenco 2027',ic:'🧩',t:'Planejamento de Elenco 2027: quem fica, quem sai, quem chega e a escalação (dados do SofaScore)'},
     {id:'relatorio',label:'Player Report',ic:'📄',t:'Relatório Jogadores (mesmo conteúdo do site RANKING/relatorio-jogadores)'}];
   nav.innerHTML=`<div class="nv-top">
@@ -1303,7 +1304,7 @@ function renderNav(){
         <label class="nv-icon" title="Importar dados (JSON)">⬆<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label>
       </div>
     </div>
-    ${['metas','listaobs','elenco','relatorio','salary'].includes(currentView)?'':`<div class="nv-scouts">
+    ${['metas','listaobs','competicoes','elenco','relatorio','salary'].includes(currentView)?'':`<div class="nv-scouts">
       <span class="nv-lbl">Scouts</span>
       ${SCOUTS.map(s=>{const c=SCOUT_COLORS[s]||{};const on=currentView==='scout_'+s;return `<button class="nv-chip${on?' active':''}" style="--sc:${c.btn||'#777'}" onclick="switchView('scout_${s.replace(/'/g,"\\'")}')"><i></i>${s}</button>`;}).join('')}
       <button class="nv-chip nv-add" onclick="openScoutModal()" title="Adicionar ou remover scouts">＋ Scout</button>
@@ -1343,6 +1344,19 @@ function abrirRelatorioDe(id){
 }
 
 /* Lista de Observação (19/10/2026) = página lista-observacao/ deste mesmo site, aberta aqui dentro (mesmo esquema do Player Report). */
+/* Competições (29/11/2026, Keynote do Mundial Sub-17 do Cristian) = página competicoes/ deste site. */
+function cpShow(on){
+  let w=document.getElementById('cpWrap');
+  if(on&&!w){
+    w=document.createElement('div'); w.id='cpWrap';
+    w.innerHTML=`<iframe id="cpFrame" src="competicoes/?v=${Date.now().toString(36)}" title="Competições" allow="clipboard-read; clipboard-write; fullscreen" style="border:0;width:100%;height:100%;display:block;background:#cfd3d8"></iframe>`;
+    document.body.appendChild(w);
+  }
+  if(!w) return;
+  if(on){ const nav=document.querySelector('.nav'); const top=nav?nav.getBoundingClientRect().bottom:48; w.style.cssText=`position:fixed;left:0;right:0;bottom:0;top:${top}px;z-index:50;background:#cfd3d8`; }
+  else w.style.display='none';
+}
+window.addEventListener('resize',()=>{ if(currentView==='competicoes') cpShow(true); });
 function loShow(on){
   let w=document.getElementById('loWrap');
   if(on&&!w){
@@ -1386,7 +1400,9 @@ function elShow(on){
 window.addEventListener('resize',()=>{ if(currentView==='elenco') elShow(true); });
 function renderViews(preserveScroll){
   const views=document.getElementById('views');
-  if(currentView==='relatorio'){ views.innerHTML=''; loShow(false); mtShow(false); sgShow(false); elShow(false); rjShow(true); return; }
+  if(currentView==='relatorio'){ views.innerHTML=''; cpShow(false); loShow(false); mtShow(false); sgShow(false); elShow(false); rjShow(true); return; }
+  if(currentView==='competicoes'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(false); cpShow(true); return; }
+  cpShow(false);
   if(currentView==='listaobs'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(true); return; }
   if(currentView==='metas'){ views.innerHTML=''; rjShow(false); loShow(false); sgShow(false); elShow(false); mtShow(true); return; }
   if(currentView==='salary'){ views.innerHTML=''; rjShow(false); loShow(false); mtShow(false); elShow(false); sgShow(true); return; }
