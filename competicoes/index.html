@@ -83,8 +83,8 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .cv .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
 .mk{display:flex;gap:4px;pointer-events:none}
 .mk .sl{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font:700 15px Arial;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.55)}
-.mk .sl.pr{background:var(--ouro);color:#3a2a00;border:2px solid #fff3b0}
-.mk .sl.bo{background:#fff;border:2px solid var(--ouro);font-size:13px}
+.mk .sl.pr{background:linear-gradient(145deg,#f4f6f8,#aeb6bf);color:#2b3138;border:2px solid #e9edf1}
+.mk .sl.bo{background:linear-gradient(145deg,#ffe27a,#d4a017);border:2px solid #fff3b0;font-size:13px}
 .cv .mk{position:absolute;right:8px;bottom:36px}
 .obs{position:absolute;left:60px;right:60px;bottom:60px;height:150px}
 .obs b{font:700 24px "BFR";color:var(--ciano)}
@@ -360,7 +360,7 @@ let _ab=null,_abD=null;
 function anoBase(){ if(_abD===D) return _ab; const n={}; Object.values((D&&D.selecoes)||{}).forEach(s=>Object.values(s.convocados||{}).forEach(c=>{ if(+c.nasc) n[c.nasc]=(n[c.nasc]||0)+1; }));
   const k=Object.keys(n).sort((a,b)=>n[b]-n[a])[0]; _abD=D; _ab=k?+k:null; return _ab; }
 const ehNovo=c=>{ const b=anoBase(); return !!(b&&+c.nasc>b); };
-// selos: ★ Destaque Principal (dourado) e 🏆 The Best Of (branco com borda dourada), fora do texto do card
+// selos: ★ Destaque Principal (prata, 2º nível) e 🏆 The Best Of (ouro, o melhor), fora do texto do card
 const selos=(pp,bo)=>pp||bo?`<span class="mk">${pp?'<i class="sl pr" title="Destaque Principal">★</i>':''}${bo?'<i class="sl bo" title="The Best Of">🏆</i>':''}</span>`:'';
 const isDest=(s,pid)=>!!(s.destaques&&s.destaques[pid]);
 const principais=s=>Object.keys(s.principais||{}).filter(p=>s.convocados&&s.convocados[p]&&isDest(s,p)).sort((a,b)=>(s.principais[a]||0)-(s.principais[b]||0)).slice(0,3);
