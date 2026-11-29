@@ -40,7 +40,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .aviso{background:#fff3cd;border-bottom:1px solid #e8c84a;padding:8px 14px;font-size:13px}
 /* layout */
 .lay{display:flex;flex-direction:column;gap:8px;padding:8px 10px}
-.lado{background:#fff;border-radius:8px;padding:5px 6px;display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:0 4px}
+.lado{background:#fff;border-radius:8px;padding:5px 6px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 4px;flex-shrink:0}
 .lado .gp h4{margin:0 3px 1px;font:700 10px Arial;color:#666;letter-spacing:.3px}
 .sel{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:4px;align-items:center;padding:1px 3px;border-radius:4px;cursor:pointer;font-size:11px;line-height:1.25}
 .sel:hover{background:#eef2f6}.sel.on{background:#dbeafe}
@@ -127,7 +127,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .wk .hd select,.wk .hd button{font:600 12px Arial;border-radius:6px;padding:4px 8px;border:1px solid #3d6582;background:#0f2233;color:#fff;cursor:pointer}
 .wk .hd .legen{font-size:12px;color:#9fb3c6;margin-left:auto}
 .wk .aj{font:12px Arial;color:#9fb3c6}
-.wk .campo{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:min(100%,calc((100vh - 190px)*1.55));aspect-ratio:1.55;border-radius:16px;align-self:center}
+.wk .campo{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;aspect-ratio:1.55;border-radius:16px}
 .wk .pc{width:168px}.wk .pc .h{padding:2px 6px}.wk .pc .h b{font-size:16px}.wk .pc .h span{font-size:11px}
 .wk .pc .n{font-size:14px;padding:2px 6px 0}.wk .pc .c{font-size:11px;padding:0 6px 1px}.wk .pc .a{font-size:11px;padding:2px 6px}
 .wk .pc .fl{width:28px;height:19px;top:-11px}
@@ -158,8 +158,8 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .cv.novo{background:#2b1d4d;border-color:#5b45a0}.cv.novo.dest{border-color:var(--ciano)}
 .cv .gen{position:absolute;left:10px;bottom:34px;font:700 12px Arial;background:var(--roxo);color:#fff;padding:2px 6px;border-radius:3px;letter-spacing:.5px}
 .pc.novo{background:#2b1d4d}.pc.novo .h{background:var(--roxo)}.pc.novo .h span{color:#fff}
-.pc .bts{position:absolute;right:-2px;top:-34px;display:none;gap:4px}
-.pc:hover .bts{display:flex}
+.pc .bts{position:absolute;right:-2px;bottom:100%;padding-bottom:3px;display:none;gap:4px;z-index:3}
+.pc:hover .bts,.pc .bts:hover{display:flex}.pc:hover{z-index:6}
 .pc .bts span{font:700 13px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:5px;padding:3px 7px;color:#fff;cursor:pointer}
 .pc .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
 .pc .mk{position:absolute;left:-12px;top:-14px;font-size:20px;text-shadow:0 1px 3px #000}
@@ -216,6 +216,23 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .jan button{font:600 13px Arial;border-radius:7px;padding:7px 12px;border:1px solid #bbb;background:#fff;cursor:pointer}
 .jan button.az{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 #imp{display:none}
+@media screen{
+  html,body{height:100%;overflow:hidden}
+  body{display:flex;flex-direction:column}
+  .lay{flex:1;min-height:0}
+  .princ{flex:1;min-height:0;display:flex;flex-direction:column}
+  .princ.best{overflow:hidden;align-items:center}
+  .wk{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .wk .esq{display:flex;flex-direction:column;gap:6px;min-height:0}
+  .wk .jogs{overflow-y:auto;min-height:0;scrollbar-width:thin}
+  .wk .esq .ob{flex:1;min-height:70px;display:flex;flex-direction:column}
+  .wk .esq .ob .ed{flex:1;overflow-y:auto;min-height:0}
+  .wk .cw{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+}
+.dpov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+.dpov.on{display:flex}
+.dpov .fx{font:700 13px Arial;background:#fff;border:0;border-radius:7px;padding:6px 14px;cursor:pointer}
+.dpov .slide{margin:0}
 @media print{
   html,body{background:#fff}
   .app,.lay,.aviso,.jan,.nao-imprime{display:none!important}
@@ -231,6 +248,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
   <b class="t">🌍 Competições</b>
   <select id="selComp" onchange="trocarComp(this.value)"></select>
   <button class="cz" onclick="novaCompeticao()" title="Criar o relatório de outro campeonato (busca no SofaScore)">＋ Nova competição</button>
+  <button class="cz" id="btBest" onclick="BEST_MODE?abrirSel(SEL):abrirBest()" title="Os melhores do campeonato, todas as seleções num campo só">🏆 The Best Of</button>
   <span class="esp"></span>
   <span class="st">Eu sou:</span>
   <select id="selEu" onchange="setEu(this.value)"></select>
@@ -242,6 +260,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 </div>
 <div id="avisos"></div>
 <div class="lay"><div class="lado" id="lado"></div><div class="princ" id="princ"><div class="vazio">Carregando…</div></div></div>
+<div class="dpov" id="dpov" onclick="if(event.target===this)fecharDP()"><button class="fx" onclick="fecharDP()">✕ Fechar Destaques Principais</button><div id="dpc"></div></div>
 <div id="imp"></div>
 <div class="jan" id="jan"><div class="box" id="janBox"></div></div>
 
@@ -357,15 +376,25 @@ function render(){
     html+=`<div class="sel${!BEST_MODE&&k===SEL?' on':''}" onclick="abrirSel('${esc(k)}')" title="${esc(s.nome)}${s.resp?' · '+esc(s.resp):''}"><img src="${esc(bandeira(s))}" alt="" onerror="this.style.visibility='hidden'"><span class="n">${esc(s.nome)}</span><span class="q">${nd?`<i>${nd}</i>${np?'/'+np+'★':''}`:''}</span></div>`;
   }
   if(g0!==null) html+='</div>';
-  html+=`<div class="gp"><h4>COMPETIÇÃO</h4><div class="sel${BEST_MODE?' on':''}" onclick="abrirBest()"><span style="font-size:15px;text-align:center">🏆</span><span class="n"><b>The Best Of</b></span><span class="q">${best?`<i>${best}</i>`:''}</span></div></div>`;
+  const bb=document.getElementById('btBest'); if(bb){ bb.textContent=BEST_MODE?'◀ Voltar à seleção':`🏆 The Best Of${best?' ('+best+')':''}`; bb.className=BEST_MODE?'':'cz'; }
   lado.innerHTML=html||'<div style="padding:10px;color:#666">Sem seleções. Clique em ↻ SofaScore de todas.</div>';
-  if(BEST_MODE){ pr.innerHTML=cabBest()+slideBest(); ligarArraste(pr); return; }
+  pr.classList.toggle('best',BEST_MODE);
+  if(BEST_MODE){ pr.innerHTML=slideBest(); zoomBest(); ligarArraste(pr); return; }
   const s=S[SEL];
   if(!s){ pr.innerHTML='<div class="vazio">Escolha uma seleção.</div>'; return; }
-  pr.innerHTML=telaTrab(SEL,s)+slideDP(SEL,s);
-  ligarArraste(pr);
+  pr.innerHTML=telaTrab(SEL,s);
+  ajustarCampo(); ligarArraste(pr);
+  if(DP_ON){ const c=document.getElementById('dpc'); const foco=document.activeElement&&c.contains(document.activeElement); if(!foco){ c.innerHTML=slideDP(SEL,s); zoomDP(); ligarArraste(c); } }
 }
 function abrirSel(k){ BEST_MODE=false; SEL=k; render(); }
+let DP_ON=false;
+function abrirDP(){ DP_ON=true; document.getElementById('dpov').classList.add('on'); render(); }
+function fecharDP(){ DP_ON=false; document.getElementById('dpov').classList.remove('on'); document.getElementById('dpc').innerHTML=''; }
+function zoomDP(){ const sl=document.querySelector('#dpc .slide'); if(sl) sl.style.zoom=Math.min(innerWidth*.96/1920,(innerHeight-60)/1080).toFixed(4); }
+function zoomBest(){ const pr=document.getElementById('princ'), sl=pr.querySelector('.slide'); if(sl) sl.style.zoom=Math.min(pr.clientWidth/1920,pr.clientHeight/1080).toFixed(4); }
+function ajustarCampo(){ const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; const cw=Math.min(w.clientWidth,w.clientHeight*1.55); c.style.width=Math.floor(cw)+'px'; }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DP_ON) fecharDP(); });
+window.addEventListener('resize',()=>{ ajustarCampo(); zoomDP(); if(BEST_MODE) zoomBest(); });
 function abrirBest(){ BEST_MODE=true; render(); window.scrollTo(0,0); }
 
 function cabSel(s){
@@ -446,16 +475,18 @@ function telaTrab(k,s){
   const outros=cs.filter(c=>!GRUPOS_POS.some(g=>g[0]===c.pos));
   const jogs=GRUPOS_POS.map(([p,t])=>{ const l=cs.filter(c=>c.pos===p); return l.length?`<h5>${t}</h5><div class="gpos">`+l.map(linha).join('')+'</div>':''; }).join('')+(outros.length?'<h5>OUTROS</h5><div class="gpos">'+outros.map(linha).join('')+'</div>':'');
   const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s); }).join('');
+  const np=principais(s).length;
   return `<div class="wk nao-imprime">
-    <div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
+    <div class="esq"><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
+      <div class="ob"><b>Destaques e observações de viagem</b><div class="ed" contenteditable="true" spellcheck="true" data-path="selecoes/${k}/obs" data-ph="Escreva aqui os destaques e as observações da viagem…">${esc(s.obs||'')}</div></div></div>
     <div class="dir">
       <div class="hd"><button onclick="irSel(-1)" title="Seleção anterior">◀</button><button onclick="irSel(1)" title="Próxima seleção">▶</button>
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
         <small>${esc(s.grupo||'')} · ${cs.length} convocados · ${ds.length} destaques</small>
+        <button onclick="abrirDP()" title="Foto, números, estrelas, status, características, forças e fraquezas dos até 3 principais">★ Destaques Principais (${np}/3)</button>
         <span>Responsável: <select onchange="gravar('selecoes/${esc(k)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span>
         <span class="legen" title="Clique no jogador para marcar/desmarcar destaque. Passe o mouse para ★ e 🏆. No campo: arraste para posicionar, ✕ tira o jogador."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+ &nbsp; `:''}★ principal (até 3) &nbsp; 🏆 Best Of</span></div>
-      <div class="campo">${pcs}</div>
-      <div class="ob"><b>Destaques e observações de viagem</b><div class="ed" contenteditable="true" spellcheck="true" data-path="selecoes/${k}/obs" data-ph="Escreva aqui os destaques e as observações da viagem…">${esc(s.obs||'')}</div></div>
+      <div class="cw"><div class="campo">${pcs}</div></div>
     </div></div>`;
 }
 function irSel(d){ const o=ordemSel(); const i=o.indexOf(SEL); if(i<0) return; abrirSel(o[(i+d+o.length)%o.length]); }
