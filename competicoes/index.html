@@ -361,7 +361,7 @@ const ehNovo=c=>{ const b=anoBase(); return !!(b&&+c.nasc>b); };
 // selos: ★ Destaque Principal (dourado) e 🏆 The Best Of (branco com borda dourada), fora do texto do card
 const selos=(pp,bo)=>pp||bo?`<span class="mk">${pp?'<i class="sl pr" title="Destaque Principal">★</i>':''}${bo?'<i class="sl bo" title="The Best Of">🏆</i>':''}</span>`:'';
 const isDest=(s,pid)=>!!(s.destaques&&s.destaques[pid]);
-const principais=s=>Object.keys(s.principais||{}).filter(p=>s.convocados&&s.convocados[p]).sort((a,b)=>(s.principais[a]||0)-(s.principais[b]||0)).slice(0,3);
+const principais=s=>Object.keys(s.principais||{}).filter(p=>s.convocados&&s.convocados[p]&&isDest(s,p)).sort((a,b)=>(s.principais[a]||0)-(s.principais[b]||0)).slice(0,3);
 
 /* ───────── render ───────── */
 let _rt=null;
@@ -433,7 +433,7 @@ function cabSel(s){
 const topo=(dp)=>`<div class="topo"><img src="${ESCUDO}" alt=""><div><b>BOTAFOGO</b><small>SCOUT · ${esc((LISTA[CID]||{}).nome||'')}</small></div></div><div class="selo"><i>SAF</i> BOTAFOGO</div>`;
 
 function cardConv(k,s,c,estilo,mini){
-  const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]), bo=!!((D.bestof||{})[c.pid]);
+  const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]&&isDest(s,c.pid)), bo=!!((D.bestof||{})[c.pid]);
   return `<div class="cv${mini?' mini':''}${d?' dest':''}${ehNovo(c)?' novo':''}" style="${estilo}" title="${esc(c.nome)}${c.clube?' · '+esc(c.clube):''}" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="num">${esc(c.num||'')}</span><span class="ps">${esc(POS_PT[c.pos]||c.pos||'')}</span></div>
       <div class="nm">${esc(c.nome)}</div>
@@ -478,7 +478,7 @@ function xyPadrao(c,usados,s){
   usados.push([x,y]); return [x,y];
 }
 function cardCampo(c,x,y,path,flag,k,s){
-  const pp=!!(s&&s.principais&&s.principais[c.pid]), bo=!!((D.bestof||{})[c.pid]);
+  const pp=!!(s&&s.principais&&s.principais[c.pid]&&isDest(s,c.pid)), bo=!!((D.bestof||{})[c.pid]);
   const pe=posEf(s,c), ehBest=path.startsWith('bestof/');
   const selP=ehBest?'':`<select title="Trocar a posição" onchange="trocarPos('${k}','${c.pid}',this.value)">${POS11.map(p=>`<option value="${p[0]}"${p[0]===pe?' selected':''}>${p[1]}</option>`).join('')}</select>`;
   const bts=k?`<div class="bts nao-imprime">${selP}<span class="${pp?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
@@ -508,7 +508,7 @@ function slideTrab(k,s){
 const GRUPOS_POS=[['G','GOLEIROS'],['D','DEFENSORES'],['M','MEIO-CAMPISTAS'],['F','ATACANTES']];
 function telaTrab(k,s){
   const cs=convOrdenados(s), ds=cs.filter(c=>isDest(s,c.pid)), usados=[], b=anoBase();
-  const linha=c=>{ const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]), bo=!!((D.bestof||{})[c.pid]);
+  const linha=c=>{ const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]&&isDest(s,c.pid)), bo=!!((D.bestof||{})[c.pid]);
     return `<div class="jl${d?' dest':''}${ehNovo(c)?' novo':''}" title="${esc(c.nome)}${c.clube?' · '+esc(c.clube):''}${c.alt?' · '+c.alt+' cm':''}" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="nu">${esc(c.num||'')}</span><span class="an">${esc(c.nasc||'')}</span></div><span class="no">${esc(c.nome)}</span>
       ${selos(pp,bo)}
@@ -570,7 +570,7 @@ function slideCapa(){
 }
 
 /* ───────── ações ───────── */
-function togDest(k,pid){ const s=D.selecoes[k]; const on=!isDest(s,pid); const u={[`selecoes/${k}/destaques/${pid}`]:on||null}; if(!on){ u[`selecoes/${k}/campo/${pid}`]=null; } atualizar(u); if(on) completarJogador(k,pid,false); }
+function togDest(k,pid){ const s=D.selecoes[k]; const on=!isDest(s,pid); const u={[`selecoes/${k}/destaques/${pid}`]:on||null}; if(!on){ u[`selecoes/${k}/campo/${pid}`]=null; u[`selecoes/${k}/principais/${pid}`]=null; if((D.bestof||{})[pid]&&D.bestof[pid].sel===k) u[`bestof/${pid}`]=null; } atualizar(u); if(on) completarJogador(k,pid,false); }
 function togPrinc(k,pid){ const s=D.selecoes[k]; const on=!(s.principais&&s.principais[pid]);
   if(on&&principais(s).length>=3) return alert('Já tem 3 Destaques Principais nesta seleção. Tire um antes (★ de novo).');
   const u={[`selecoes/${k}/principais/${pid}`]:on?Date.now():null}; if(on) u[`selecoes/${k}/destaques/${pid}`]=true; atualizar(u); if(on) completarJogador(k,pid,true); }
