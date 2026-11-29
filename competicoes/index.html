@@ -126,10 +126,12 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .wk .hd b{font:700 26px "BFRC";letter-spacing:.5px}.wk .hd small{color:var(--ciano);font-size:13px}
 .wk .hd select,.wk .hd button{font:600 12px Arial;border-radius:6px;padding:4px 8px;border:1px solid #3d6582;background:#0f2233;color:#fff;cursor:pointer}
 .wk .hd .legen{font-size:12px;color:#9fb3c6;margin-left:auto}
+.wk .legen2 .legen{margin:0;font:11px Arial;color:#9fb3c6}.wk .legen2{flex-shrink:0}
 .wk .aj{font:12px Arial;color:#9fb3c6}
 .wk .campo{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;aspect-ratio:1.55;border-radius:16px}
-.wk .pc{width:168px}.wk .pc .h{padding:2px 6px}.wk .pc .h b{font-size:16px}.wk .pc .h span{font-size:11px}
-.wk .pc .n{font-size:14px;padding:2px 6px 0}.wk .pc .c{font-size:11px;padding:0 6px 1px}.wk .pc .a{font-size:11px;padding:2px 6px}
+.pc .bts select{font:700 11px Arial;background:#0b1824;color:#fff;border:1px solid #3d6582;border-radius:5px;padding:2px 3px;cursor:pointer}
+.wk .pc{width:140px}.wk .pc .h{padding:2px 6px}.wk .pc .h b{font-size:16px}.wk .pc .h span{font-size:11px}
+.wk .pc .n{font-size:13px;padding:2px 6px 0}.wk .pc .c{font-size:11px;padding:0 6px 1px}.wk .pc .a{font-size:11px;padding:2px 6px}
 .wk .pc .fl{width:28px;height:19px;top:-11px}
 .wk .ob{background:var(--card);border-radius:8px;padding:8px 10px}
 .wk .ob b{font:700 17px "BFR";color:var(--ciano)}
@@ -159,7 +161,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .cv .gen{position:absolute;left:10px;bottom:34px;font:700 12px Arial;background:var(--roxo);color:#fff;padding:2px 6px;border-radius:3px;letter-spacing:.5px}
 .pc.novo{background:#2b1d4d}.pc.novo .h{background:var(--roxo)}.pc.novo .h span{color:#fff}
 .pc .bts{position:absolute;right:-2px;bottom:100%;padding-bottom:3px;display:none;gap:4px;z-index:3}
-.pc:hover .bts,.pc .bts:hover{display:flex}.pc:hover{z-index:6}
+.pc:hover .bts,.pc .bts:hover,.pc .bts:focus-within{display:flex}.pc:hover{z-index:6}
 .pc .bts span{font:700 13px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:5px;padding:3px 7px;color:#fff;cursor:pointer}
 .pc .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
 .pc .mk{position:absolute;left:-12px;top:-14px;font-size:20px;text-shadow:0 1px 3px #000}
@@ -433,20 +435,35 @@ function slideConv(k,s){
 const XY={GK:[6,50],LB:[22,12],RB:[22,88],CB:[18,50],LCB:[18,34],RCB:[18,66],LWB:[34,10],RWB:[34,90],DM:[34,50],LDM:[34,36],RDM:[34,64],CM:[48,50],LCM:[46,32],RCM:[46,68],LM:[52,12],RM:[52,88],AM:[62,50],LAM:[62,30],RAM:[62,70],LW:[72,14],RW:[72,86],ST:[84,50],LF:[82,34],RF:[82,66],CF:[84,50],SS:[74,50],DMF:[34,50],AMF:[62,50],
   /* códigos do SofaScore */ G:[6,50],DC:[18,50],DL:[22,12],DR:[22,88],ML:[52,12],MR:[52,88],MC:[48,50],AML:[70,14],AMR:[70,86],AMC:[62,50],FW:[84,50]};
 const XY_POS={G:[6,50],D:[18,50],M:[48,50],F:[84,50]};
-function xyPadrao(c,usados){
-  let [x,y]=(c.posD&&XY[c.posD])||XY_POS[c.pos]||[50,50];
-  let t=0; while(usados.some(u=>Math.abs(u[0]-x)<10&&Math.abs(u[1]-y)<14)&&t<8){ y+= (t%2?-1:1)*16*(Math.floor(t/2)+1); y=Math.max(8,Math.min(92,y)); t++; }
+/* as 11 posições do scout (ataque para a direita; y alto = lado direito do time) */
+const POS11=[['GOL','Goleiro',7,50],['LD','Lateral direito',28,86],['ZD','Zagueiro pela direita',19,66],['ZE','Zagueiro pela esquerda',19,34],['LE','Lateral esquerdo',28,14],
+  ['VOL','Volante',37,50],['MED','Médio',51,50],['MEIA','Meia',65,50],['ED','Extremo direito',77,85],['EE','Extremo esquerdo',77,15],['ATA','Atacante',88,50]];
+const P11={}; POS11.forEach(p=>P11[p[0]]=p);
+const DE_SOFA={GK:'GOL',G:'GOL',DR:'LD',RB:'LD',RWB:'LD',DL:'LE',LB:'LE',LWB:'LE',DC:'Z',CB:'Z',RCB:'ZD',LCB:'ZE',DM:'VOL',DMF:'VOL',LDM:'VOL',RDM:'VOL',
+  MC:'MED',CM:'MED',LCM:'MED',RCM:'MED',AM:'MEIA',AMC:'MEIA',AMF:'MEIA',LAM:'MEIA',RAM:'MEIA',MR:'ED',RM:'ED',RW:'ED',AMR:'ED',ML:'EE',LM:'EE',LW:'EE',AML:'EE',ST:'ATA',CF:'ATA',FW:'ATA',SS:'ATA',LF:'ATA',RF:'ATA'};
+// posição efetiva: a escolhida pelo scout; senão a do SofaScore (zagueiros alternam direita/esquerda)
+function posEf(s,c){
+  const esc_=s&&s.posicoes&&s.posicoes[c.pid]; if(esc_&&P11[esc_]) return esc_;
+  let p=DE_SOFA[c.posD]||({G:'GOL',D:'Z',M:'MED',F:'ATA'})[c.pos]||'MED';
+  if(p==='Z'){ const zs=convOrdenados(s||{}).filter(x=>!(s.posicoes&&s.posicoes[x.pid])&&(DE_SOFA[x.posD]||({D:'Z'})[x.pos])==='Z'&&(!s.destaques||s.destaques[x.pid]||x.pid===c.pid)); p=zs.findIndex(x=>x.pid===c.pid)%2?'ZE':'ZD'; }
+  return p;
+}
+function xyPadrao(c,usados,s){
+  let [x,y]=(P11[posEf(s,c)]||[0,0,50,50]).slice(2);
+  let t=0; while(usados.some(u=>Math.abs(u[0]-x)<13&&Math.abs(u[1]-y)<15)&&t<8){ y+= (t%2?-1:1)*16*(Math.floor(t/2)+1); y=Math.max(8,Math.min(92,y)); t++; }
   usados.push([x,y]); return [x,y];
 }
 function cardCampo(c,x,y,path,flag,k,s){
   const pp=!!(s&&s.principais&&s.principais[c.pid]), bo=!!((D.bestof||{})[c.pid]);
-  const bts=k?`<div class="bts nao-imprime"><span class="${pp?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
+  const pe=posEf(s,c), ehBest=path.startsWith('bestof/');
+  const selP=ehBest?'':`<select title="Trocar a posição" onchange="trocarPos('${k}','${c.pid}',this.value)">${POS11.map(p=>`<option value="${p[0]}"${p[0]===pe?' selected':''}>${p[1]}</option>`).join('')}</select>`;
+  const bts=k?`<div class="bts nao-imprime">${selP}<span class="${pp?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
   return `<div class="pc${ehNovo(c)?' novo':''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${pp||bo?`<span class="mk">${pp?'★':''}${bo?'🏆':''}</span>`:''}
-    <div class="h"><b>${esc(c.num||'')}</b><span>${esc(POS_PT[c.pos]||'')}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
+    <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
 }
 function slideCampo(k,s){
   const ds=convOrdenados(s).filter(c=>isDest(s,c.pid)), usados=[];
-  const cs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s); }).join('');
+  const cs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s); }).join('');
   return `<section class="slide">${topo()}<div class="titc">${esc(String(s.nome).toUpperCase())}</div>
     <div class="colpreta"><div class="oc">👓</div><h3>DESTAQUES DA SELEÇÃO NA COMPETIÇÃO</h3><hr>${bandeira(s)?`<img class="flag" src="${esc(bandeira(s))}" alt="">`:''}</div>
     <div class="campo">${cs}</div>${ds.length?'':'<div class="semdest">Nenhum destaque marcado ainda.</div>'}</section>`;
@@ -455,7 +472,7 @@ function slideCampo(k,s){
 function slideTrab(k,s){
   const cs=convOrdenados(s), col=Math.max(7,Math.ceil(cs.length/3));
   const ds=cs.filter(c=>isDest(s,c.pid)), usados=[];
-  const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s); }).join('');
+  const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s); }).join('');
   const b=anoBase();
   return `<section class="slide trab">
     <div class="gradeT" style="grid-template-columns:repeat(${col},1fr)">${cs.map(c=>cardConv(k,s,c,'',true)).join('')||'<div style="grid-column:1/-1;font-size:26px;color:#9fb3c6">Sem convocados ainda — clique em ↻ SofaScore desta seleção.</div>'}</div>
@@ -474,22 +491,22 @@ function telaTrab(k,s){
       <span class="bts"><span class="${pp?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
   const outros=cs.filter(c=>!GRUPOS_POS.some(g=>g[0]===c.pos));
   const jogs=GRUPOS_POS.map(([p,t])=>{ const l=cs.filter(c=>c.pos===p); return l.length?`<h5>${t}</h5><div class="gpos">`+l.map(linha).join('')+'</div>':''; }).join('')+(outros.length?'<h5>OUTROS</h5><div class="gpos">'+outros.map(linha).join('')+'</div>':'');
-  const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s); }).join('');
+  const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s); }).join('');
   const np=principais(s).length;
   return `<div class="wk nao-imprime">
     <div class="esq"><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
-      </div>
+      <div class="legen2"><span class="legen" title="Clique no jogador para marcar/desmarcar destaque. Passe o mouse para ★ e 🏆. No campo: arraste para posicionar, ✕ tira o jogador."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div></div>
     <div class="dir">
       <div class="hd"><button onclick="irSel(-1)" title="Seleção anterior">◀</button><button onclick="irSel(1)" title="Próxima seleção">▶</button>
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
         <small>${esc(s.grupo||'')} · ${cs.length} convocados · ${ds.length} destaques</small>
         <button onclick="abrirBest()" title="Os melhores do campeonato, todas as seleções num campo só">🏆 The Best Of (${Object.keys(D.bestof||{}).length})</button>
         <button onclick="abrirDP()" title="Foto, números, estrelas, status, características, forças e fraquezas dos até 3 principais">★ Destaques Principais (${np}/3)</button>
-        <span>Responsável: <select onchange="gravar('selecoes/${esc(k)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span>
-        <span class="legen" title="Clique no jogador para marcar/desmarcar destaque. Passe o mouse para ★ e 🏆. No campo: arraste para posicionar, ✕ tira o jogador."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div>
+        <span>Responsável: <select onchange="gravar('selecoes/${esc(k)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span></div>
       <div class="cw"><div class="campo">${pcs}</div></div>
     </div></div>`;
 }
+function trocarPos(k,pid,v){ atualizar({[`selecoes/${k}/posicoes/${pid}`]:v,[`selecoes/${k}/campo/${pid}`]:null}); }
 function irSel(d){ const o=ordemSel(); const i=o.indexOf(SEL); if(i<0) return; abrirSel(o[(i+d+o.length)%o.length]); }
 function slideDP(k,s){
   const ps=principais(s);
@@ -516,7 +533,7 @@ function slideDP(k,s){
 function cabBest(){ return `<div class="cab nao-imprime"><h2>🏆 The Best Of</h2><span>Melhores jogadores da competição</span><div class="ajuda">Entra pelo 🏆 no card do jogador (convocados de cada seleção). Arraste para posicionar.</div></div>`; }
 function slideBest(){
   const B=D.bestof||{}, S=D.selecoes||{}, usados=[];
-  const cs=Object.entries(B).map(([pid,b])=>{ const s=S[b.sel]; const c=s&&s.convocados&&s.convocados[pid]; if(!c) return ''; const [x,y]=b.x!=null?[b.x,b.y]:xyPadrao(c,usados); if(b.x!=null) usados.push([x,y]); return cardCampo(c,x,y,`bestof/${pid}`,bandeira(s),b.sel,s); }).join('');
+  const cs=Object.entries(B).map(([pid,b])=>{ const s=S[b.sel]; const c=s&&s.convocados&&s.convocados[pid]; if(!c) return ''; const [x,y]=b.x!=null?[b.x,b.y]:xyPadrao(c,usados,s); if(b.x!=null) usados.push([x,y]); return cardCampo(c,x,y,`bestof/${pid}`,bandeira(s),b.sel,s); }).join('');
   return `<section class="slide">${topo()}<div class="titc">THE BEST OF</div>
     <div class="colpreta"><div class="oc">👓</div><h3>MELHORES JOGADORES DA COMPETIÇÃO</h3><hr><div style="font:700 34px 'BFRC';padding:0 20px">${esc((LISTA[CID]||{}).nome||'')}</div></div>
     <div class="campo">${cs}</div>${cs?'':'<div class="semdest">Ninguém no The Best Of ainda.</div>'}</section>`;
