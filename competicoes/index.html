@@ -269,6 +269,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
   <select id="selComp" onchange="trocarComp(this.value)"></select>
   <button class="cz" onclick="novaCompeticao()" title="Criar o relatório de outro campeonato (busca no SofaScore)">＋ Nova competição</button>
   <button class="cz" id="btBest" onclick="BEST_MODE?abrirSel(SEL):abrirBest()" title="Os melhores do campeonato, todas as seleções num campo só">🏆 The Best Of</button>
+  <button class="cz" onclick="abrirFontes()" title="Sites, PDFs e listas de inscritos desta competição (salvos para a equipe)">📎 Fontes e listas</button>
   <span class="esp"></span>
   <span class="st">Eu sou:</span>
   <select id="selEu" onchange="setEu(this.value)"></select>
@@ -579,6 +580,7 @@ function telaTrab(k,s){
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
         <small>${esc(s.grupo||'')} · ${cs.length} convocados · ${ds.length} destaques</small>
         <button onclick="abrirBest()" title="Os melhores do campeonato, todas as seleções num campo só">🏆 The Best Of (${Object.keys(D.bestof||{}).length})</button>
+        <button onclick="importarLista('${k}')" title="Colar a lista ou ler um PDF com os inscritos desta equipe">📋 Importar lista</button>
         <button onclick="abrirDP()" title="Foto, números, estrelas, status, características, forças e fraquezas dos principais (★ e 🏆)">★ Destaques Principais (${np})</button>
         <span>Responsável: <select onchange="gravar('selecoes/${esc(k)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span></div>
       <div class="cw"><div class="campo">${pcs}</div></div>
@@ -634,6 +636,99 @@ async function salvarJog(k,pid){
 }
 async function ocultarJog(k,pid){
   await atualizar({[`selecoes/${k}/convocados/${pid}/oculto`]:true,[`selecoes/${k}/convocados/${pid}/editado`]:true,[`selecoes/${k}/destaques/${pid}`]:null,[`selecoes/${k}/principais/${pid}`]:null,[`selecoes/${k}/campo/${pid}`]:null}); fecharJan();
+}
+/* ───────── fontes (sites + documentos) e importação de listas ───────── */
+function abrirFontes(){
+  if(!CID) return; const L=LISTA[CID]||{}, F=(D&&D.fontes)||{};
+  const itens=Object.entries(F).sort((a,b)=>(a[1].em||'').localeCompare(b[1].em||'')).map(([id,f])=>`<div class="op" style="display:flex;gap:8px;align-items:center;cursor:default">
+      <span>${f.tipo==='doc'?'📄':'🔗'}</span><a href="${esc(f.url)}" target="_blank" rel="noopener" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.nome||f.url)}</a>
+      <small style="color:#777">${esc(f.por||'')}</small>${f.tipo==='doc'&&/pdf$/i.test(f.nome||'')?`<button onclick="importarLista(null,'${id}')">📋 Importar desta</button>`:''}
+      <button title="Tirar da lista" onclick="tirarFonte('${id}')">✕</button></div>`).join('')||'<p style="color:#777">Nada ainda.</p>';
+  jan(`<h3>📎 Fontes e listas · ${esc(L.nome||'')}</h3>${itens}
+    <h4 style="margin:14px 0 6px">Adicionar site</h4><div style="display:flex;gap:6px"><input id="ft_url" placeholder="https://… (site do torneio, Conmebol, rede social)"><input id="ft_nome" placeholder="Descrição" style="max-width:200px"><button onclick="addLink()">Adicionar</button></div>
+    <h4 style="margin:14px 0 6px">Anexar documento (PDF, imagem, planilha)</h4><input type="file" id="ft_arq" multiple onchange="addDocs(this.files)"><div id="ft_st" style="font-size:12px;color:#555;margin-top:4px"></div>
+    <div class="rod"><button onclick="fecharJan()">Fechar</button></div>`);
+}
+async function addLink(){ const u=document.getElementById('ft_url').value.trim(); if(!/^https?:\/\//.test(u)) return alert('Cole o link completo (https://…).');
+  await gravar(`fontes/f${Date.now()}`,{tipo:'link',url:u,nome:document.getElementById('ft_nome').value.trim()||u,por:EU||'',em:new Date().toISOString()}); abrirFontes(); }
+async function addDocs(fs){ const st=document.getElementById('ft_st');
+  for(const f of fs){ st.textContent='Enviando '+f.name+'…';
+    try{ const ref=storage.ref(`${RAIZ}/docs/${chaveFB(CID)}/${Date.now()}_${f.name.replace(/[^\w.\-]+/g,'_')}`); await ref.put(f,{contentType:f.type||'application/octet-stream'});
+      await gravar(`fontes/f${Date.now()}`,{tipo:'doc',url:await ref.getDownloadURL(),nome:f.name,por:EU||'',em:new Date().toISOString()}); }catch(e){ alert('Não deu para enviar '+f.name+': '+e.message); } }
+  abrirFontes(); }
+async function tirarFonte(id){ if(!confirm('Tirar este item da lista de fontes?')) return; await gravar(`fontes/${id}`,null); abrirFontes(); }
+
+let _pdfjs=null;
+async function pdfjs(){ if(_pdfjs) return _pdfjs; await new Promise((ok,er)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; sc.onload=ok; sc.onerror=()=>er(new Error('não carregou o leitor de PDF')); document.head.appendChild(sc); });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; _pdfjs=window.pdfjsLib; return _pdfjs; }
+// texto do PDF em linhas (agrupa pelo y), com marcação de página
+async function textoPDF(fonte){ const lib=await pdfjs(); const doc=await lib.getDocument(fonte).promise; const out=[];
+  for(let p=1;p<=doc.numPages;p++){ const tc=await (await doc.getPage(p)).getTextContent(); const L={};
+    tc.items.forEach(it=>{ if(!it.str.trim()) return; const y=Math.round(it.transform[5]/3); (L[y]=L[y]||[]).push([it.transform[4],it.str]); });
+    out.push(`--- página ${p} ---`); Object.keys(L).sort((a,b)=>b-a).forEach(y=>out.push(L[y].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim())); }
+  return out.join('\n'); }
+const POS_TXT=[[/^(GK|GOL|GOLEIRO|GOALKEEPER|POR|PORTERO|ARQ|ARQUERO|G)$/i,'G'],[/^(DF|DEF|DEFENDER|DEFENSOR|ZAG|ZAGUEIRO|LAT|LATERAL|D)$/i,'D'],[/^(MF|MID|MIDFIELDER|MEI|MEIA|VOL|VOLANTE|MED|MEDIO|MEDIOCAMPISTA|VOLANTE|M)$/i,'M'],[/^(FW|FWD|FORWARD|ATA|ATACANTE|DEL|DELANTERO|EXT|EXTREMO|F)$/i,'F']];
+function lerLinha(l){
+  if(/^---/.test(l)) return null; let t=' '+l+' ', num=null, nasc=null, alt=null, pos=null, clube='';
+  const d=t.match(/\b(\d{1,2})[.\/\-](\d{1,2})[.\/\-]((?:19|20)\d{2})\b/)||t.match(/\b((?:19|20)\d{2})[.\/\-](\d{1,2})[.\/\-](\d{1,2})\b/);
+  let antes=t, depois='';
+  if(d){ nasc=+(d[3]&&d[3].length===4?d[3]:d[1]); antes=t.slice(0,d.index); depois=t.slice(d.index+d[0].length); }
+  const n=antes.match(/^\s*(\d{1,2})\b/); if(n){ num=+n[1]; antes=antes.slice(n.index+n[0].length); }
+  const tk=(antes+' '+depois).split(/\s+/); for(const w of tk){ for(const [re,v] of POS_TXT) if(re.test(w)&&!pos){ pos=v; } }
+  const h=(antes+' '+depois).match(/\b(1[5-9]\d|20\d)\s*(cm)?\b/); if(h) alt=+h[1];
+  const limpa=x=>x.split(/\s+/).filter(w=>w&&!POS_TXT.some(([re])=>re.test(w))&&!/^\d+(cm|kg)?$/i.test(w)).join(' ').replace(/[|;,]+/g,' ').replace(/\s+/g,' ').trim();
+  const nome=limpa(antes); clube=limpa(depois);
+  if(!nome||!/[A-Za-zÀ-ÿ]{2,}/.test(nome)) return null;
+  if(!num&&!nasc&&nome.split(' ').length<2) return null;
+  if(!nasc&&!num&&!pos) return null;
+  return {num,nome,pos:pos||'M',nasc,alt,clube};
+}
+function importarLista(k,fid){
+  const opts=ordemSel().map(x=>`<option value="${x}"${x===(k||SEL)?' selected':''}>${esc(D.selecoes[x].nome)}</option>`).join('');
+  const pdfs=Object.entries((D&&D.fontes)||{}).filter(([i,f])=>f.tipo==='doc'&&/pdf$/i.test(f.nome||''));
+  jan(`<h3>📋 Importar lista</h3><div class="gf"><label class="l2">Equipe<select id="il_eq">${opts}</select></label>
+      <label class="l2">Ler de um PDF<select id="il_pdf" onchange="lerPDFsel()"><option value="">—</option>${pdfs.map(([i,f])=>`<option value="${i}"${i===fid?' selected':''}>${esc(f.nome)}</option>`).join('')}<option value="__arq">Escolher arquivo do computador…</option></select></label>
+      <input type="file" id="il_arq" accept="application/pdf" style="display:none" onchange="lerPDFarq(this.files[0])">
+      <label class="l4">Texto da lista (cole aqui, uma linha por jogador: número, nome, posição, nascimento, clube — em qualquer ordem). Se o PDF tiver várias equipes, apague as linhas das outras.
+      <textarea id="il_txt" rows="9" style="width:100%;padding:8px;border:1px solid #bbb;border-radius:8px;font:12px Menlo,monospace" oninput="previaLista()"></textarea></label></div>
+    <div id="il_prev"></div>
+    <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="il_subst" style="width:auto"> Esta é a lista oficial: tirar da equipe quem não estiver nela</label>
+    <div class="rod"><button onclick="fecharJan()">Cancelar</button><button style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="confirmarImport()">Importar</button></div>`);
+  document.getElementById('janBox').style.width='min(980px,96vw)';
+  if(fid) lerPDFsel();
+}
+async function lerPDFsel(){ const v=document.getElementById('il_pdf').value; if(v==='__arq') return document.getElementById('il_arq').click(); if(!v) return;
+  const t=document.getElementById('il_txt'); t.value='lendo o PDF…'; try{ t.value=await textoPDF(D.fontes[v].url); }catch(e){ t.value=''; alert('Não consegui ler o PDF: '+e.message); } previaLista(); }
+async function lerPDFarq(f){ if(!f) return; const t=document.getElementById('il_txt'); t.value='lendo o PDF…';
+  try{ t.value=await textoPDF({data:new Uint8Array(await f.arrayBuffer())}); }catch(e){ t.value=''; alert('Não consegui ler o PDF: '+e.message); } previaLista(); }
+let _prev=[];
+function previaLista(){
+  // cabeçalhos de seção ("ARQUEROS", "Defensores"…) valem para as linhas seguintes sem posição
+  const SEC=[[/^(arquer|goleir|porter|goalkeep)/,'G'],[/^(defens|zagueir|lateral|defender)/,'D'],[/^(medio|meio|volant|midfield|centrocamp)/,'M'],[/^(delanter|atacant|forward|extrem)/,'F']];
+  let sec=null; _prev=[];
+  document.getElementById('il_txt').value.split('\n').forEach(l=>{ const w=semAc(l).replace(/[^a-z ]/g,'').trim();
+    const h=w.split(' ').length<=2&&SEC.find(([re])=>re.test(w)); if(h){ sec=h[1]; return; } if(/^---/.test(l)) sec=null;
+    const r=lerLinha(l); if(!r) return; if(sec&&!POS_TXT.some(([re])=>l.split(/\s+/).some(x=>re.test(x)))) r.pos=sec; _prev.push(r); });
+  const k=document.getElementById('il_eq').value, conv=Object.values((D.selecoes[k]||{}).convocados||{});
+  const ja=r=>conv.find(c=>semAc(c.nome)===semAc(r.nome));
+  const inp=(i,c,v,w)=>`<input data-i="${i}" data-c="${c}" value="${esc(v??'')}" style="width:${w};padding:3px 5px;font-size:12px" oninput="_prev[${i}].${c}=this.value">`;
+  document.getElementById('il_prev').innerHTML=_prev.length?`<p style="margin:8px 0 4px"><b>${_prev.length}</b> jogadores lidos — confira e corrija antes de importar:</p>
+    <div style="max-height:260px;overflow-y:auto;overflow-x:hidden"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="text-align:left;color:#555"><th></th><th>Nº</th><th>Nome</th><th>Pos.</th><th>Nasc.</th><th>Alt.</th><th>Clube</th><th></th></tr>
+    ${_prev.map((r,i)=>`<tr><td><input type="checkbox" checked style="width:auto" onchange="_prev[${i}].fora=!this.checked"></td><td>${inp(i,'num',r.num,'38px')}</td><td>${inp(i,'nome',r.nome,'100%')}</td>
+      <td><select style="padding:2px;font-size:12px" onchange="_prev[${i}].pos=this.value">${['G','D','M','F'].map(p=>`<option${p===r.pos?' selected':''}>${p}</option>`).join('')}</select></td>
+      <td>${inp(i,'nasc',r.nasc,'52px')}</td><td>${inp(i,'alt',r.alt,'42px')}</td><td>${inp(i,'clube',r.clube,'100%')}</td><td style="color:#0b7d70;font-size:11px;white-space:nowrap">${ja(r)?'já está':'novo'}</td></tr>`).join('')}</table></div>`:'';
+}
+async function confirmarImport(){
+  const k=document.getElementById('il_eq').value, s=D.selecoes[k], conv=s.convocados||{}, lista=_prev.filter(r=>!r.fora&&String(r.nome||'').trim());
+  if(!lista.length) return alert('Nenhum jogador para importar.');
+  const u={}, usados=new Set(); let novos=0, atual=0;
+  lista.forEach((r,i)=>{ const c=Object.values(conv).find(c=>semAc(c.nome)===semAc(r.nome));
+    const dados={nome:String(r.nome).trim(),num:+r.num||null,nasc:+r.nasc||null,alt:+r.alt||null,pos:r.pos||'M',...(r.clube?{clube:String(r.clube).trim()}:{})};
+    if(c){ usados.add(c.pid); atual++; Object.entries({...dados,editado:true,oculto:null}).forEach(([f,v])=>{ if(v!=null&&v!==''||f==='oculto') u[`selecoes/${k}/convocados/${c.pid}/${f}`]=v; }); }
+    else { const pid='m'+Date.now()+'_'+i; usados.add(pid); novos++; u[`selecoes/${k}/convocados/${pid}`]={pid,...dados,clube:dados.clube||'',a2:s.a2||null,manual:true,editado:true}; } });
+  let fora=0; if(document.getElementById('il_subst').checked) Object.values(conv).forEach(c=>{ if(!usados.has(c.pid)&&!c.oculto){ fora++; u[`selecoes/${k}/convocados/${c.pid}/oculto`]=true; u[`selecoes/${k}/convocados/${c.pid}/editado`]=true; } });
+  await atualizar(u); fecharJan(); abrirSel(k);
+  alert(`${s.nome}: ${novos} incluídos, ${atual} atualizados${fora?`, ${fora} tirados da lista`:''}.`);
 }
 function trocarPos(k,pid,v){ atualizar({[`selecoes/${k}/posicoes/${pid}`]:v,[`selecoes/${k}/campo/${pid}`]:null}); }
 function irSel(d){ const o=ordemSel(); const i=o.indexOf(SEL); if(i<0) return; abrirSel(o[(i+d+o.length)%o.length]); }
@@ -704,13 +799,38 @@ function ligarArraste(root){
 }
 
 /* ───────── SofaScore ───────── */
-function jan(html){ const j=document.getElementById('jan'); document.getElementById('janBox').innerHTML=html; j.classList.add('on'); }
+function jan(html){ const j=document.getElementById('jan'); const bx=document.getElementById('janBox'); bx.style.width=''; bx.innerHTML=html; j.classList.add('on'); }
 function fecharJan(){ document.getElementById('jan').classList.remove('on'); }
 function logJ(t){ const l=document.getElementById('jlog'); if(l){ l.textContent+=t+'\n'; l.scrollTop=1e9; } }
 function convDe(x){ const p=x.player||x; const cl=p.team&&p.team.name||'';
   return {pid:String(p.id),nome:p.name||p.shortName,pos:p.position||'',posD:(p.positionsDetailed||[])[0]||null,alt:p.height||null,nasc:ano(p.dateOfBirthTimestamp),
     num:p.jerseyNumber||p.shirtNumber||null,clube:/U1[5-9]|U2[0-3]|^No team$/i.test(cl)?'':cl,a2:p.country&&p.country.alpha2||null}; }
 async function novaCompeticao(){
+  jan(`<h3>Nova competição</h3><div class="op" onclick="novaSofa()"><b>Buscar no SofaScore</b> — grupos, equipes e convocados vêm sozinhos</div>
+    <div class="op" onclick="novaManual()"><b>Criar à mão</b> — para torneios fora do SofaScore (ex.: Universidad Católica); as listas entram por 📋 Importar lista</div>
+    <div class="rod"><button onclick="fecharJan()">Fechar</button></div>`);
+}
+function novaManual(){
+  jan(`<h3>Nova competição (à mão)</h3><div class="gf"><label class="l4">Nome<input id="nm_nome" placeholder="Torneio Internacional Universidad Católica 2026"></label>
+    <label class="l4">Equipes — uma por linha. Para grupo, use "A: Equipe". País entre parênteses mostra a bandeira: "A: Universidad Católica (Chile)"
+    <textarea id="nm_eq" rows="10" style="width:100%;padding:8px;border:1px solid #bbb;border-radius:8px;font:14px Arial" placeholder="A: Universidad Católica (Chile)&#10;A: Botafogo (Brasil)&#10;B: Boca Juniors (Argentina)"></textarea></label></div>
+    <div class="rod"><button onclick="fecharJan()">Cancelar</button><button style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="criarManual()">Criar</button></div>`);
+}
+let _a2pt=null;
+function a2DoPais(n){ if(!n) return null; if(!_a2pt){ _a2pt={}; try{ const dn=new Intl.DisplayNames(['pt-BR'],{type:'region'}), en=new Intl.DisplayNames(['en'],{type:'region'});
+    for(let a=65;a<91;a++) for(let b=65;b<91;b++){ const c=String.fromCharCode(a,b); try{ const x=dn.of(c); if(x&&x!==c){ _a2pt[semAc(x)]=c; _a2pt[semAc(en.of(c))]=c; } }catch(e){} } }catch(e){} }
+  return _a2pt[semAc(n)]||null; }
+async function criarManual(){
+  const nome=document.getElementById('nm_nome').value.trim(); if(!nome) return alert('Coloque o nome.');
+  const linhas=document.getElementById('nm_eq').value.split('\n').map(l=>l.trim()).filter(Boolean); if(!linhas.length) return alert('Coloque as equipes.');
+  const cid='m'+Date.now(), u={};
+  linhas.forEach((l,i)=>{ let g='EQUIPES', t=l; const m=l.match(/^([A-Za-z0-9]{1,3})\s*[:;\-]\s*(.+)$/); if(m){ g='GRUPO '+m[1].toUpperCase(); t=m[2]; }
+    const pm=t.match(/^(.*?)\s*\(([^)]+)\)\s*$/); const eq=(pm?pm[1]:t).trim(), pais=pm?pm[2].trim():eq;
+    u[`selecoes/e${i+1}`]={nome:eq,grupo:g,ordem:i,a2:a2DoPais(pais),tid:null}; });
+  await db.ref(`${RAIZ}/lista/${cid}`).set({nome,manual:true,criado:new Date().toISOString()});
+  await db.ref(`${RAIZ}/dados/${cid}`).update(u); fecharJan(); trocarComp(cid);
+}
+async function novaSofa(){
   if(!await checarExtensao()) return alert('Precisa da extensão BFR Relatório Jogadores neste Chrome para buscar a competição no SofaScore.');
   jan(`<h3>Nova competição</h3><p>Nome do campeonato no SofaScore (ex.: <i>U17 World Cup</i>, <i>U20 South American</i>, <i>Toulon</i>):</p><input id="jq" onkeydown="if(event.key==='Enter')buscarComp()"><div id="jres"></div><div class="rod"><button onclick="fecharJan()">Fechar</button><button class="az" onclick="buscarComp()">Buscar</button></div>`);
   setTimeout(()=>document.getElementById('jq').focus(),50);
