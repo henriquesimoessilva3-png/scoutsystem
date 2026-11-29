@@ -133,6 +133,8 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .wk .legen2 .legen{margin:0;font:11px Arial;color:#9fb3c6}.wk .legen2{flex-shrink:0}
 .wk .aj{font:12px Arial;color:#9fb3c6}
 .wk .campo{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;aspect-ratio:1.55;border-radius:16px}
+.pc .bts a.lk{font:700 11px Arial;border-radius:5px;padding:3px 6px;color:#fff;text-decoration:none;border:1px solid #3d6582;display:inline-flex;align-items:center}
+.pc .bts a.tm{background:#1a3151}.pc .bts a.og{background:#0f6b35}
 .pc .bts select{font:700 11px Arial;background:#0b1824;color:#fff;border:1px solid #3d6582;border-radius:5px;padding:2px 3px;cursor:pointer}
 .wk .pc{width:140px}.wk .pc .h{padding:2px 6px}.wk .pc .h b{font-size:16px}.wk .pc .h span{font-size:11px}
 .wk .pc .n{font-size:13px;padding:2px 6px 0}.wk .pc .c{font-size:11px;padding:0 6px 1px}.wk .pc .a{font-size:11px;padding:2px 6px}
@@ -481,7 +483,9 @@ function cardCampo(c,x,y,path,flag,k,s){
   const pp=!!(s&&s.principais&&s.principais[c.pid]&&isDest(s,c.pid)), bo=!!((D.bestof||{})[c.pid]);
   const pe=posEf(s,c), ehBest=path.startsWith('bestof/');
   const selP=ehBest?'':`<select title="Trocar a posição" onchange="trocarPos('${k}','${c.pid}',this.value)">${POS11.map(p=>`<option value="${p[0]}"${p[0]===pe?' selected':''}>${p[1]}</option>`).join('')}</select>`;
-  const bts=k?`<div class="bts nao-imprime">${selP}<span class="${pp?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
+  const q=encodeURIComponent(c.nome||'');
+  const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" target="_blank" rel="noopener" title="Buscar no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" target="_blank" rel="noopener" title="Buscar no ogol">ogol</a>`;
+  const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
   return `<div class="pc${ehNovo(c)?' novo':''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
     <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
 }
