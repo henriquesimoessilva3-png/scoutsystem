@@ -249,6 +249,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .dpov.on{display:flex}
 .dpov .fx{font:700 13px Arial;background:#fff;border:0;border-radius:7px;padding:6px 14px;cursor:pointer}
 .dpov .slide{margin:0}
+#dpc{max-height:calc(100vh - 50px);overflow-y:auto;overflow-x:hidden}
 @media print{
   html,body{background:#fff}
   .app,.lay,.aviso,.jan,.nao-imprime{display:none!important}
@@ -371,7 +372,7 @@ const ehNovo=c=>{ const b=anoBase(); return !!(b&&+c.nasc>b); };
 // selos: ★ Destaque Principal (prata, 2º nível) e 🏆 The Best Of (ouro, o melhor), fora do texto do card
 const selos=(pp,bo)=>bo?'<span class="mk"><i class="sl bo" title="The Best Of (também Destaque Principal)">🏆</i></span>':pp?'<span class="mk"><i class="sl pr" title="Destaque Principal">★</i></span>':'';
 const isDest=(s,pid)=>!!(s.destaques&&s.destaques[pid]);
-const principais=s=>Object.keys(s.principais||{}).filter(p=>s.convocados&&s.convocados[p]&&isDest(s,p)).sort((a,b)=>(s.principais[a]||0)-(s.principais[b]||0)).slice(0,3);
+const principais=s=>Object.keys(s.principais||{}).filter(p=>s.convocados&&s.convocados[p]&&isDest(s,p)).sort((a,b)=>(s.principais[a]||0)-(s.principais[b]||0));
 
 /* ───────── render ───────── */
 let _rt=null;
@@ -408,7 +409,7 @@ function abrirSel(k){ BEST_MODE=false; SEL=k; render(); }
 let DP_ON=false;
 function abrirDP(){ DP_ON=true; document.getElementById('dpov').classList.add('on'); render(); }
 function fecharDP(){ DP_ON=false; document.getElementById('dpov').classList.remove('on'); document.getElementById('dpc').innerHTML=''; }
-function zoomDP(){ const sl=document.querySelector('#dpc .slide'); if(sl) sl.style.zoom=Math.min(innerWidth*.96/1920,(innerHeight-60)/1080).toFixed(4); }
+function zoomDP(){ const z=Math.min(innerWidth*.96/1920,(innerHeight-60)/1080).toFixed(4); document.querySelectorAll('#dpc .slide').forEach(sl=>{ sl.style.zoom=z; sl.style.marginBottom='10px'; }); }
 function zoomBest(){ const pr=document.getElementById('princ'), sl=pr.querySelector('.slide'); if(sl) sl.style.zoom=Math.min(pr.clientWidth/1920,pr.clientHeight/1080).toFixed(4); }
 /* zonas do campo por posição (em % do campo; ataque para a direita, y alto = lado direito do time).
    Zagueiros ficam na largura da área; laterais e extremos nos corredores; ninguém sai da sua zona. */
@@ -475,7 +476,7 @@ function cabSel(s){
   return `<div class="cab nao-imprime"><span class="nav"><button onclick="irSel(-1)">◀</button> <button onclick="irSel(1)">▶</button></span><h2>${esc(s.nome)}</h2><span>${esc(s.grupo||'')} · ${n} convocados</span>
     <span>Responsável: <select onchange="gravar('selecoes/${esc(SEL)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span>
     ${EU&&s.resp!==EU?`<button onclick="gravar('selecoes/${esc(SEL)}/resp','${esc(EU)}')">Eu vi esta seleção</button>`:''}
-    <div class="ajuda">Clique no jogador para marcar como <b>destaque</b> (fica turquesa e vai para o campinho). Passe o mouse no card (em cima ou no campinho): <b>★</b> = Destaque Principal da seleção (até 3 — ganham a página com foto, números e análise), <b>🏆</b> = The Best Of (os melhores do campeonato inteiro, todas as seleções num campinho só). No campinho, arraste para posicionar; ✕ tira dos destaques. Card roxo = geração mais nova. Os textos gravam sozinhos ao sair do campo.</div></div>`;
+    <div class="ajuda">Clique no jogador para marcar como <b>destaque</b> (fica turquesa e vai para o campinho). Passe o mouse no card (em cima ou no campinho): <b>★</b> = Destaque Principal da seleção (ganham a página com foto, números e análise), <b>🏆</b> = The Best Of (os melhores do campeonato inteiro, todas as seleções num campinho só). No campinho, arraste para posicionar; ✕ tira dos destaques. Card roxo = geração mais nova. Os textos gravam sozinhos ao sair do campo.</div></div>`;
 }
 const topo=(dp)=>`<div class="topo"><img src="${ESCUDO}" alt=""><div><b>BOTAFOGO</b><small>SCOUT · ${esc((LISTA[CID]||{}).nome||'')}</small></div></div><div class="selo"><i>SAF</i> BOTAFOGO</div>`;
 
@@ -574,7 +575,7 @@ function telaTrab(k,s){
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
         <small>${esc(s.grupo||'')} · ${cs.length} convocados · ${ds.length} destaques</small>
         <button onclick="abrirBest()" title="Os melhores do campeonato, todas as seleções num campo só">🏆 The Best Of (${Object.keys(D.bestof||{}).length})</button>
-        <button onclick="abrirDP()" title="Foto, números, estrelas, status, características, forças e fraquezas dos até 3 principais">★ Destaques Principais (${np}/3)</button>
+        <button onclick="abrirDP()" title="Foto, números, estrelas, status, características, forças e fraquezas dos principais (★ e 🏆)">★ Destaques Principais (${np})</button>
         <span>Responsável: <select onchange="gravar('selecoes/${esc(k)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span></div>
       <div class="cw"><div class="campo">${pcs}</div></div>
     </div></div>`;
@@ -606,8 +607,9 @@ function abrirPerfil(ev,tipo,k,pid){
 }
 function trocarPos(k,pid,v){ atualizar({[`selecoes/${k}/posicoes/${pid}`]:v,[`selecoes/${k}/campo/${pid}`]:null}); }
 function irSel(d){ const o=ordemSel(); const i=o.indexOf(SEL); if(i<0) return; abrirSel(o[(i+d+o.length)%o.length]); }
-function slideDP(k,s){
-  const ps=principais(s);
+// sem limite de principais: 3 por página
+function slideDP(k,s){ const ps=principais(s); if(!ps.length) return slideDP1(k,s,[]); let h=''; for(let i=0;i<ps.length;i+=3) h+=slideDP1(k,s,ps.slice(i,i+3)); return h; }
+function slideDP1(k,s,ps){
   const linhas=ps.map((pid,i)=>{ const c=s.convocados[pid], f=(s.fichas||{})[pid]||{}, st=(s.stats||{})[pid], base=`selecoes/${k}/fichas/${pid}`;
     const top=150+i*305, est=f.estrelas||0;
     const campo=(rot,v,cl='')=>`<div class="${cl}"><small>${rot}</small><b>${esc(v||'—')}</b></div>`;
@@ -625,7 +627,7 @@ function slideDP(k,s){
       <div class="bx carac"><div class="bh">CARACTERÍSTICAS</div><div class="ed" contenteditable="true" data-path="${base}/caract" data-ph="Como joga, o que mais chamou atenção…">${esc(f.caract||'')}</div></div>
       <div class="bx anal"><div class="bh">ANÁLISE</div><div class="fz" style="background:#2e8b3a">FORÇAS</div><div class="ed" contenteditable="true" data-path="${base}/forcas" data-ph="• Técnica&#10;• Passe chave">${esc(f.forcas||'')}</div>
         <div class="fz" style="background:#c0392b">FRAQUEZAS</div><div class="ed" contenteditable="true" data-path="${base}/fraquezas" data-ph="• Duelos aéreos">${esc(f.fraquezas||'')}</div></div></div>`; }).join('');
-  return `<section class="slide dp">${topo()}<div class="titd">DESTAQUES PRINCIPAIS</div><div class="esq"></div>${linhas||'<div class="dpvazio">Marque até 3 jogadores com ★ nos convocados.</div>'}</section>`;
+  return `<section class="slide dp">${topo()}<div class="titd">DESTAQUES PRINCIPAIS</div><div class="esq"></div>${linhas||'<div class="dpvazio">Marque jogadores com ★ ou 🏆.</div>'}</section>`;
 }
 
 function cabBest(){ return `<div class="cab nao-imprime"><h2>🏆 The Best Of</h2><span>Melhores jogadores da competição</span><div class="ajuda">Entra pelo 🏆 no card do jogador (convocados de cada seleção). Arraste para posicionar.</div></div>`; }
@@ -648,11 +650,9 @@ function togDest(k,pid){ const s=D.selecoes[k]; const on=!isDest(s,pid); const u
 // três níveis, um só por jogador: destaque → ★ Destaque Principal (prata) → 🏆 The Best Of (ouro, também conta como principal)
 function togPrinc(k,pid){ const s=D.selecoes[k], bo=!!(D.bestof||{})[pid], pp=!!(s.principais&&s.principais[pid]);
   if(bo){ atualizar({[`bestof/${pid}`]:null,[`selecoes/${k}/principais/${pid}`]:s.principais&&s.principais[pid]||Date.now(),[`selecoes/${k}/destaques/${pid}`]:true}); return; } // 🏆 → ★
-  if(!pp&&principais(s).length>=3) return alert('Já tem 3 Destaques Principais nesta seleção (★ ou 🏆). Tire um antes.');
   const u={[`selecoes/${k}/principais/${pid}`]:pp?null:Date.now()}; if(!pp) u[`selecoes/${k}/destaques/${pid}`]=true; atualizar(u); if(!pp) completarJogador(k,pid,true); }
 function togBest(k,pid){ const s=D.selecoes[k], bo=!!(D.bestof||{})[pid], pp=!!(s.principais&&s.principais[pid]);
   if(bo){ atualizar({[`bestof/${pid}`]:null}); return; }                                   // 🏆 → volta a ★
-  if(!pp&&principais(s).length>=3) return alert('Já tem 3 Destaques Principais nesta seleção (★ ou 🏆). O 🏆 também conta como principal — tire um antes.');
   atualizar({[`bestof/${pid}`]:{sel:k},[`selecoes/${k}/principais/${pid}`]:pp?s.principais[pid]:Date.now(),[`selecoes/${k}/destaques/${pid}`]:true}); if(!pp) completarJogador(k,pid,true); }
 // textos: gravam ao sair do campo
 document.addEventListener('focusout',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.path||!el.isContentEditable) return; const v=el.innerText.replace(/\s+$/,''); gravar(el.dataset.path,v||null); });
