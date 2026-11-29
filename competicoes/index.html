@@ -381,7 +381,7 @@ function render(){
   const bb=document.getElementById('btBest'); if(bb){ bb.textContent=BEST_MODE?'◀ Voltar à seleção':`🏆 The Best Of${best?' ('+best+')':''}`; bb.className=BEST_MODE?'':'cz'; }
   lado.innerHTML=html||'<div style="padding:10px;color:#666">Sem seleções. Clique em ↻ SofaScore de todas.</div>';
   pr.classList.toggle('best',BEST_MODE);
-  if(BEST_MODE){ pr.innerHTML=slideBest(); zoomBest(); ligarArraste(pr); return; }
+  if(BEST_MODE){ pr.innerHTML=slideBest(); zoomBest(); desembolar(pr); ligarArraste(pr); return; }
   const s=S[SEL];
   if(!s){ pr.innerHTML='<div class="vazio">Escolha uma seleção.</div>'; return; }
   pr.innerHTML=telaTrab(SEL,s);
@@ -394,7 +394,25 @@ function abrirDP(){ DP_ON=true; document.getElementById('dpov').classList.add('o
 function fecharDP(){ DP_ON=false; document.getElementById('dpov').classList.remove('on'); document.getElementById('dpc').innerHTML=''; }
 function zoomDP(){ const sl=document.querySelector('#dpc .slide'); if(sl) sl.style.zoom=Math.min(innerWidth*.96/1920,(innerHeight-60)/1080).toFixed(4); }
 function zoomBest(){ const pr=document.getElementById('princ'), sl=pr.querySelector('.slide'); if(sl) sl.style.zoom=Math.min(pr.clientWidth/1920,pr.clientHeight/1080).toFixed(4); }
-function ajustarCampo(){ const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; }
+// tira sobreposição: cards arrastados ficam onde estão; os automáticos sobem/descem (depois andam no x) até achar lugar livre
+function desembolar(root){
+  const campo=root&&root.querySelector('.campo'); if(!campo) return; const R={width:campo.offsetWidth,height:campo.offsetHeight}; if(!R.width) return;
+  const els=[...campo.querySelectorAll('.pc')], ocup=[], G=6;
+  const bate=(a)=>ocup.some(b=>a.l<b.r+G&&a.r>b.l-G&&a.t<b.b+G&&a.b>b.t-G);
+  const ret=(el,cx,cy)=>{ const w=el.offsetWidth,h=el.offsetHeight; return {l:cx-w/2,r:cx+w/2,t:cy-h/2,b:cy+h/2}; };
+  els.filter(e=>e.dataset.auto!=='1').forEach(e=>{ ocup.push(ret(e,parseFloat(e.style.left)/100*R.width,parseFloat(e.style.top)/100*R.height)); });
+  els.filter(e=>e.dataset.auto==='1').forEach(e=>{
+    const w=e.offsetWidth,h=e.offsetHeight, x0=parseFloat(e.style.left)/100*R.width, y0=parseFloat(e.style.top)/100*R.height;
+    const lim=(v,m,M)=>Math.max(m,Math.min(M,v));
+    let achou=null;
+    for(let dx=0;dx<=4&&!achou;dx++) for(const sx of dx?[1,-1]:[1]){ for(let i=0;i<14;i++){ const dy=(i%2?-1:1)*Math.ceil(i/2)*(h+G);
+      const cx=lim(x0+sx*dx*(w+G),w/2+4,R.width-w/2-4), cy=lim(y0+dy,h/2+4,R.height-h/2-4); const r=ret(e,cx,cy);
+      if(!bate(r)){ achou=[cx,cy,r]; break; } } if(achou) break; }
+    if(!achou){ const r=ret(e,x0,y0); achou=[x0,y0,r]; }
+    e.style.left=(achou[0]/R.width*100)+'%'; e.style.top=(achou[1]/R.height*100)+'%'; ocup.push(achou[2]);
+  });
+}
+function ajustarCampo(){ const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; desembolar(w); }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DP_ON) fecharDP(); });
 window.addEventListener('resize',()=>{ ajustarCampo(); zoomDP(); if(BEST_MODE) zoomBest(); });
 function abrirBest(){ BEST_MODE=true; render(); window.scrollTo(0,0); }
@@ -491,7 +509,7 @@ function telaTrab(k,s){
       <span class="bts"><span class="${pp?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
   const outros=cs.filter(c=>!GRUPOS_POS.some(g=>g[0]===c.pos));
   const jogs=GRUPOS_POS.map(([p,t])=>{ const l=cs.filter(c=>c.pos===p); return l.length?`<h5>${t}</h5><div class="gpos">`+l.map(linha).join('')+'</div>':''; }).join('')+(outros.length?'<h5>OUTROS</h5><div class="gpos">'+outros.map(linha).join('')+'</div>':'');
-  const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s); }).join('');
+  const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s).replace('<div class="pc',`<div data-auto="${p?0:1}" class="pc`); }).join('');
   const np=principais(s).length;
   return `<div class="wk nao-imprime">
     <div class="esq"><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
@@ -533,7 +551,7 @@ function slideDP(k,s){
 function cabBest(){ return `<div class="cab nao-imprime"><h2>🏆 The Best Of</h2><span>Melhores jogadores da competição</span><div class="ajuda">Entra pelo 🏆 no card do jogador (convocados de cada seleção). Arraste para posicionar.</div></div>`; }
 function slideBest(){
   const B=D.bestof||{}, S=D.selecoes||{}, usados=[];
-  const cs=Object.entries(B).map(([pid,b])=>{ const s=S[b.sel]; const c=s&&s.convocados&&s.convocados[pid]; if(!c) return ''; const [x,y]=b.x!=null?[b.x,b.y]:xyPadrao(c,usados,s); if(b.x!=null) usados.push([x,y]); return cardCampo(c,x,y,`bestof/${pid}`,bandeira(s),b.sel,s); }).join('');
+  const cs=Object.entries(B).map(([pid,b])=>{ const s=S[b.sel]; const c=s&&s.convocados&&s.convocados[pid]; if(!c) return ''; const [x,y]=b.x!=null?[b.x,b.y]:xyPadrao(c,usados,s); if(b.x!=null) usados.push([x,y]); return cardCampo(c,x,y,`bestof/${pid}`,bandeira(s),b.sel,s).replace('<div class="pc',`<div data-auto="${b.x!=null?0:1}" class="pc`); }).join('');
   return `<section class="slide">${topo()}<div class="titc">THE BEST OF</div>
     <div class="colpreta"><div class="oc">👓</div><h3>MELHORES JOGADORES DA COMPETIÇÃO</h3><hr><div style="font:700 34px 'BFRC';padding:0 20px">${esc((LISTA[CID]||{}).nome||'')}</div></div>
     <div class="campo">${cs}</div>${cs?'':'<div class="semdest">Ninguém no The Best Of ainda.</div>'}</section>`;
