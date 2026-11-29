@@ -24,7 +24,7 @@
 @font-face{font-family:"BFRC";font-weight:400;src:url("../lista-observacao/assets/fonts/BFRManga-Compressed.otf")}
 @font-face{font-family:"BFRCond";font-weight:700;src:url("../lista-observacao/assets/fonts/BFRManga-CondensedBold.otf")}
 @page{size:1920px 1080px;margin:0}
-:root{--azul:#0b1824;--azul2:#11263a;--card:#132b40;--borda:#2b4a63;--ciano:#3fe0cf;--ciano2:#9ff3ea;--ouro:#e8c84a}
+:root{--roxo:#7b5cd6;--azul:#0b1824;--azul2:#11263a;--card:#132b40;--borda:#2b4a63;--ciano:#3fe0cf;--ciano2:#9ff3ea;--ouro:#e8c84a}
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:hidden}
 body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
@@ -103,6 +103,16 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .pc .a{font-size:14px;background:var(--ciano);color:#062a28;font-weight:700;padding:3px 8px}
 .pc .fl{position:absolute;right:6px;top:-14px;width:36px;height:24px;object-fit:cover;border:1px solid #fff}
 .pc.arr{cursor:grabbing;z-index:5}
+/* geração mais nova: card roxo (convocados e campinho) */
+.cv.novo{background:#2b1d4d;border-color:#5b45a0}.cv.novo.dest{border-color:var(--ciano)}
+.cv .gen{position:absolute;left:10px;bottom:34px;font:700 12px Arial;background:var(--roxo);color:#fff;padding:2px 6px;border-radius:3px;letter-spacing:.5px}
+.pc.novo{background:#2b1d4d}.pc.novo .h{background:var(--roxo)}.pc.novo .h span{color:#fff}
+.pc .bts{position:absolute;right:-2px;top:-34px;display:none;gap:4px}
+.pc:hover .bts{display:flex}
+.pc .bts span{font:700 13px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:5px;padding:3px 7px;color:#fff;cursor:pointer}
+.pc .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
+.pc .mk{position:absolute;left:-12px;top:-14px;font-size:20px;text-shadow:0 1px 3px #000}
+.legen{display:inline-flex;gap:14px;align-items:center}.legen i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px}
 .semdest{position:absolute;left:350px;right:50px;top:500px;text-align:center;font-size:26px;color:#e8f5ff;text-shadow:0 2px 6px #000}
 /* destaques principais */
 .dp{background:#fff url("assets/fundo_branco.jpg") center/cover;color:#111}
@@ -267,6 +277,9 @@ const ORDEM_POS={G:0,D:1,M:2,F:3};
 function convOrdenados(s){
   return Object.values(s.convocados||{}).sort((a,b)=>(ORDEM_POS[a.pos]??9)-(ORDEM_POS[b.pos]??9)||(+a.num||99)-(+b.num||99)||String(a.nome).localeCompare(String(b.nome)));
 }
+// geração mais nova = nascidos depois do ano mais velho da competição (no Sub-17 2026: 2010 em diante)
+function anoBase(){ let m=9999; Object.values((D&&D.selecoes)||{}).forEach(s=>Object.values(s.convocados||{}).forEach(c=>{ if(+c.nasc&&+c.nasc<m) m=+c.nasc; })); return m===9999?null:m; }
+const ehNovo=c=>{ const b=anoBase(); return !!(b&&+c.nasc>b); };
 const isDest=(s,pid)=>!!(s.destaques&&s.destaques[pid]);
 const principais=s=>Object.keys(s.principais||{}).filter(p=>s.convocados&&s.convocados[p]).sort((a,b)=>(s.principais[a]||0)-(s.principais[b]||0)).slice(0,3);
 
@@ -306,7 +319,7 @@ function cabSel(s){
   return `<div class="cab nao-imprime"><h2>${esc(s.nome)}</h2><span>${esc(s.grupo||'')} · ${n} convocados</span>
     <span>Responsável: <select onchange="gravar('selecoes/${esc(SEL)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span>
     ${EU&&s.resp!==EU?`<button onclick="gravar('selecoes/${esc(SEL)}/resp','${esc(EU)}')">Eu vi esta seleção</button>`:''}
-    <div class="ajuda">Clique no jogador para marcar como <b>destaque</b> (fica turquesa e vai para o campinho). Passe o mouse no card: <b>★</b> = Destaques Principais (até 3), <b>🏆</b> = The Best Of. No campinho, arraste para posicionar. Os textos gravam sozinhos ao sair do campo.</div></div>`;
+    <div class="ajuda">Clique no jogador para marcar como <b>destaque</b> (fica turquesa e vai para o campinho). Passe o mouse no card (aqui ou no campinho): <b>★</b> = Destaque Principal da seleção (até 3 — ganham a página com foto, números e análise), <b>🏆</b> = The Best Of (os melhores do campeonato inteiro, todas as seleções num campinho só). No campinho, arraste para posicionar; ✕ tira dos destaques. Card roxo = geração mais nova. Os textos gravam sozinhos ao sair do campo.</div></div>`;
 }
 const topo=(dp)=>`<div class="topo"><img src="${ESCUDO}" alt=""><div><b>BOTAFOGO</b><small>SCOUT · ${esc((LISTA[CID]||{}).nome||'')}</small></div></div><div class="selo"><i>SAF</i> BOTAFOGO</div>`;
 
@@ -315,17 +328,18 @@ function slideConv(k,s){
   const h=Math.floor((560-(rows-1)*12)/rows);
   const best=D.bestof||{};
   const cards=cs.map(c=>{ const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]), bo=!!best[c.pid];
-    return `<div class="cv${d?' dest':''}" style="min-height:${h}px;height:${h}px" onclick="togDest('${k}','${c.pid}')">
+    return `<div class="cv${d?' dest':''}${ehNovo(c)?' novo':''}" style="min-height:${h}px;height:${h}px" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="num">${esc(c.num||'')}</span><span class="ps">${esc(POS_PT[c.pos]||c.pos||'')}</span></div>
       <div class="nm">${esc(c.nome)}</div>
       <div class="cl">${esc(c.clube||'—')}</div>
+      ${ehNovo(c)?`<span class="gen">GERAÇÃO ${esc(c.nasc)}</span>`:''}
       <div class="an">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div>
       ${pp||bo?`<span class="mk">${pp?'★':''}${bo?'🏆':''}</span>`:''}
       <div class="bts nao-imprime"><span class="${pp?'on':''}" title="Destaques Principais" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></div></div>`; }).join('');
   return `<section class="slide conv">${topo()}
     <h1>${esc(s.nome)}</h1>${bandeira(s)?`<img class="flag" src="${esc(bandeira(s))}" alt="">`:''}
     <div class="gr">${esc(s.grupo||'')} / ${cs.length} convocados${s.resp?` · observado por ${esc(s.resp)}`:''}</div>
-    <div class="dica">Destaque em turquesa</div>
+    <div class="dica legen"><span><i style="background:var(--ciano)"></i>Destaque</span>${anoBase()?`<span><i style="background:var(--roxo)"></i>Geração mais nova (${anoBase()+1} em diante)</span>`:''}</div>
     <div class="grade">${cards||'<div style="grid-column:1/-1;font-size:26px;color:#9fb3c6">Sem convocados ainda — clique em ↻ SofaScore desta seleção.</div>'}</div>
     <div class="obs"><b>Destaques e observações de viagem</b><div class="ed" contenteditable="true" spellcheck="true" data-path="selecoes/${k}/obs" data-ph="Escreva aqui os destaques e as observações da viagem…">${esc(s.obs||'')}</div></div>
     <div class="rodape"><span>${esc((LISTA[CID]||{}).nome||'')}</span><span>OBSERVAÇÃO PRESENCIAL</span></div></section>`;
@@ -340,13 +354,15 @@ function xyPadrao(c,usados){
   let t=0; while(usados.some(u=>Math.abs(u[0]-x)<10&&Math.abs(u[1]-y)<14)&&t<8){ y+= (t%2?-1:1)*16*(Math.floor(t/2)+1); y=Math.max(8,Math.min(92,y)); t++; }
   usados.push([x,y]); return [x,y];
 }
-function cardCampo(c,x,y,path,flag){
-  return `<div class="pc" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}
+function cardCampo(c,x,y,path,flag,k,s){
+  const pp=!!(s&&s.principais&&s.principais[c.pid]), bo=!!((D.bestof||{})[c.pid]);
+  const bts=k?`<div class="bts nao-imprime"><span class="${pp?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
+  return `<div class="pc${ehNovo(c)?' novo':''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${pp||bo?`<span class="mk">${pp?'★':''}${bo?'🏆':''}</span>`:''}
     <div class="h"><b>${esc(c.num||'')}</b><span>${esc(POS_PT[c.pos]||'')}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
 }
 function slideCampo(k,s){
   const ds=convOrdenados(s).filter(c=>isDest(s,c.pid)), usados=[];
-  const cs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`); }).join('');
+  const cs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s); }).join('');
   return `<section class="slide">${topo()}<div class="titc">${esc(String(s.nome).toUpperCase())}</div>
     <div class="colpreta"><div class="oc">👓</div><h3>DESTAQUES DA SELEÇÃO NA COMPETIÇÃO</h3><hr>${bandeira(s)?`<img class="flag" src="${esc(bandeira(s))}" alt="">`:''}</div>
     <div class="campo">${cs}</div>${ds.length?'':'<div class="semdest">Nenhum destaque marcado ainda.</div>'}</section>`;
@@ -377,7 +393,7 @@ function slideDP(k,s){
 function cabBest(){ return `<div class="cab nao-imprime"><h2>🏆 The Best Of</h2><span>Melhores jogadores da competição</span><div class="ajuda">Entra pelo 🏆 no card do jogador (convocados de cada seleção). Arraste para posicionar.</div></div>`; }
 function slideBest(){
   const B=D.bestof||{}, S=D.selecoes||{}, usados=[];
-  const cs=Object.entries(B).map(([pid,b])=>{ const s=S[b.sel]; const c=s&&s.convocados&&s.convocados[pid]; if(!c) return ''; const [x,y]=b.x!=null?[b.x,b.y]:xyPadrao(c,usados); if(b.x!=null) usados.push([x,y]); return cardCampo(c,x,y,`bestof/${pid}`,bandeira(s)); }).join('');
+  const cs=Object.entries(B).map(([pid,b])=>{ const s=S[b.sel]; const c=s&&s.convocados&&s.convocados[pid]; if(!c) return ''; const [x,y]=b.x!=null?[b.x,b.y]:xyPadrao(c,usados); if(b.x!=null) usados.push([x,y]); return cardCampo(c,x,y,`bestof/${pid}`,bandeira(s),b.sel,s); }).join('');
   return `<section class="slide">${topo()}<div class="titc">THE BEST OF</div>
     <div class="colpreta"><div class="oc">👓</div><h3>MELHORES JOGADORES DA COMPETIÇÃO</h3><hr><div style="font:700 34px 'BFRC';padding:0 20px">${esc((LISTA[CID]||{}).nome||'')}</div></div>
     <div class="campo">${cs}</div>${cs?'':'<div class="semdest">Ninguém no The Best Of ainda.</div>'}</section>`;
@@ -402,6 +418,7 @@ document.addEventListener('focusout',e=>{ const el=e.target; if(!el||!el.dataset
 function ligarArraste(root){
   root.querySelectorAll('.pc').forEach(el=>{
     el.addEventListener('pointerdown',ev=>{
+      if(ev.target.closest('.bts')) return;
       const campo=el.parentElement, r=campo.getBoundingClientRect(); el.setPointerCapture(ev.pointerId); el.classList.add('arr');
       let x=null,y=null;
       const mv=e=>{ x=Math.max(4,Math.min(96,(e.clientX-r.left)/r.width*100)); y=Math.max(6,Math.min(94,(e.clientY-r.top)/r.height*100)); el.style.left=x+'%'; el.style.top=y+'%'; };
