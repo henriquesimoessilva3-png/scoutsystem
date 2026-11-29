@@ -229,6 +229,9 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .jan input{width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:8px;font-size:14px}
 .jan .log{font:12px Menlo,monospace;background:#0d1014;color:#cfe;padding:10px;border-radius:8px;max-height:300px;overflow:auto;margin-top:10px;white-space:pre-wrap}
 .jan .rod{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.jan .gf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}.jan .gf label{font-size:12px;color:#555;display:flex;flex-direction:column;gap:3px}.jan .gf .l2{grid-column:span 2}.jan .gf .l4{grid-column:1/-1}
+.jan select{padding:7px 8px;border:1px solid #bbb;border-radius:8px;font-size:14px}
+.wk .incl{flex-shrink:0;font:700 12px Arial;background:#173650;color:var(--ciano2);border:1px dashed #3d6582;border-radius:6px;padding:5px;cursor:pointer}
 .jan button{font:600 13px Arial;border-radius:7px;padding:7px 12px;border:1px solid #bbb;background:#fff;cursor:pointer}
 .jan button.az{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 #imp{display:none}
@@ -362,7 +365,7 @@ function ordemSel(){
 const POS_PT={G:'GOL',D:'DEF',M:'MEI',F:'ATA'};
 const ORDEM_POS={G:0,D:1,M:2,F:3};
 function convOrdenados(s){
-  return Object.values(s.convocados||{}).sort((a,b)=>(ORDEM_POS[a.pos]??9)-(ORDEM_POS[b.pos]??9)||(+a.num||99)-(+b.num||99)||String(a.nome).localeCompare(String(b.nome)));
+  return Object.values(s.convocados||{}).filter(c=>!c.oculto).sort((a,b)=>(ORDEM_POS[a.pos]??9)-(ORDEM_POS[b.pos]??9)||(+a.num||99)-(+b.num||99)||String(a.nome).localeCompare(String(b.nome)));
 }
 // geração mais nova = nascidos depois do ano da maioria dos convocados (no Sub-17 2026: 2010 em diante)
 let _ab=null,_abD=null;
@@ -531,7 +534,7 @@ function cardCampo(c,x,y,path,flag,k,s){
   const selP=ehBest?'':`<select title="Trocar a posição" onchange="trocarPos('${k}','${c.pid}',this.value)">${POS11.map(p=>`<option value="${p[0]}"${p[0]===pe?' selected':''}>${p[1]}</option>`).join('')}</select>`;
   const q=encodeURIComponent(c.nome||'');
   const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" onclick="return abrirPerfil(event,'tm','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" onclick="return abrirPerfil(event,'ogol','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no ogol">ogol</a>`;
-  const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
+  const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span> <span title="Editar dados do jogador" onclick="editarJog('${k}','${c.pid}')">✎</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
   return `<div class="pc${ehNovo(c)?' novo':''}" data-pos="${pe}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
     <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
 }
@@ -562,13 +565,14 @@ function telaTrab(k,s){
     return `<div class="jl${d?' dest':''}${ehNovo(c)?' novo':''}" title="${esc(c.nome)}${c.clube?' · '+esc(c.clube):''}${c.alt?' · '+c.alt+' cm':''}" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="nu">${esc(c.num||'')}</span><span class="an">${esc(c.nasc||'')}</span></div><span class="no">${esc(c.nome)}</span>
       ${selos(pp,bo)}
-      <span class="bts"><span class="${pp&&!bo?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
+      <span class="bts"><span title="Editar dados do jogador" onclick="event.stopPropagation();editarJog('${k}','${c.pid}')">✎</span><span class="${pp&&!bo?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
   const outros=cs.filter(c=>!GRUPOS_POS.some(g=>g[0]===c.pos));
   const jogs=GRUPOS_POS.map(([p,t])=>{ const l=cs.filter(c=>c.pos===p); return l.length?`<h5>${t}</h5><div class="gpos">`+l.map(linha).join('')+'</div>':''; }).join('')+(outros.length?'<h5>OUTROS</h5><div class="gpos">'+outros.map(linha).join('')+'</div>':'');
   const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s).replace('<div class="pc',`<div data-auto="${p?0:1}" class="pc`); }).join('');
   const np=principais(s).length;
   return `<div class="wk nao-imprime">
     <div class="esq"><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
+      <button class="incl" onclick="editarJog('${k}',null)">＋ Incluir jogador</button>
       <div class="legen2"><span class="legen" title="Clique no jogador da lista para marcar/desmarcar destaque. No campo: clique no card para abrir o menu (posição, TM, ogol, ★, 🏆, ✕) e arraste para posicionar."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div></div>
     <div class="dir">
       <div class="hd"><button onclick="irSel(-1)" title="Seleção anterior">◀</button><button onclick="irSel(1)" title="Próxima seleção">▶</button>
@@ -604,6 +608,32 @@ function abrirPerfil(ev,tipo,k,pid){
   ev.preventDefault(); const busca=ev.currentTarget.href; const w=window.open('about:blank','_blank');
   acharPerfil(tipo,s,c).then(u=>{ if(u){ w.location=u; gravar(`selecoes/${k}/convocados/${pid}/${tipo==='tm'?'tmUrl':'ogolUrl'}`,u); } else w.location=busca; }).catch(()=>{ w.location=busca; });
   return false;
+}
+/* editar / incluir jogador (vale para a equipe toda; o ↻ SofaScore não desfaz o que foi editado) */
+function editarJog(k,pid){
+  const s=D.selecoes[k], c=pid?(s.convocados||{})[pid]||{}:{}, pe=pid?posEf(s,c):'MED';
+  const inp=(id,rot,v,cl='',tp='text')=>`<label class="${cl}">${rot}<input id="ej_${id}" type="${tp}" value="${esc(v??'')}"></label>`;
+  jan(`<h3>${pid?'Editar jogador':'Incluir jogador'} · ${esc(s.nome)}</h3>
+    <div class="gf">${inp('nome','Nome',c.nome,'l4')}${inp('num','Número',c.num,'','number')}${inp('nasc','Ano nasc.',c.nasc,'','number')}${inp('alt','Altura (cm)',c.alt,'','number')}
+      <label>Pé<select id="ej_pe">${['','Direita','Esquerda','Ambas'].map(x=>`<option${x===(c.pe||'')?' selected':''}>${x}</option>`).join('')}</select></label>
+      <label class="l2">Posição<select id="ej_pos">${POS11.map(p=>`<option value="${p[0]}"${p[0]===pe?' selected':''}>${p[1]}</option>`).join('')}</select></label>
+      ${inp('clube','Clube',c.clube,'l2')}${inp('contrato','Contrato até',c.contrato,'l2')}${inp('foto','Foto (link da imagem, opcional)',c.foto,'l4')}</div>
+    <div class="rod">${pid?`<button onclick="ocultarJog('${k}','${pid}')" title="Some da lista desta seleção">Tirar da convocação</button><span style="flex:1"></span>`:''}<button onclick="fecharJan()">Cancelar</button><button style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="salvarJog('${k}','${pid||''}')">Salvar</button></div>`);
+  setTimeout(()=>{ const e=document.getElementById('ej_nome'); e&&e.focus(); },50);
+}
+async function salvarJog(k,pid){
+  const g=id=>document.getElementById('ej_'+id).value.trim();
+  if(!g('nome')) return alert('Coloque o nome.');
+  const novo=!pid; if(novo) pid='m'+Date.now();
+  const pos=g('pos'), base={GOL:'G',LD:'D',LE:'D',ZD:'D',ZE:'D',VOL:'M',MED:'M',MEIA:'M',ED:'F',EE:'F',ATA:'F'}[pos]||'M';
+  const old=(D.selecoes[k].convocados||{})[pid]||{};
+  const c={...old,pid,nome:g('nome'),num:+g('num')||null,nasc:+g('nasc')||null,alt:+g('alt')||null,pe:g('pe')||null,clube:g('clube')||'',contrato:g('contrato')||null,foto:g('foto')||null,pos:base,editado:true,oculto:null,...(novo?{manual:true,a2:D.selecoes[k].a2||null}:{})};
+  const u={[`selecoes/${k}/convocados/${pid}`]:c,[`selecoes/${k}/posicoes/${pid}`]:pos};
+  if(old.pos&&old.pos!==base||pos!==posEf(D.selecoes[k],old)) u[`selecoes/${k}/campo/${pid}`]=null;
+  await atualizar(u); fecharJan();
+}
+async function ocultarJog(k,pid){
+  await atualizar({[`selecoes/${k}/convocados/${pid}/oculto`]:true,[`selecoes/${k}/convocados/${pid}/editado`]:true,[`selecoes/${k}/destaques/${pid}`]:null,[`selecoes/${k}/principais/${pid}`]:null,[`selecoes/${k}/campo/${pid}`]:null}); fecharJan();
 }
 function trocarPos(k,pid,v){ atualizar({[`selecoes/${k}/posicoes/${pid}`]:v,[`selecoes/${k}/campo/${pid}`]:null}); }
 function irSel(d){ const o=ordemSel(); const i=o.indexOf(SEL); if(i<0) return; abrirSel(o[(i+d+o.length)%o.length]); }
@@ -755,8 +785,10 @@ async function carregarConvocados(ids,cid=CID,atual=null){
         if(temSum&&!sm[c.pid]) return;                       // fora da súmula: não foi convocado
         if(sm[c.pid]&&sm[c.pid].num) c.num=sm[c.pid].num;
         const old=(s.convocados||{})[c.pid]||{};
+        if(old.editado){ conv[c.pid]={...c,...old,num:old.num||c.num}; return; }
         conv[c.pid]={...c,...(old.foto?{foto:old.foto}:{}),...(old.contrato?{contrato:old.contrato}:{}),...(old.pe?{pe:old.pe}:{}),...(old.tmUrl?{tmUrl:old.tmUrl}:{}),...(old.ogolUrl?{ogolUrl:old.ogolUrl}:{})};
       });
+      Object.values(s.convocados||{}).forEach(o=>{ if(o.manual||(o.editado&&!conv[o.pid])) conv[o.pid]=o; });   // incluídos/editados à mão ficam
       await db.ref(`${RAIZ}/dados/${chaveFB(cid)}/selecoes/${k}/convocados`).set(conv);
       logJ(`[${i+1}/${ids.length}] ${s.nome||k}: ${Object.keys(conv).length} convocados${temSum?' (súmulas)':' (lista do SofaScore — sem súmula ainda)'}`);
     }catch(e){ logJ(`[${i+1}/${ids.length}] ${s.nome||k}: ERRO ${e.message}`); }
