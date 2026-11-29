@@ -392,7 +392,7 @@ function abrirDP(){ DP_ON=true; document.getElementById('dpov').classList.add('o
 function fecharDP(){ DP_ON=false; document.getElementById('dpov').classList.remove('on'); document.getElementById('dpc').innerHTML=''; }
 function zoomDP(){ const sl=document.querySelector('#dpc .slide'); if(sl) sl.style.zoom=Math.min(innerWidth*.96/1920,(innerHeight-60)/1080).toFixed(4); }
 function zoomBest(){ const pr=document.getElementById('princ'), sl=pr.querySelector('.slide'); if(sl) sl.style.zoom=Math.min(pr.clientWidth/1920,pr.clientHeight/1080).toFixed(4); }
-function ajustarCampo(){ const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; const cw=Math.min(w.clientWidth,w.clientHeight*1.55); c.style.width=Math.floor(cw)+'px'; }
+function ajustarCampo(){ const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DP_ON) fecharDP(); });
 window.addEventListener('resize',()=>{ ajustarCampo(); zoomDP(); if(BEST_MODE) zoomBest(); });
 function abrirBest(){ BEST_MODE=true; render(); window.scrollTo(0,0); }
@@ -478,11 +478,12 @@ function telaTrab(k,s){
   const np=principais(s).length;
   return `<div class="wk nao-imprime">
     <div class="esq"><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
-      <div class="ob"><b>Destaques e observações de viagem</b><div class="ed" contenteditable="true" spellcheck="true" data-path="selecoes/${k}/obs" data-ph="Escreva aqui os destaques e as observações da viagem…">${esc(s.obs||'')}</div></div></div>
+      </div>
     <div class="dir">
       <div class="hd"><button onclick="irSel(-1)" title="Seleção anterior">◀</button><button onclick="irSel(1)" title="Próxima seleção">▶</button>
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
         <small>${esc(s.grupo||'')} · ${cs.length} convocados · ${ds.length} destaques</small>
+        <button onclick="abrirBest()" title="Os melhores do campeonato, todas as seleções num campo só">🏆 The Best Of (${Object.keys(D.bestof||{}).length})</button>
         <button onclick="abrirDP()" title="Foto, números, estrelas, status, características, forças e fraquezas dos até 3 principais">★ Destaques Principais (${np}/3)</button>
         <span>Responsável: <select onchange="gravar('selecoes/${esc(k)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span>
         <span class="legen" title="Clique no jogador para marcar/desmarcar destaque. Passe o mouse para ★ e 🏆. No campo: arraste para posicionar, ✕ tira o jogador."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div>
