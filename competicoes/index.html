@@ -106,13 +106,13 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 /* tela de trabalho: jogadores na vertical por posição | campinho grande */
 .wk{display:grid;grid-template-columns:410px minmax(0,1fr);gap:10px;background:var(--azul);border-radius:10px;padding:10px;color:#fff;font-family:"BFR",Arial,sans-serif}
 .wk .jogs{display:flex;flex-direction:column;gap:2px;align-self:start}
-.wk .jogs h5{margin:5px 0 1px;font:700 11px Arial;color:var(--ciano2);letter-spacing:1px}.wk .jogs h5:first-child{margin-top:0}
+.wk .jogs h5{margin:3px 0 1px;font:700 11px Arial;color:var(--ciano2);letter-spacing:1px}.wk .jogs h5:first-child{margin-top:0}
 .wk .gpos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.jl{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--borda);border-top:3px solid var(--borda);border-radius:4px;padding:2px 6px 3px;cursor:pointer;min-height:48px}
+.jl{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--borda);border-top:3px solid var(--borda);border-radius:4px;padding:2px 6px 3px;cursor:pointer;min-height:40px}
 .jl:hover{border-color:var(--ciano)}
 .jl .tp{display:flex;justify-content:space-between;align-items:baseline}
-.jl .nu{font:700 16px "BFR"}.jl .an{font:11px Arial;color:#a9bccd}
-.jl .no{font:700 12.5px/1.1 "BFR";text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.jl .nu{font:700 14px "BFR"}.jl .an{font:11px Arial;color:#a9bccd}
+.jl .no{font:700 11.5px/1.05 "BFR";text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .jl.novo{background:#2b1d4d;border-color:#5b45a0;border-top-color:var(--roxo)}
 .jl.dest{background:#0f4a47;border-color:var(--ciano);border-top-color:var(--ciano)}
 .jl .mk{position:absolute;right:4px;bottom:2px;font-size:11px}
@@ -225,7 +225,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
   .wk{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
   .wk .esq{display:flex;flex-direction:column;gap:6px;min-height:0}
   .wk .jogs{overflow-y:auto;min-height:0;scrollbar-width:thin}
-  .wk .esq .ob{flex:1;min-height:70px;display:flex;flex-direction:column}
+  .wk .esq .ob{flex:1;min-height:52px;display:flex;flex-direction:column}
   .wk .esq .ob .ed{flex:1;overflow-y:auto;min-height:0}
   .wk .cw{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 }
@@ -485,7 +485,7 @@ function telaTrab(k,s){
         <small>${esc(s.grupo||'')} · ${cs.length} convocados · ${ds.length} destaques</small>
         <button onclick="abrirDP()" title="Foto, números, estrelas, status, características, forças e fraquezas dos até 3 principais">★ Destaques Principais (${np}/3)</button>
         <span>Responsável: <select onchange="gravar('selecoes/${esc(k)}/resp',this.value||null)"><option value="">—</option>${SCOUTS.map(x=>`<option${x===s.resp?' selected':''}>${x}</option>`).join('')}</select></span>
-        <span class="legen" title="Clique no jogador para marcar/desmarcar destaque. Passe o mouse para ★ e 🏆. No campo: arraste para posicionar, ✕ tira o jogador."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+ &nbsp; `:''}★ principal (até 3) &nbsp; 🏆 Best Of</span></div>
+        <span class="legen" title="Clique no jogador para marcar/desmarcar destaque. Passe o mouse para ★ e 🏆. No campo: arraste para posicionar, ✕ tira o jogador."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div>
       <div class="cw"><div class="campo">${pcs}</div></div>
     </div></div>`;
 }
