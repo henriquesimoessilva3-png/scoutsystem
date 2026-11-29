@@ -433,8 +433,8 @@ function desembolar(root){
     const vagas=[];   // grade centrada na zona; se faltar vaga, cresce para fora (sempre dentro do campo)
     for(let ext=0;vagas.length<lista.length+ocup.length&&ext<6;ext++){
       vagas.length=0; const C=cols, Rr=rowsZ+ext*2;
-      for(let r=0;r<Rr;r++) for(let c=0;c<C;c++){ const x=cx+(c-(C-1)/2)*w, y=cy+(r-(Rr-1)/2)*h;
-        if(y-h/2<-1||y+h/2>H+1||x-w/2<-1||x+w/2>W+1) continue; vagas.push([x,y]); }
+      for(let r=0;r<Rr;r++) for(let c=0;c<C;c++){ const x=Math.max(w/2,Math.min(W-w/2,cx+(c-(C-1)/2)*w)), y=cy+(r-(Rr-1)/2)*h;
+        if(y-h/2<-1||y+h/2>H+1) continue; vagas.push([x,y]); }
     }
     vagas.sort((a,b)=>Math.hypot(a[0]-cx,(a[1]-cy)*1.4)-Math.hypot(b[0]-cx,(b[1]-cy)*1.4));
     lista.forEach(e=>{ let v=vagas.find(v=>!bate(ret(e,v[0],v[1]))); if(!v) v=vagas[0]||[cx,cy];
