@@ -133,6 +133,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .wk.ap1 .jl{min-height:34px}.wk.ap1 .jl .no{font-size:10.5px}.wk.ap1 .jl .nu{font-size:12.5px}.wk.ap1 .jogs h5{margin:2px 0 0;font-size:10px}
 .wk.ap2 .gpos{grid-template-columns:repeat(4,minmax(0,1fr))}
 .wk.ap3 .jl{flex-direction:row;align-items:center;gap:5px;min-height:0;padding:2px 5px;border-top-width:1px;border-left-width:3px}
+.jl .nc{display:none}.wk.ap3 .jl .nl{display:none}.wk.ap3 .jl .nc{display:inline}
 .wk.ap3 .jl .tp{display:contents}.wk.ap3 .jl .nu{order:0;font-size:12px;min-width:16px}.wk.ap3 .jl .no{order:1;flex:1;min-width:0;-webkit-line-clamp:1;font-size:10.5px}.wk.ap3 .jl .an{order:2;font-size:10px}
 .wk.ap3 .jl .mk{bottom:auto;top:50%;transform:translateY(-50%);right:2px}.wk.ap3 .jl .mk .sl{width:14px;height:14px;font-size:8px}
 .wk.ap3 .gpos{gap:3px}.wk.ap4 .gpos{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -483,8 +484,8 @@ function mostrarZonas(campo,on){
 }
 // lista sem rolagem: alarga a coluna (até 34% da tela), depois aperta os cards, depois 4 por linha
 function caberJogs(){ const wk=document.querySelector('.wk'), j=wk&&wk.querySelector('.jogs'); if(!j) return;
-  const larg=[410,Math.min(480,innerWidth*.30),Math.min(520,innerWidth*.34)];
-  const passos=[[larg[0],''],[larg[1],''],[larg[1],'ap1'],[larg[2],'ap1'],[larg[2],'ap1 ap2'],[larg[2],'ap1 ap2 ap3'],[larg[2],'ap1 ap3 ap2 ap4']];
+  const larg=[410,Math.min(480,innerWidth*.30),Math.min(520,innerWidth*.34),Math.min(620,innerWidth*.40)];
+  const passos=[[larg[0],''],[larg[1],''],[larg[1],'ap1'],[larg[2],'ap1'],[larg[2],'ap1 ap2'],[larg[3],'ap1 ap2 ap3'],[larg[3],'ap1 ap3 ap2 ap4']];
   for(const [w,cl] of passos){ wk.style.setProperty('--esq',Math.round(w)+'px'); wk.classList.remove('ap1','ap2','ap3','ap4'); cl&&cl.split(' ').forEach(c=>wk.classList.add(c)); if(j.scrollHeight<=j.clientHeight+1) break; }
 }
 /* clique no card do campo: abre o menu (posição, TM, ogol, ★, 🏆, ✕) fixo embaixo dele até clicar fora */
@@ -587,12 +588,14 @@ function slideTrab(k,s){
       <div class="legen"><span><i style="background:var(--ciano)"></i>Destaque</span>${b?`<span><i style="background:var(--roxo)"></i>Geração ${b+1}+</span>`:''}<span>★ Principal</span><span>🏆 Best Of</span></div>
       <div class="ob"><b>Destaques e observações de viagem</b><div class="ed" contenteditable="true" spellcheck="true" data-path="selecoes/${k}/obs" data-ph="Escreva aqui os destaques e as observações da viagem…">${esc(s.obs||'')}</div></div></div></section>`;
 }
+// nome curto para a lista apertada: "Daniel Fuzato" → "D. Fuzato"
+const nomeCurto=n=>{ const t=String(n||'').trim().split(/\s+/); return String(n||'').length>11&&t.length>1?t[0][0]+'. '+t[t.length-1]:String(n||''); };
 const GRUPOS_POS=[['G','GOLEIROS'],['D','DEFENSORES'],['M','MEIO-CAMPISTAS'],['F','ATACANTES']];
 function telaTrab(k,s){
   const todos=convOrdenados(s), cs=RX?todos.filter(c=>(c.cat||'elenco')==='elenco'||RX_VER[c.cat]||isDest(s,c.pid)):todos, ds=cs.filter(c=>isDest(s,c.pid)), usados=[], b=anoBase();
   const linha=c=>{ const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]&&isDest(s,c.pid)), bo=!!((D.bestof||{})[c.pid]);
     return `<div class="jl${d?' dest':''}${ehNovo(c)?' novo':''}${RX&&c.cat&&c.cat!=='elenco'?' cat-'+c.cat:''}" title="${esc(c.nome)}${c.clube&&!RX?' · '+esc(c.clube):''}${c.alt?' · '+c.alt+' cm':''}${c.dn?' · '+c.dn:''}${c.contrato?' · contrato até '+c.contrato:''}${RX?' · fontes: '+rxFontes(c):''}" onclick="togDest('${k}','${c.pid}')">
-      <div class="tp"><span class="nu">${esc(c.num||'')}</span><span class="an">${esc(c.nasc||'')}</span></div><span class="no">${esc(c.nome)}</span>
+      <div class="tp"><span class="nu">${esc(c.num||'')}</span><span class="an">${esc(c.nasc||'')}</span></div><span class="no"><span class="nl">${esc(c.nome)}</span><span class="nc">${esc(nomeCurto(c.nome))}</span></span>
       ${selos(pp,bo)}
       <span class="bts"><span title="Editar dados do jogador" onclick="event.stopPropagation();editarJog('${k}','${c.pid}')">✎</span><span class="${pp&&!bo?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
   const outros=cs.filter(c=>!GRUPOS_POS.some(g=>g[0]===c.pos));
