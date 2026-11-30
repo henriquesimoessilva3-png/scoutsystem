@@ -77,7 +77,7 @@ select.f{appearance:none;-webkit-appearance:none;cursor:pointer}
 .add{position:absolute;right:0;top:-56px;font:700 18px Arial;background:var(--ouro);border:0;border-radius:20px;padding:10px 22px;cursor:pointer}
 /* ficha */
 .fi{display:grid;grid-template-columns:260px 1fr;gap:28px}
-.fi .foto{width:260px;height:280px;object-fit:cover;background:#ddd;border-radius:4px}
+.fi .foto{width:260px;height:280px;object-fit:cover;object-position:top;background:#ddd;border-radius:4px}.fi .foto.acao{height:250px;margin-top:8px}.fi .links{flex-wrap:wrap;margin-top:6px}.fi .links a{font-size:12px;padding:3px 7px}
 .fi .bloco h5{margin:0;background:#111;color:#fff;font:700 18px Arial;letter-spacing:1px;padding:10px 14px}
 .fi .grid{display:grid;grid-template-columns:repeat(3,1fr);background:rgba(255,255,255,.9)}
 .fi .grid div{padding:10px 14px;border-bottom:1px solid #ddd;min-height:70px}
@@ -268,7 +268,10 @@ function sFicha(id,o){
   const a=o.atleta||{}, c=o.custos||{}, q=encodeURIComponent(a.nome||''), vu=valorUSD(o);
   return casca('FICHA DE INVESTIMENTO | ATLETA',`${o.tipo==='pro'?'Profissional':'Categoria de base'} · ${esc((D.cfg.janelas[o.janela]||{}).nome||'')} · ${pill(o.status)}`,`
     <div class="fi" id="f_${id}"><div><img class="foto" src="${esc(a.foto||'')}" alt="" onerror="this.style.visibility='hidden'">
-      ${PRINT?'':`<div class="links nao-imprime"><a href="${esc(a.tmUrl||'https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query='+q)}" target="_blank" rel="noopener">TM</a><a class="og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" target="_blank" rel="noopener">ogol</a>${a.flLink?`<a href="${esc(a.flLink)}" target="_blank" rel="noopener" style="background:#444">Footlink</a>`:''}<a href="#" style="background:#555" onclick="enriquecer('${id}',true);return false" title="Buscar de novo no Transfermarkt">↻</a></div>`}</div>
+      ${a.fotoAcao?`<img class="foto acao" src="${esc(a.fotoAcao)}" alt="" onerror="this.style.display='none'">`:''}
+      ${PRINT?'':`<div class="links nao-imprime"><a href="${esc(a.tmUrl||'https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query='+q)}" target="_blank" rel="noopener">TM</a><a class="og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" target="_blank" rel="noopener">ogol</a>${a.flLink?`<a href="${esc(a.flLink)}" target="_blank" rel="noopener" style="background:#444">Footlink</a>`:''}<a href="#" style="background:#555" onclick="enriquecer('${id}',true);return false" title="Buscar de novo no Transfermarkt">↻</a></div>
+      <div class="links nao-imprime"><a href="${gImg(a)}" target="_blank" rel="noopener" style="background:#fff;color:#111;border:1px solid #bbb" title="Fotos do rosto no Google">📷 Google rosto</a><a href="${gImg(a,true)}" target="_blank" rel="noopener" style="background:#fff;color:#111;border:1px solid #bbb" title="Fotos de corpo inteiro jogando">📷 Google em ação</a></div>
+      <div class="links nao-imprime"><a href="#" style="background:#333" onclick="trocarFoto('${id}','foto');return false" title="Cole o endereço da imagem (no Google: botão direito → Copiar endereço da imagem)">Trocar foto</a><a href="#" style="background:#333" onclick="trocarFoto('${id}','fotoAcao');return false">${a.fotoAcao?'Trocar':'＋'} foto em ação</a></div>`}</div>
     <div><div class="bloco"><h5>IDENTIFICAÇÃO</h5><div class="grid">
       <div><small>ATLETA</small><b>${ed(`ops/${id}/atleta/nomeCompleto`,a.nomeCompleto||a.nome,'Nome completo')}</b></div>
       <div><small>NASCIMENTO</small><b>${ed(`ops/${id}/atleta/dn`,a.dn||a.nasc)}</b></div>
@@ -323,6 +326,9 @@ function novaJanela(){ const n=prompt('Nome da janela:','Janela '+(janelas().len
 async function atualizarCambio(){ try{ const r=await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD'); const j=await r.json(); if(j.rates&&j.rates.USD){ await gravar('cfg/cambio',j.rates.USD); alert('Câmbio de '+j.date+': US$ '+j.rates.USD+' por euro.'); } }catch(e){ alert('Não consegui buscar o câmbio: '+e.message); } }
 // total da ficha = soma das três linhas, atualizado enquanto digita
 function somaFicha(el){ const b=el.closest('.custos'); let t=0; b.querySelectorAll('.vv input').forEach(i=>t+=+String(i.value).replace(/\D/g,'')||0); b.querySelector('.tt').textContent=usd(t); }
+const gImg=(a,acao)=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent([a.nomeCompleto||a.nome,a.clube,acao?'jogando em campo corpo inteiro':'jogador'].filter(Boolean).join(' '));
+function trocarFoto(id,campo){ const u=prompt(campo==='foto'?'Endereço da foto (no Google: botão direito na imagem → Copiar endereço da imagem). Vazio volta para a do Transfermarkt.':'Endereço da foto em ação (corpo inteiro jogando). Vazio tira a foto.',''); if(u===null) return;
+  if(!u.trim()&&campo==='foto'){ enriquecer(id,true); return; } if(u.trim()&&!/^https?:\/\//.test(u.trim())) return alert('Cole o endereço da imagem, começando com https://'); gravar(`ops/${id}/atleta/${campo}`,u.trim()||null); }
 function tirarOp(id){ const o=D.ops[id]; if(confirm(`Tirar ${(o.atleta||{}).nome||'o atleta'} do plano? (Para guardar o histórico, prefira o status "Encerrado / descartado".)`)) gravar('ops/'+id,null); }
 function jan(h){ document.getElementById('janBox').innerHTML=h; document.getElementById('jan').classList.add('on'); }
 function fecharJan(){ document.getElementById('jan').classList.remove('on'); }
@@ -389,7 +395,7 @@ async function enriquecer(id,forcar){
     const mv=(d.querySelector('.data-header__market-value-wrapper')||{}).textContent||''; const vd=(mv.match(/\d{2}\/\d{2}\/\d{4}/)||[])[0];
     const u={tmid:String(tm),tmUrl:'https://www.transfermarkt.com.br/x/profil/spieler/'+tm,nomeCompleto:a.nomeCompleto||info['Nome completo']||null,dn:dn?dn[0]:a.dn||null,nasc:anoTM||a.nasc||null,
       pos:(info['Posição']||'').split(' - ').pop().trim()||a.pos||null,clube:info['Clube atual']||a.clube||null,agente:info['Empresários']||info['Empresário']||a.agente||null,nac:info['Nacionalidade']||a.nac||null,
-      pe:info['Pé']||null,valorEUR:valorTM(mv),valorData:vd?'Transfermarkt, '+vd:null,foto:a.foto||((d.querySelector('img.data-header__profile-image')||{}).src)||null};
+      pe:info['Pé']||null,valorEUR:valorTM(mv),valorData:vd?'Transfermarkt, '+vd:null,foto:((d.querySelector('img.data-header__profile-image')||{}).src)||a.foto||null};
     const ctTM=info['Contrato até']&&info['Contrato até']!=='-'?info['Contrato até']:null;
     if(!(a.contrato&&a.contratoFonte==='Footlink')){ // Footlink tem prioridade para quem joga no Brasil
       const fl=await footlink().catch(()=>[]); const nm=semAc(u.nomeCompleto||a.nome), ap=semAc(a.nome), ano=new Date().getFullYear();
