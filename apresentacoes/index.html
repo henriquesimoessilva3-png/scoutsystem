@@ -282,7 +282,7 @@ function sFicha(id,o){
       <div><small>AGENTE / REPRESENTAÇÃO</small><b>${ed(`ops/${id}/atleta/agente`,a.agente)}</b></div>
       <div><small>NACIONALIDADE</small><b>${ed(`ops/${id}/atleta/nac`,a.nac)}</b></div>
       <div><small>VALOR DE MERCADO (TM)</small><b>${a.valorEUR?eur(a.valorEUR)+' · '+usd(Math.round(a.valorEUR*$$(D.cfg.cambio))):'—'}</b>${a.valorData?`<div style="font-size:13px;color:#777">${esc(a.valorData)}</div>`:''}</div>
-      <div><small>TETO SOLICITADO</small><b>${usd(o.teto)}</b></div></div></div>
+      <div><small>TETO SOLICITADO</small><b>${num(`ops/${id}/teto`,o.teto)}</b></div></div></div>
     <div class="custos"><h5 style="margin:0;background:#111;color:#fff;font:700 18px Arial;letter-spacing:1px;padding:10px 14px">COMPOSIÇÃO DO INVESTIMENTO  |  USD</h5>
       <div class="l">Valor de transferência <span class="vv">${num(`ops/${id}/custos/transf`,c.transf,'oninput="somaFicha(this)"')}</span></div><div class="l">Luvas / comissões <span class="vv">${num(`ops/${id}/custos/luvas`,c.luvas,'oninput="somaFicha(this)"')}</span></div><div class="l">Outros custos aprovados <span class="vv">${num(`ops/${id}/custos/outros`,c.outros,'oninput="somaFicha(this)"')}</span></div>
       <div class="l tot">TOTAL ESTIMADO <span class="tt">${usd(totalFicha(o))}</span></div></div>
