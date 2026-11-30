@@ -351,7 +351,7 @@ async function rodarBusca(){
   _RES=L.filter(x=>tk.every(t=>x._k.includes(t))).slice(0,60);
   // jogador repetido em várias bases: junta numa linha, primeiro Raio X/Footlink (têm contrato)
   const gs=[]; _RES.forEach(x=>{ const k=semAc(x.nome); const g=gs.find(g=>g.k===k&&g.v.every(y=>!y.nasc||!x.nasc||Math.abs(y.nasc-x.nasc)<=1)); if(g) g.v.push(x); else gs.push({k,v:[x]}); });
-  _RES=gs.map(g=>g.v).map(v=>{ const b=Object.assign({},...v.slice().reverse()); b.fontes=[...new Set(v.map(x=>x.fonte))]; return b; }).slice(0,30);
+  _RES=gs.map(g=>g.v).map(v=>{ const b={}; v.slice().reverse().forEach(x=>Object.entries(x).forEach(([k,val])=>{ if(val!=null&&val!=='') b[k]=val; })); b.fontes=[...new Set(v.map(x=>x.fonte))]; return b; }).slice(0,30);
   mostrarRes(); }
 function mostrarRes(){ document.getElementById('bres').innerHTML=_RES.length?_RES.map((x,i)=>`<div class="r" onclick="escolher(${i})"><img src="${esc(x.foto||'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.nome)}</b> <small>${esc(x.clube||'')}${x.nasc?' · '+x.nasc:''}${x.pos?' · '+esc(x.pos):''}${x.contrato?' · contrato '+esc(x.contrato):''}</small></div><div>${(x.fontes||[x.fonte]).map(f=>`<span class="fonte">${esc(f)}</span>`).join('')}</div></div>`).join(''):'Nada nas nossas bases. Tente "Buscar no Transfermarkt".'; }
 async function buscarTM(){
@@ -374,7 +374,8 @@ async function enriquecer(id,forcar){
   if(!EXT_OK&&!await checarExtensao()) return; const o=(D.ops||{})[id]; if(!o) return; const a=o.atleta||{}; let tm=a.tmid||((a.tmUrl||'').match(/spieler\/(\d+)/)||[])[1];
   try{
     if(!tm){ const j=JSON.parse(await baixar('https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query='+encodeURIComponent(a.nome)));
-      let ps=j.players||[]; if(ps.length>1&&a.clube){ const f=ps.filter(p=>semAc(p.club).includes(semAc(a.clube).split(/[\s(]/)[0])); if(f.length) ps=f; }
+      let ps=j.players||[]; { const tk=semAc(a.nome).split(/\s+/), f=ps.filter(p=>{ const pn=semAc(p.playerName).split(/\s+/); return tk.every(t=>pn.includes(t)); }); if(f.length) ps=f; }
+      if(ps.length>1&&a.clube){ const f=ps.filter(p=>semAc(p.club).includes(semAc(a.clube).split(/[\s(]/)[0])); if(f.length) ps=f; }
       if(ps.length>1&&a.nasc){ // homônimos: abre os perfis e fica com quem nasceu no mesmo ano (±1)
         const ok=[]; for(const p of ps.slice(0,6)){ try{ const t=await baixar('https://www.transfermarkt.com.br/x/profil/spieler/'+p.id); const m=t.match(/Nasc\.\/Idade:[\s\S]{0,400}?(\d{2}\/\d{2}\/(\d{4}))/); if(m&&Math.abs(+m[2]-a.nasc)<=1) ok.push(p); }catch(e){} }
         ps=ok; }
