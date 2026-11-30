@@ -467,9 +467,11 @@ function desembolar(root){
   const els=[...campo.querySelectorAll('.pc')], ocup=[], G=5;
   const ret=(el,cx,cy)=>{ const w=el.offsetWidth,h=el.offsetHeight; return {l:cx-w/2,r:cx+w/2,t:cy-h/2,b:cy+h/2}; };
   const bate=a=>ocup.some(b=>a.l<b.r+G&&a.r>b.l-G&&a.t<b.b+G&&a.b>b.t-G);
+  const soltos=els.filter(e=>e.dataset.auto==='1');
   els.filter(e=>e.dataset.auto!=='1').forEach(e=>{ const [x,y]=prenderNaZona(e,parseFloat(e.style.left)/100*W,parseFloat(e.style.top)/100*H,W,H);
-    e.style.left=(x/W*100)+'%'; e.style.top=(y/H*100)+'%'; ocup.push(ret(e,x,y)); });
-  const porPos={}; els.filter(e=>e.dataset.auto==='1').forEach(e=>(porPos[e.dataset.pos]=porPos[e.dataset.pos]||[]).push(e));
+    const r=ret(e,x,y); if(bate(r)){ soltos.push(e); return; }      // arrastado em cima de outro: procura vaga livre na zona
+    e.style.left=(x/W*100)+'%'; e.style.top=(y/H*100)+'%'; ocup.push(r); });
+  const porPos={}; soltos.forEach(e=>(porPos[e.dataset.pos]=porPos[e.dataset.pos]||[]).push(e));
   for(const [pos,lista] of Object.entries(porPos)){
     const z=zonaPx(pos,W,H), w=lista[0].offsetWidth+G, h=lista[0].offsetHeight+G, cx=(z.l+z.r)/2, cy=(z.t+z.b)/2;
     const cols=Math.max(1,Math.floor((z.r-z.l)/w)), rowsZ=Math.max(1,Math.floor((z.b-z.t)/h));
