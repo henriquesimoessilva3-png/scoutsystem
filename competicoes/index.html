@@ -123,6 +123,10 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .jl .bts{position:absolute;right:3px;top:2px;display:none;gap:3px}
 .jl:hover .bts{display:flex}.jl:hover .an{visibility:hidden}
 .jl .bts span{font:700 11px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:4px;padding:1px 4px;color:#fff}
+.jl.youth{background:#123d24;border-color:#2e8b57;border-top-color:#3cb371}.jl.youth.dest{background:#14523a;border-color:var(--ciano);border-top-color:var(--ciano)}
+.pc.youth{background:#0f3320}.pc.youth .h{background:#1f6b40}.pc.youth .h span{color:#c8f7d8}
+.cv.youth{background:#123d24;border-color:#2e8b57}.cv.youth.dest{border-color:var(--ciano)}
+.bts span.yt.on{background:#2e8b57!important;border-color:#3cb371!important;color:#fff!important}
 .jl .bts span.tira:hover{background:#b42318;border-color:#b42318}
 .jl .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
 .wk .dir{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -529,7 +533,7 @@ const topo=(dp)=>`<div class="topo"><img src="${ESCUDO}" alt=""><div><b>BOTAFOGO
 
 function cardConv(k,s,c,estilo,mini){
   const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]&&isDest(s,c.pid)), bo=!!((D.bestof||{})[c.pid]);
-  return `<div class="cv${mini?' mini':''}${d?' dest':''}${ehNovo(c)?' novo':''}" style="${estilo}" title="${esc(c.nome)}${c.clube?' · '+esc(c.clube):''}" onclick="togDest('${k}','${c.pid}')">
+  return `<div class="cv${mini?' mini':''}${d?' dest':''}${ehNovo(c)?' novo':''}${c.youth?' youth':''}" style="${estilo}" title="${esc(c.nome)}${c.clube?' · '+esc(c.clube):''}" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="num">${esc(c.num||'')}</span><span class="ps">${esc(POS_PT[c.pos]||c.pos||'')}</span></div>
       <div class="nm">${esc(c.nome)}</div>
       <div class="cl">${esc(c.clube||'—')}</div>
@@ -578,8 +582,8 @@ function cardCampo(c,x,y,path,flag,k,s){
   const selP=ehBest?'':`<select title="Trocar a posição" onchange="trocarPos('${k}','${c.pid}',this.value)">${POS11.map(p=>`<option value="${p[0]}"${p[0]===pe?' selected':''}>${p[1]}</option>`).join('')}</select>`;
   const q=encodeURIComponent(c.nome||'');
   const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" onclick="return abrirPerfil(event,'tm','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" onclick="return abrirPerfil(event,'ogol','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no ogol">ogol</a>`;
-  const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span> <span title="Editar dados do jogador" onclick="editarJog('${k}','${c.pid}')">✎</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
-  return `<div class="pc${ehNovo(c)?' novo':''}" data-pos="${pe}" data-k="${k||''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
+  const bts=k?`<div class="bts nao-imprime">${selP}${links}${ehBest?'':`<span class="yt${c.youth?' on':''}" title="Youth" onclick="togYouth('${k}','${c.pid}')">Youth</span>`}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span> <span title="Editar dados do jogador" onclick="editarJog('${k}','${c.pid}')">✎</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
+  return `<div class="pc${ehNovo(c)?' novo':''}${c.youth?' youth':''}" data-pos="${pe}" data-k="${k||''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
     <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc((RX?(c.contrato?(c.fl&&c.fl.emprestado?'Empréstimo até ':'Contrato até ')+c.contrato:'Contrato: —'):c.clube)||'—')}</div><div class="a">${c.alt?c.alt+' cm · ':''}${RX&&c.dn?c.dn:'Nasc. '+(c.dn||c.nasc||'—')}</div></div>`;
 }
 function slideCampo(k,s){
@@ -608,16 +612,16 @@ const GRUPOS_POS=[['G','GOLEIROS'],['D','DEFENSORES'],['M','MEIO-CAMPISTAS'],['F
 function telaTrab(k,s){
   const todos=convOrdenados(s), cs=RX?todos.filter(c=>(c.cat||'elenco')==='elenco'||RX_VER[c.cat]||isDest(s,c.pid)):todos, ds=cs.filter(c=>isDest(s,c.pid)), usados=[], b=anoBase();
   const linha=c=>{ const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]&&isDest(s,c.pid)), bo=!!((D.bestof||{})[c.pid]);
-    return `<div class="jl${d?' dest':''}${ehNovo(c)?' novo':''}${RX&&c.cat&&c.cat!=='elenco'?' cat-'+c.cat:''}" title="${esc(c.nome)}${c.clube&&!RX?' · '+esc(c.clube):''}${c.alt?' · '+c.alt+' cm':''}${c.dn?' · '+c.dn:''}${c.contrato?' · contrato até '+c.contrato:''}${RX?' · fontes: '+rxFontes(c):''}" onclick="togDest('${k}','${c.pid}')">
+    return `<div class="jl${d?' dest':''}${ehNovo(c)?' novo':''}${c.youth?' youth':''}${RX&&c.cat&&c.cat!=='elenco'?' cat-'+c.cat:''}" title="${esc(c.nome)}${c.clube&&!RX?' · '+esc(c.clube):''}${c.alt?' · '+c.alt+' cm':''}${c.dn?' · '+c.dn:''}${c.contrato?' · contrato até '+c.contrato:''}${RX?' · fontes: '+rxFontes(c):''}" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="nu">${esc(c.num||'')}</span><span class="an">${esc(c.nasc||'')}</span></div><span class="no"><span class="nl">${esc(c.nome)}</span><span class="nc">${esc(nomeCurto(c.nome))}</span></span>
       ${selos(pp,bo)}
-      <span class="bts"><span title="Editar dados do jogador" onclick="event.stopPropagation();editarJog('${k}','${c.pid}')">✎</span><span class="tira" title="Tirar do elenco" onclick="event.stopPropagation();tirarDaLista('${k}','${c.pid}')">✕</span><span class="${pp&&!bo?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
+      <span class="bts"><span class="yt${c.youth?' on':''}" title="Youth" onclick="event.stopPropagation();togYouth('${k}','${c.pid}')">Y</span><span title="Editar dados do jogador" onclick="event.stopPropagation();editarJog('${k}','${c.pid}')">✎</span><span class="tira" title="Tirar do elenco" onclick="event.stopPropagation();tirarDaLista('${k}','${c.pid}')">✕</span><span class="${pp&&!bo?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
   const outros=cs.filter(c=>!GRUPOS_POS.some(g=>g[0]===c.pos));
   const jogs=GRUPOS_POS.map(([p,t])=>{ const l=cs.filter(c=>c.pos===p); return l.length?`<h5>${t}</h5><div class="gpos">`+l.map(linha).join('')+'</div>':''; }).join('')+(outros.length?'<h5>OUTROS</h5><div class="gpos">'+outros.map(linha).join('')+'</div>':'');
   const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s).replace('<div class="pc',`<div data-auto="${p?0:1}" class="pc`); }).join('');
   const np=principais(s).length;
   return `<div class="wk nao-imprime">
-    <div class="esq"><div class="topoesq">${RX?rxChips(todos):''}<span class="legen2"><span class="legen" title="Clique no jogador da lista para marcar/desmarcar destaque. No campo: clique no card para abrir o menu (posição, TM, ogol, ★, 🏆, ✕) e arraste para posicionar."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b&&!RX?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></span><button class="incl" onclick="editarJog('${k}',null)">＋ Incluir jogador</button></div><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div></div>
+    <div class="esq"><div class="topoesq">${RX?rxChips(todos):''}<span class="legen2"><span class="legen" title="Clique no jogador da lista para marcar/desmarcar destaque. No campo: clique no card para abrir o menu (posição, TM, ogol, ★, 🏆, ✕) e arraste para posicionar."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; <i style="display:inline-block;width:11px;height:11px;background:#2e8b57;vertical-align:-1px"></i> youth &nbsp; ${b&&!RX?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></span><button class="incl" onclick="editarJog('${k}',null)">＋ Incluir jogador</button></div><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div></div>
     <div class="dir">
       <div class="hd"><button onclick="irSel(-1)" title="Seleção anterior">◀</button><button onclick="irSel(1)" title="Próxima seleção">▶</button>
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
@@ -677,6 +681,7 @@ async function salvarJog(k,pid){
   if(old.pos&&old.pos!==base||pos!==posEf(D.selecoes[k],old)) u[`selecoes/${k}/campo/${pid}`]=null;
   await atualizar(u); fecharJan();
 }
+function togYouth(k,pid){ const c=(D.selecoes[k].convocados||{})[pid]; if(c) gravar(`selecoes/${k}/convocados/${pid}/youth`,c.youth?null:true); }
 function tirarDaLista(k,pid){ const c=(D.selecoes[k].convocados||{})[pid]; if(c&&confirm(`Tirar ${c.nome} da lista de ${D.selecoes[k].nome}?`)) ocultarJog(k,pid); }
 async function ocultarJog(k,pid){
   await atualizar({[`selecoes/${k}/convocados/${pid}/oculto`]:true,[`selecoes/${k}/convocados/${pid}/editado`]:true,[`selecoes/${k}/destaques/${pid}`]:null,[`selecoes/${k}/principais/${pid}`]:null,[`selecoes/${k}/campo/${pid}`]:null}); fecharJan();
@@ -869,7 +874,7 @@ async function rxCarregar(k){
     L.push({pid:'fl'+((j.link_footlink||'').match(/(\d+)$/)||[])[1],nome:j.nome,posD,pos:letraPos(posD)||'M',nasc:f.nasc,foto:j.foto||null,fl:info,contrato:ctt||null,cat:fora?'emp':'fl'}); fora?emp++:soFL++; });
   L.forEach(x=>{ if(!x.contrato&&x.contratoTM) x.contrato=x.contratoTM; delete x.contratoTM; Object.keys(x).forEach(f=>x[f]===undefined&&delete x[f]); });
   // mantém o que a equipe editou/incluiu
-  const conv={}; L.forEach(x=>{ const old=(s.convocados||{})[x.pid]; conv[x.pid]=old&&old.editado?{...x,...old}:x; });
+  const conv={}; L.forEach(x=>{ const old=(s.convocados||{})[x.pid]; conv[x.pid]=old&&old.editado?{...x,...old}:(old&&old.youth?{...x,youth:true}:x); });
   Object.values(s.convocados||{}).forEach(o=>{ if(o.manual||(o.editado&&!conv[o.pid])) conv[o.pid]=o; });
   await db.ref(`${RAIZ}/dados/${RX_CID}/selecoes/${k}/convocados`).set(conv);
   await db.ref(`${RAIZ}/dados/${RX_CID}/selecoes/${k}/atualizado`).set(new Date().toISOString());
@@ -1066,7 +1071,7 @@ async function carregarConvocados(ids,cid=CID,atual=null){
         if(sm[c.pid]&&sm[c.pid].num) c.num=sm[c.pid].num;
         const old=(s.convocados||{})[c.pid]||{};
         if(old.editado){ conv[c.pid]={...c,...old,num:old.num||c.num}; return; }
-        conv[c.pid]={...c,...(old.foto?{foto:old.foto}:{}),...(old.contrato?{contrato:old.contrato}:{}),...(old.pe?{pe:old.pe}:{}),...(old.tmUrl?{tmUrl:old.tmUrl}:{}),...(old.ogolUrl?{ogolUrl:old.ogolUrl}:{})};
+        conv[c.pid]={...c,...(old.foto?{foto:old.foto}:{}),...(old.contrato?{contrato:old.contrato}:{}),...(old.pe?{pe:old.pe}:{}),...(old.tmUrl?{tmUrl:old.tmUrl}:{}),...(old.ogolUrl?{ogolUrl:old.ogolUrl}:{}),...(old.youth?{youth:true}:{})};
       });
       Object.values(s.convocados||{}).forEach(o=>{ if(o.manual||(o.editado&&!conv[o.pid])) conv[o.pid]=o; });   // incluídos/editados à mão ficam
       await db.ref(`${RAIZ}/dados/${chaveFB(cid)}/selecoes/${k}/convocados`).set(conv);
