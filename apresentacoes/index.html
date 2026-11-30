@@ -248,7 +248,7 @@ function linhaAtleta(id,o){ const a=o.atleta||{}; return `<div class="at"><img s
 function sMapa(tipo){
   const L=opsDe(tipo), por=tipo==='pro'?7:6, out=[]; const e=execucao(tipo);
   const titulo=tipo==='pro'?'MAPA DE INVESTIMENTO | PROFISSIONAL':'MAPA DE INVESTIMENTO | CATEGORIA DE BASE';
-  const descr=tipo==='pro'?'Valor estimado = valor de mercado do Transfermarkt em US$. Teto = o máximo que consideramos pagar.':'Acompanhamento das oportunidades de desenvolvimento e aquisição';
+  const descr=tipo==='pro'?'Valor estimado = valor de mercado do Transfermarkt em US$. Budget solicitado = o máximo que consideramos pagar.':'Acompanhamento das oportunidades de desenvolvimento e aquisição';
   const jopts=janelas().map(([k,j])=>k);
   const linha=([id,o])=>{ const a=o.atleta||{}, idade=a.nasc?(+(D.cfg.temporada)-a.nasc):null;
     const jan=PRINT?esc((D.cfg.janelas[o.janela]||{}).nome||''):`<label class="selq f">${esc((D.cfg.janelas[o.janela]||{}).nome||'—')}<select onchange="gravar('ops/${id}/janela',this.value)">${jopts.map(k=>`<option value="${k}"${k===o.janela?' selected':''}>${esc(D.cfg.janelas[k].nome)}</option>`).join('')}</select></label>`;
@@ -259,7 +259,7 @@ function sMapa(tipo){
       <td style="width:${tipo==='pro'?230:200}px">${jan}</td><td style="width:${tipo==='pro'?230:200}px">${st}</td><td class="n" style="width:200px">${PRINT?usd(vu):`<span class="cifra">$</span><input class="f n" value="${vu==null?'':vu.toLocaleString('pt-BR')}" placeholder="—" title="${a.valorEUR?'Transfermarkt: '+eur(a.valorEUR)+(a.valorData?' ('+a.valorData+')':''):'sem valor no Transfermarkt'}" onfocus="this.value=this.value.replace(/\\D/g,'')" onchange="gravar('ops/${id}/valorUSD',this.value.replace(/\\D/g,'')?+this.value.replace(/\\D/g,''):null)">`}<div class="sub">${a.valorEUR?'TM '+eur(a.valorEUR):''}</div></td>
       <td class="n" style="width:200px">${num(`ops/${id}/teto`,o.teto)}</td>
       ${PRINT?'':`<td class="nao-imprime" style="width:110px"><div class="acoes"><button title="Ir para a ficha" onclick="document.getElementById('f_${id}').scrollIntoView({behavior:'smooth'})">ficha</button><button title="Tirar do plano" onclick="tirarOp('${id}')">✕</button></div></td>`}</tr>`; };
-  const cab=`<tr><th>PRIO.</th><th>ATLETA / ANO</th>${tipo==='base'?'<th>IDADE / CATEG.</th>':''}<th>POSIÇÃO</th><th>CLUBE ATUAL</th><th>JANELA</th><th>STATUS</th><th>VALOR ESTIMADO</th><th>${tipo==='pro'?'TETO SOLICITADO':'BUDGET SOLICITADO'}</th>${PRINT?'':'<th class="nao-imprime"></th>'}</tr>`;
+  const cab=`<tr><th>PRIO.</th><th>ATLETA / ANO</th>${tipo==='base'?'<th>IDADE / CATEG.</th>':''}<th>POSIÇÃO</th><th>CLUBE ATUAL</th><th>JANELA</th><th>STATUS</th><th>VALOR ESTIMADO</th><th>BUDGET SOLICITADO</th>${PRINT?'':'<th class="nao-imprime"></th>'}</tr>`;
   const plan=L.reduce((s,[id,o])=>s+$$(o.teto),0);
   for(let i=0;i<Math.max(1,Math.ceil(L.length/por));i++){
     const pag=L.slice(i*por,i*por+por);
@@ -283,7 +283,7 @@ function sFicha(id,o){
       <div><small>AGENTE / REPRESENTAÇÃO</small><b>${ed(`ops/${id}/atleta/agente`,a.agente)}</b></div>
       <div><small>NACIONALIDADE</small><b>${ed(`ops/${id}/atleta/nac`,a.nac)}</b></div>
       <div><small>VALOR DE MERCADO (TM)</small><b>${a.valorEUR?eur(a.valorEUR)+' · '+usd(Math.round(a.valorEUR*$$(D.cfg.cambio))):'—'}</b>${a.valorData?`<div style="font-size:13px;color:#777">${esc(a.valorData)}</div>`:''}</div>
-      <div><small>TETO SOLICITADO</small><b>${num(`ops/${id}/teto`,o.teto)}</b></div></div></div>
+      <div><small>BUDGET SOLICITADO</small><b>${num(`ops/${id}/teto`,o.teto)}</b></div></div></div>
     <div class="custos"><h5 style="margin:0;background:#111;color:#fff;font:700 18px Arial;letter-spacing:1px;padding:10px 14px">COMPOSIÇÃO DO INVESTIMENTO  |  USD</h5>
       <div class="l">Valor de transferência <span class="vv">${num(`ops/${id}/custos/transf`,c.transf,'oninput="somaFicha(this)"')}</span></div><div class="l">Luvas / comissões <span class="vv">${num(`ops/${id}/custos/luvas`,c.luvas,'oninput="somaFicha(this)"')}</span></div><div class="l">Outros custos aprovados <span class="vv">${num(`ops/${id}/custos/outros`,c.outros,'oninput="somaFicha(this)"')}</span></div>
       <div class="l tot">TOTAL ESTIMADO <span class="tt">${usd(totalFicha(o))}</span></div></div>
@@ -297,7 +297,7 @@ function sControle(){
     <table class="t"><tr><th>CATEGORIA</th><th>BUDGET</th><th>RESERVADO</th><th>COMPROMETIDO</th><th>DISPONÍVEL</th><th>EXECUÇÃO</th></tr>${lin('PROFISSIONAL',ep)}${lin('CATEGORIA DE BASE',eb)}
     <tr class="tot"><td>TOTAL</td><td>${usd(tot.b)}</td><td>${usd(tot.res)}</td><td>${usd(tot.com)}</td><td>${usd(tot.disp)}</td><td>${tot.pct}%</td></tr></table>
     <div class="lbl">STATUS DAS OPERAÇÕES</div><div class="scards">${grupos.map(([t,ss])=>`<div><b>${t}</b>${L.filter(([id,o])=>ss.includes(o.status||'A definir')).map(([id,o])=>esc((o.atleta||{}).nome||'?')+(o.status==='Contratado'?' ✓':'')).join('<br>')||'—'}</div>`).join('')}</div>
-    <div class="nota">Saldo disponível = budget − reservado − comprometido. Reservado = teto das operações em negociação ou aprovadas. Comprometido = total da ficha (ou o teto) das contratadas.</div>`); }
+    <div class="nota">Saldo disponível = budget − reservado − comprometido. Reservado = budget solicitado das operações em negociação ou aprovadas. Comprometido = total da ficha (ou o teto) das contratadas.</div>`); }
 function sRotina(){ const r=D.rotina||ROTINA_PADRAO;
   return casca(`ROTINA DE EXECUÇÃO ${esc(D.cfg.temporada)}`,'Ciclo simples para conduzir cada oportunidade até a decisão',`
     <div class="ciclo">${['c1','c2','c3','c4'].map(k=>`<div>${ed('rotina/'+k,r[k])}</div>`).join('')}</div>
