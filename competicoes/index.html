@@ -814,7 +814,8 @@ function mesmoJog(a,b){
   if(ta.join(' ')===tb.join(' ')) return true;
   const la=ta[ta.length-1], lb=tb[tb.length-1];
   if(ta.length>1&&tb.length>1&&la===lb&&ta[0][0]===tb[0][0]) return true;
-  if(la===lb&&a.num&&b.num&&+a.num===+b.num) return true;                                  // mesmo sobrenome e mesma camisa
+  if(la===lb&&a.num&&b.num&&+a.num===+b.num) return true;
+  if(a.num&&b.num&&+a.num===+b.num&&(lev(la,lb)<=2&&la.length>4||(ta.length===1||tb.length===1)&&(la.startsWith(lb)||lb.startsWith(la))&&Math.min(la.length,lb.length)>=4)) return true; // grafia diferente ("Villareal"×"Villarreal", "Daniel"×"Danielzinho") com a mesma camisa                                  // mesmo sobrenome e mesma camisa
   if(la===lb&&ta.length>1&&tb.length>1&&(ta.slice(0,-1).some(t=>tb.includes(t)))) return true; // "José Andrés Hurtado" × "Andrés Hurtado"
   if(ta.length===1&&tb.length===1) return !!(a.nasc&&b.nasc)&&lev(la,lb)<=2&&la.length>4;
   const curto=ta.length<tb.length?ta:tb, longo=ta.length<tb.length?tb:ta;   // "Lira" × "Lira Silva" só com idade igual
