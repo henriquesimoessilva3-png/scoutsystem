@@ -371,7 +371,7 @@ async function buscarTM(){
 async function escolher(i){
   const x=_RES[i]; const id='o'+Date.now().toString(36); const n=opsDe(BUSCA_TIPO).length;
   const janela=JAN!=='todas'?JAN:(janelas()[0]||['j1'])[0];
-  const atleta={nome:x.nome,nomeCompleto:x.nomeCompleto||null,clube:x.clube||null,nasc:x.nasc||null,dn:x.dn||null,pos:x.pos||null,contrato:x.contrato||null,contratoFonte:x.contrato?(x.fonte==='Footlink'||x.flLink?'Footlink':x.fonte):null,foto:x.foto||null,tmid:x.tmid||null,tmUrl:x.tmUrl||null,flLink:x.flLink||null,fontes:x.fontes||[x.fonte]};
+  const atleta={fotoFL:x.flLink&&x.foto&&/footlink/.test(x.foto)?x.foto:null,nome:x.nome,nomeCompleto:x.nomeCompleto||null,clube:x.clube||null,nasc:x.nasc||null,dn:x.dn||null,pos:x.pos||null,contrato:x.contrato||null,contratoFonte:x.contrato?(x.fonte==='Footlink'||x.flLink?'Footlink':x.fonte):null,foto:x.foto||null,tmid:x.tmid||null,tmUrl:x.tmUrl||null,flLink:x.flLink||null,fontes:x.fontes||[x.fonte]};
   Object.keys(atleta).forEach(k=>atleta[k]==null&&delete atleta[k]);
   await gravar('ops/'+id,{tipo:BUSCA_TIPO,janela,status:'A definir',prio:n+1,criado:Date.now(),por:EU||null,atleta});
   fecharJan(); enriquecer(id);
@@ -395,7 +395,7 @@ async function enriquecer(id,forcar){
     const mv=(d.querySelector('.data-header__market-value-wrapper')||{}).textContent||''; const vd=(mv.match(/\d{2}\/\d{2}\/\d{4}/)||[])[0];
     const u={tmid:String(tm),tmUrl:'https://www.transfermarkt.com.br/x/profil/spieler/'+tm,nomeCompleto:a.nomeCompleto||info['Nome completo']||null,dn:dn?dn[0]:a.dn||null,nasc:anoTM||a.nasc||null,
       pos:(info['Posição']||'').split(' - ').pop().trim()||a.pos||null,clube:info['Clube atual']||a.clube||null,agente:info['Empresários']||info['Empresário']||a.agente||null,nac:info['Nacionalidade']||a.nac||null,
-      pe:info['Pé']||null,valorEUR:valorTM(mv),valorData:vd?'Transfermarkt, '+vd:null,foto:((d.querySelector('img.data-header__profile-image')||{}).src)||a.foto||null};
+      pe:info['Pé']||null,valorEUR:valorTM(mv),valorData:vd?'Transfermarkt, '+vd:null,foto:(()=>{ const f=(d.querySelector('img.data-header__profile-image')||{}).src; return f&&!/default\.jpg/.test(f)?f:(a.foto&&!/default\.jpg/.test(a.foto)?a.foto:(a.fotoFL||null)); })()};
     const ctTM=info['Contrato até']&&info['Contrato até']!=='-'?info['Contrato até']:null;
     if(!(a.contrato&&a.contratoFonte==='Footlink')){ // Footlink tem prioridade para quem joga no Brasil
       const fl=await footlink().catch(()=>[]); const nm=semAc(u.nomeCompleto||a.nome), ap=semAc(a.nome), ano=new Date().getFullYear();
