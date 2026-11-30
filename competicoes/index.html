@@ -484,7 +484,10 @@ function desembolar(root){
       if(livres()>=lista.length) break;
     }
     vagas.sort((a,b)=>Math.hypot(a[0]-cx,(a[1]-cy)*1.4)-Math.hypot(b[0]-cx,(b[1]-cy)*1.4));
-    lista.forEach(e=>{ let v=vagas.find(v=>!bate(ret(e,v[0],v[1]))); if(!v) v=vagas[0]||[cx,cy];
+    lista.forEach(e=>{ let v=vagas.find(v=>!bate(ret(e,v[0],v[1])));
+      if(!v){ // zona cheia: espaço livre mais próximo do centro da zona, em qualquer lugar do campo
+        let best=null,bd=1e12; for(let yy=h/2;yy<=H-h/2;yy+=h/4) for(let xx=w/2;xx<=W-w/2;xx+=w/4){ if(bate(ret(e,xx,yy))) continue; const d=(xx-cx)**2+((yy-cy)*1.4)**2; if(d<bd){ bd=d; best=[xx,yy]; } }
+        v=best||vagas[0]||[cx,cy]; }
       const [x,y]=prenderNaZona(e,v[0],v[1],W,H); const rr=ret(e,v[0],v[1]); ocup.push(rr);
       e.style.left=(v[0]/W*100)+'%'; e.style.top=(v[1]/H*100)+'%'; });
   }
