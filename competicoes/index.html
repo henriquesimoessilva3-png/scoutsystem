@@ -123,9 +123,9 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .jl .bts{position:absolute;right:3px;top:2px;display:none;gap:3px}
 .jl:hover .bts{display:flex}.jl:hover .an{visibility:hidden}
 .jl .bts span{font:700 11px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:4px;padding:1px 4px;color:#fff}
-.jl.youth{background:#123d24;border-color:#2e8b57;border-top-color:#3cb371}.jl.youth.dest{background:#14523a;border-color:var(--ciano);border-top-color:var(--ciano)}
-.pc.youth{background:#0f3320}.pc.youth .h{background:#1f6b40}.pc.youth .h span{color:#c8f7d8}
-.cv.youth{background:#123d24;border-color:#2e8b57}.cv.youth.dest{border-color:var(--ciano)}
+.jl.youth{background:#1e6b3c;border-color:#3cb371;border-top-color:#57d68d}.jl.youth.dest{background:#1e6b3c;border-color:var(--ciano);border-top-color:var(--ciano)}
+.pc.youth{background:#17552f}.pc.youth .h{background:#22874b}.pc.youth .h span{color:#e3ffe9}
+.cv.youth{background:#1e6b3c;border-color:#3cb371}.cv.youth.dest{border-color:var(--ciano)}
 .bts span.yt.on{background:#2e8b57!important;border-color:#3cb371!important;color:#fff!important}
 .jl .bts span.tira:hover{background:#b42318;border-color:#b42318}
 .jl .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
@@ -621,7 +621,7 @@ function telaTrab(k,s){
   const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s).replace('<div class="pc',`<div data-auto="${p?0:1}" class="pc`); }).join('');
   const np=principais(s).length;
   return `<div class="wk nao-imprime">
-    <div class="esq"><div class="topoesq">${RX?rxChips(todos):''}<span class="legen2"><span class="legen" title="Clique no jogador da lista para marcar/desmarcar destaque. No campo: clique no card para abrir o menu (posição, TM, ogol, ★, 🏆, ✕) e arraste para posicionar."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; <i style="display:inline-block;width:11px;height:11px;background:#2e8b57;vertical-align:-1px"></i> youth &nbsp; ${b&&!RX?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></span><button class="incl" onclick="editarJog('${k}',null)">＋ Incluir jogador</button></div><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div></div>
+    <div class="esq"><div class="topoesq">${RX?rxChips(todos):''}<span class="legen2"><span class="legen" title="Clique no jogador da lista para marcar/desmarcar destaque. No campo: clique no card para abrir o menu (posição, TM, ogol, ★, 🏆, ✕) e arraste para posicionar."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; <i style="display:inline-block;width:11px;height:11px;background:#2f9e5a;vertical-align:-1px"></i> youth &nbsp; ${b&&!RX?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></span><button class="incl" onclick="editarJog('${k}',null)">＋ Incluir jogador</button></div><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div></div>
     <div class="dir">
       <div class="hd"><button onclick="irSel(-1)" title="Seleção anterior">◀</button><button onclick="irSel(1)" title="Próxima seleção">▶</button>
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
