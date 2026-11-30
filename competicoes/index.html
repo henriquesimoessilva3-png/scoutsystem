@@ -659,7 +659,7 @@ function editarJog(k,pid){
       <label>Pé<select id="ej_pe">${['','Direita','Esquerda','Ambas'].map(x=>`<option${x===(c.pe||'')?' selected':''}>${x}</option>`).join('')}</select></label>
       <label class="l2">Posição<select id="ej_pos">${POS11.map(p=>`<option value="${p[0]}"${p[0]===pe?' selected':''}>${p[1]}</option>`).join('')}</select></label>
       ${inp('clube','Clube',c.clube,'l2')}${inp('contrato','Contrato até',c.contrato,'l2')}${inp('foto','Foto (link da imagem, opcional)',c.foto,'l4')}</div>
-    <div class="rod">${pid?`<button onclick="ocultarJog('${k}','${pid}')" title="Some da lista desta seleção">Tirar da convocação</button><span style="flex:1"></span>`:''}<button onclick="fecharJan()">Cancelar</button><button style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="salvarJog('${k}','${pid||''}')">Salvar</button></div>`);
+    <div class="rod">${pid?`<button onclick="ocultarJog('${k}','${pid}')" title="Some da lista desta ${RX?'equipe':'seleção'}">${RX?'Tirar da equipe':'Tirar da convocação'}</button><span style="flex:1"></span>`:''}<button onclick="fecharJan()">Cancelar</button><button style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="salvarJog('${k}','${pid||''}')">Salvar</button></div>`);
   setTimeout(()=>{ const e=document.getElementById('ej_nome'); e&&e.focus(); },50);
 }
 async function salvarJog(k,pid){
