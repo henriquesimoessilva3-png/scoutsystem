@@ -240,7 +240,7 @@ function sDistrib(){
   return casca('DISTRIBUIÇÃO E CONTROLE','',`
     <div class="barra" style="background:#111;color:#fff;margin-top:0">${usd(t)}  |  BUDGET ${JAN==='todas'?'ANUAL':esc(D.cfg.janelas[JAN].nome.toUpperCase())}</div>
     <div class="barra"><div style="width:${pp}%;background:#d9dcdf">${usd(p)}  •  ${pp}%</div><div style="flex:1;background:#8b9096;color:#fff">${usdC(b)} • ${100-pp}%</div></div>
-    <div class="lbl">PAINEL DE EXECUÇÃO  |  ATUALIZA SOZINHO PELOS STATUS DAS OPERAÇÕES</div>
+    <div class="lbl">PAINEL DE EXECUÇÃO</div>
     <table class="t"><tr><th>CATEGORIA</th><th>BUDGET</th><th>RESERVADO</th><th>COMPROMETIDO</th><th>DISPONÍVEL</th></tr>
     ${lin('PROFISSIONAL',ep)}${lin('CATEGORIA DE BASE',eb)}<tr class="tot"><td>TOTAL</td><td>${usd(ep.b+eb.b)}</td><td>${usd(ep.res+eb.res)}</td><td>${usd(ep.com+eb.com)}</td><td>${usd(ep.disp+eb.disp)}</td></tr></table>`); }
 function linhaAtleta(id,o){ const a=o.atleta||{}; return `<div class="at"><img src="${esc(a.foto||'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(a.nome||'—')}</b><span class="sub">${esc(a.nasc||'')}${a.pe?' · '+esc(a.pe):''}</span></div></div>`; }
