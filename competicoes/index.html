@@ -798,7 +798,7 @@ function mesmoJog(a,b){
   const curto=ta.length<tb.length?ta:tb, longo=ta.length<tb.length?tb:ta;   // "Lira" × "Lira Silva" só com idade igual
   return !!(a.nasc&&b.nasc&&a.nasc===b.nasc)&&curto.every(t=>longo.includes(t));
 }
-const TM_POS={'goleiro':'GK','zagueiro':'CB','lateral dir.':'RB','lateral esq.':'LB','volante':'DM','meia central':'CM','meia ofensivo':'AM','meia direita':'RM','meia esquerda':'LM','ponta direita':'RW','ponta esquerda':'LW','centroavante':'CF','seg. atacante':'SS','segundo atacante':'SS'};
+const TM_POS={'goleiro':'GK','zagueiro':'CB','lateral dir.':'RB','lateral esq.':'LB','volante':'DM','meia central':'CM','meia ofensivo':'AM','meia direita':'RM','meia esquerda':'LM','ponta direita':'RW','ponta esquerda':'LW','ponta-direita':'RW','ponta-esquerda':'LW','meia-direita':'RM','meia-esquerda':'LM','centroavante':'CF','seg. atacante':'SS','segundo atacante':'SS'};
 const FL_POS={'goleiro':'GK','zagueiro':'CB','lateral direito':'RB','lateral esquerdo':'LB','volante':'DM','meio-campo':'CM','meia':'AM','meia-atacante':'AM','extremo':'RW','atacante':'CF','centroavante':'CF'};
 const OG_POS={'goleiro':'G','defensor':'D','meia':'M','atacante':'F'};
 const letraPos=c=>({GK:'G',CB:'D',RB:'D',LB:'D',DM:'M',CM:'M',AM:'M',RM:'M',LM:'M',RW:'F',LW:'F',CF:'F',SS:'F'})[c]||null;
@@ -830,14 +830,17 @@ async function rxCarregar(k){
   const s=D.selecoes[k]; logJ(`${s.nome}…`);
   const [tm,og,fl]=await Promise.all([rxTM(s.tmid).catch(e=>{ logJ('  TM: '+e.message); return []; }),rxOgol(s.og).catch(e=>{ logJ('  ogol: '+e.message); return []; }),rxFootlink().catch(e=>{ logJ('  Footlink: '+e.message); return {jogadores:[]}; })]);
   const L=tm.map(x=>({...x,cat:'elenco'}));
-  og.forEach(o=>{ const m=L.find(x=>mesmoJog(x,o)); if(m){ m.ogolUrl=o.ogolUrl; if(!m.num) m.num=o.num; } else L.push({...o,cat:'elenco'}); });
-  const fls=(fl.jogadores||[]).filter(j=>j.clube_footlink===s.fl||(j.aba==='Emprestados'&&j.clube_footlink===s.fl));
+  // o plantel do ogol traz todo mundo que passou pelo clube na temporada (inclusive quem já saiu):
+  // ele só completa (número, link) e só põe jogador novo no elenco se o Footlink confirmar o contrato
+  const ogSo=[]; og.forEach(o=>{ const m=L.find(x=>mesmoJog(x,o)); if(m){ m.ogolUrl=o.ogolUrl; if(!m.num) m.num=o.num; } else ogSo.push(o); });
+  const fls=(fl.jogadores||[]).filter(j=>j.clube_footlink===s.fl&&FL_POS[semAc(j.posicao||'')]);   // sem posição = comissão técnica
   const ano=new Date().getFullYear(); let soFL=0, emp=0;
   fls.forEach(j=>{ const f={nome:j.nome_completo||j.nome,nasc:+j.idade?ano-(+j.idade):null}; const f2={nome:j.nome,nasc:f.nasc};
     const fora=j.aba==='Emprestados';  // do clube, jogando em outro
     const ctt=fora?j.fim_contrato:(j.contrato_efetivo||j.fim_contrato);
     const info={link:j.link_footlink,contrato:ctt||null,emprestado:!!j.emprestado,cedente:j.cedente_clube||null,cedenteFim:j.cedente_fim_contrato||null,aba:j.aba};
-    const m=L.find(x=>mesmoJog(x,f2)||mesmoJog(x,f));
+    let m=L.find(x=>mesmoJog(x,f2)||mesmoJog(x,f));
+    if(!m){ const o=ogSo.find(x=>mesmoJog(x,f2)||mesmoJog(x,f)); if(o){ m={...o,cat:'elenco'}; L.push(m); ogSo.splice(ogSo.indexOf(o),1); } }
     if(m){ m.fl=info; m.contrato=ctt||m.contratoTM||null; if(!m.foto&&j.foto) m.foto=j.foto; if(fora) m.cat='emp'; return; }
     const posD=FL_POS[semAc(j.posicao||'')]||null;
     L.push({pid:'fl'+((j.link_footlink||'').match(/(\d+)$/)||[])[1],nome:j.nome,posD,pos:letraPos(posD)||'M',nasc:f.nasc,foto:j.foto||null,fl:info,contrato:ctt||null,cat:fora?'emp':'fl'}); fora?emp++:soFL++; });
@@ -847,7 +850,7 @@ async function rxCarregar(k){
   Object.values(s.convocados||{}).forEach(o=>{ if(o.manual||(o.editado&&!conv[o.pid])) conv[o.pid]=o; });
   await db.ref(`${RAIZ}/dados/${RX_CID}/selecoes/${k}/convocados`).set(conv);
   await db.ref(`${RAIZ}/dados/${RX_CID}/selecoes/${k}/atualizado`).set(new Date().toISOString());
-  logJ(`  TM ${tm.length} · ogol ${og.length} · Footlink ${fls.length} → elenco ${L.filter(x=>x.cat==='elenco').length}, só Footlink ${soFL}, emprestados ${emp}`);
+  logJ(`  TM ${tm.length} · ogol ${og.length} · Footlink ${fls.length} → elenco ${L.filter(x=>x.cat==='elenco').length}, só Footlink ${soFL}, emprestados ${L.filter(x=>x.cat==='emp').length} (ogol sem Footlink, fora: ${ogSo.length})`);
 }
 async function rxAtualizar(todos){
   if(!await checarExtensao()) return alert('Precisa da extensão BFR Relatório Jogadores neste Chrome.');
