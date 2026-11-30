@@ -273,7 +273,7 @@ function sFicha(id,o){
       ${a.fotoAcao?`<img class="foto acao" src="${esc(a.fotoAcao)}" alt="" onerror="this.style.display='none'">`:''}
       ${PRINT?'':`<div class="links nao-imprime"><a href="${esc(a.tmUrl||'https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query='+q)}" target="_blank" rel="noopener">TM</a><a class="og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" target="_blank" rel="noopener">ogol</a>${a.flLink?`<a href="${esc(a.flLink)}" target="_blank" rel="noopener" style="background:#444">Footlink</a>`:''}<a href="#" style="background:#555" onclick="enriquecer('${id}',true);return false" title="Buscar de novo no Transfermarkt">↻</a></div>
       <div class="links nao-imprime"><a href="${gImg(a)}" target="_blank" rel="noopener" style="background:#fff;color:#111;border:1px solid #bbb" title="Fotos do rosto no Google">📷 Google rosto</a><a href="${gImg(a,true)}" target="_blank" rel="noopener" style="background:#fff;color:#111;border:1px solid #bbb" title="Fotos de corpo inteiro jogando">📷 Google em ação</a></div>
-      <div class="links nao-imprime"><a href="#" style="background:#333" onclick="trocarFoto('${id}','foto');return false" title="Cole o endereço da imagem (no Google: botão direito → Copiar endereço da imagem)">Trocar foto</a><a href="#" style="background:#333" onclick="trocarFoto('${id}','fotoAcao');return false">${a.fotoAcao?'Trocar':'＋'} foto em ação</a></div>`}</div>
+      <div class="links nao-imprime"><a href="#" style="background:#333" onclick="trocarFoto('${id}','foto');return false" title="Escolher a foto no computador">Trocar foto</a><a href="#" style="background:#333" onclick="trocarFoto('${id}','fotoAcao');return false" title="Escolher a foto no computador">${a.fotoAcao?'Trocar':'＋'} foto em ação</a>${a.fotoAcao?`<a href="#" style="background:#7f1d1d" onclick="gravar('ops/${id}/atleta/fotoAcao',null);return false">tirar foto em ação</a>`:''}</div>`}</div>
     <div><div class="bloco"><h5>IDENTIFICAÇÃO</h5><div class="grid">
       <div><small>ATLETA</small><b>${ed(`ops/${id}/atleta/nomeCompleto`,a.nomeCompleto||a.nome,'Nome completo')}</b></div>
       <div><small>NASCIMENTO</small><b>${ed(`ops/${id}/atleta/dn`,a.dn||a.nasc)}</b></div>
@@ -329,8 +329,16 @@ async function atualizarCambio(){ try{ const r=await fetch('https://api.frankfur
 // total da ficha = soma das três linhas, atualizado enquanto digita
 function somaFicha(el){ const b=el.closest('.custos'); let t=0; b.querySelectorAll('.vv input').forEach(i=>t+=+String(i.value).replace(/\D/g,'')||0); b.querySelector('.tt').textContent=usd(t); }
 const gImg=(a,acao)=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent([a.nomeCompleto||a.nome,a.clube,acao?'jogando em campo corpo inteiro':'jogador'].filter(Boolean).join(' '));
-function trocarFoto(id,campo){ const u=prompt(campo==='foto'?'Endereço da foto (no Google: botão direito na imagem → Copiar endereço da imagem). Vazio volta para a do Transfermarkt.':'Endereço da foto em ação (corpo inteiro jogando). Vazio tira a foto.',''); if(u===null) return;
-  if(!u.trim()&&campo==='foto'){ enriquecer(id,true); return; } if(u.trim()&&!/^https?:\/\//.test(u.trim())) return alert('Cole o endereço da imagem, começando com https://'); gravar(`ops/${id}/atleta/${campo}`,u.trim()||null); }
+// trocar foto: abre o seletor de arquivos do computador (Downloads etc.); a imagem é reduzida e salva no plano
+function trocarFoto(id,campo){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const fr=new FileReader();
+    fr.onload=()=>{ const im=new Image(); im.onload=()=>{ const M=campo==='foto'?600:900, k=Math.min(1,M/Math.max(im.width,im.height));
+      const c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      gravar(`ops/${id}/atleta/${campo}`,c.toDataURL('image/jpeg',.85)); }; im.src=fr.result; };
+    fr.readAsDataURL(f); };
+  inp.click(); }
+function voltarFotoTM(id){ enriquecer(id,true); }
 function tirarOp(id){ const o=D.ops[id]; if(confirm(`Tirar ${(o.atleta||{}).nome||'o atleta'} do plano? (Para guardar o histórico, prefira o status "Encerrado / descartado".)`)) gravar('ops/'+id,null); }
 function jan(h){ document.getElementById('janBox').innerHTML=h; document.getElementById('jan').classList.add('on'); }
 function fecharJan(){ document.getElementById('jan').classList.remove('on'); }
