@@ -123,6 +123,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .jl .bts{position:absolute;right:3px;top:2px;display:none;gap:3px}
 .jl:hover .bts{display:flex}.jl:hover .an{visibility:hidden}
 .jl .bts span{font:700 11px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:4px;padding:1px 4px;color:#fff}
+.jl .bts span.tira:hover{background:#b42318;border-color:#b42318}
 .jl .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
 .wk .dir{display:flex;flex-direction:column;gap:6px;min-width:0}
 .wk .hd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-family:Arial}
@@ -610,7 +611,7 @@ function telaTrab(k,s){
     return `<div class="jl${d?' dest':''}${ehNovo(c)?' novo':''}${RX&&c.cat&&c.cat!=='elenco'?' cat-'+c.cat:''}" title="${esc(c.nome)}${c.clube&&!RX?' · '+esc(c.clube):''}${c.alt?' · '+c.alt+' cm':''}${c.dn?' · '+c.dn:''}${c.contrato?' · contrato até '+c.contrato:''}${RX?' · fontes: '+rxFontes(c):''}" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="nu">${esc(c.num||'')}</span><span class="an">${esc(c.nasc||'')}</span></div><span class="no"><span class="nl">${esc(c.nome)}</span><span class="nc">${esc(nomeCurto(c.nome))}</span></span>
       ${selos(pp,bo)}
-      <span class="bts"><span title="Editar dados do jogador" onclick="event.stopPropagation();editarJog('${k}','${c.pid}')">✎</span><span class="${pp&&!bo?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
+      <span class="bts"><span title="Editar dados do jogador" onclick="event.stopPropagation();editarJog('${k}','${c.pid}')">✎</span><span class="tira" title="Tirar do elenco" onclick="event.stopPropagation();tirarDaLista('${k}','${c.pid}')">✕</span><span class="${pp&&!bo?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
   const outros=cs.filter(c=>!GRUPOS_POS.some(g=>g[0]===c.pos));
   const jogs=GRUPOS_POS.map(([p,t])=>{ const l=cs.filter(c=>c.pos===p); return l.length?`<h5>${t}</h5><div class="gpos">`+l.map(linha).join('')+'</div>':''; }).join('')+(outros.length?'<h5>OUTROS</h5><div class="gpos">'+outros.map(linha).join('')+'</div>':'');
   const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s).replace('<div class="pc',`<div data-auto="${p?0:1}" class="pc`); }).join('');
@@ -676,6 +677,7 @@ async function salvarJog(k,pid){
   if(old.pos&&old.pos!==base||pos!==posEf(D.selecoes[k],old)) u[`selecoes/${k}/campo/${pid}`]=null;
   await atualizar(u); fecharJan();
 }
+function tirarDaLista(k,pid){ const c=(D.selecoes[k].convocados||{})[pid]; if(c&&confirm(`Tirar ${c.nome} da lista de ${D.selecoes[k].nome}?`)) ocultarJog(k,pid); }
 async function ocultarJog(k,pid){
   await atualizar({[`selecoes/${k}/convocados/${pid}/oculto`]:true,[`selecoes/${k}/convocados/${pid}/editado`]:true,[`selecoes/${k}/destaques/${pid}`]:null,[`selecoes/${k}/principais/${pid}`]:null,[`selecoes/${k}/campo/${pid}`]:null}); fecharJan();
 }
