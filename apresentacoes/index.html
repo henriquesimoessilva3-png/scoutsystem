@@ -68,7 +68,7 @@ table.t tr.tot td{background:#111!important;color:#fff;font-weight:700}
 /* campos */
 .f{font:inherit;color:inherit;background:transparent;border:1px dashed transparent;border-radius:4px;padding:2px 4px;width:100%}
 .f:hover{border-color:#bbb}.f:focus{outline:0;border-color:#1d4ed8;background:#fff}
-input.f.n{text-align:left;font-weight:700;width:calc(100% - 22px)}.cifra{font-weight:700;margin-right:2px}.custos .l input.f.n{width:240px}
+input.f.n{text-align:left;font-weight:700;width:calc(100% - 22px)}.cifra{font-weight:700;margin-right:2px}.custos .l .vv{display:flex;align-items:center;gap:2px;width:260px}.custos .l input.f.n{width:100%;text-align:right}
 select.f{appearance:none;-webkit-appearance:none;cursor:pointer}
 [contenteditable]{outline:0;border-radius:4px}[contenteditable]:hover{box-shadow:0 0 0 1px #bbb}[contenteditable]:focus{box-shadow:0 0 0 2px #1d4ed8;background:#fff}
 .st-pill{display:inline-block;padding:4px 10px;border-radius:14px;font:700 15px Arial;white-space:nowrap}
@@ -280,8 +280,8 @@ function sFicha(id,o){
       <div><small>VALOR DE MERCADO (TM)</small><b>${a.valorEUR?eur(a.valorEUR)+' · '+usd(Math.round(a.valorEUR*$$(D.cfg.cambio))):'—'}</b>${a.valorData?`<div style="font-size:13px;color:#777">${esc(a.valorData)}</div>`:''}</div>
       <div><small>TETO SOLICITADO</small><b>${usd(o.teto)}</b></div></div></div>
     <div class="custos"><h5 style="margin:0;background:#111;color:#fff;font:700 18px Arial;letter-spacing:1px;padding:10px 14px">COMPOSIÇÃO DO INVESTIMENTO  |  USD</h5>
-      <div class="l">Valor de transferência ${num(`ops/${id}/custos/transf`,c.transf)}</div><div class="l">Luvas / comissões ${num(`ops/${id}/custos/luvas`,c.luvas)}</div><div class="l">Outros custos aprovados ${num(`ops/${id}/custos/outros`,c.outros)}</div>
-      <div class="l tot">TOTAL ESTIMADO <span>${usd(totalFicha(o))}</span></div></div>
+      <div class="l">Valor de transferência <span class="vv">${num(`ops/${id}/custos/transf`,c.transf,'oninput="somaFicha(this)"')}</span></div><div class="l">Luvas / comissões <span class="vv">${num(`ops/${id}/custos/luvas`,c.luvas,'oninput="somaFicha(this)"')}</span></div><div class="l">Outros custos aprovados <span class="vv">${num(`ops/${id}/custos/outros`,c.outros,'oninput="somaFicha(this)"')}</span></div>
+      <div class="l tot">TOTAL ESTIMADO <span class="tt">${usd(totalFicha(o))}</span></div></div>
     <div class="reco"><b>RECOMENDAÇÃO</b><div>${ed(`ops/${id}/reco`,o.reco,'Papel no elenco, racional técnico, riscos e próxima ação')}</div></div></div></div>`); }
 function sControle(){
   const ep=execucao('pro'), eb=execucao('base');
@@ -321,6 +321,8 @@ function imprimir(){ if(!D) return; PRINT=true; const h=slides(); PRINT=false; c
   const t=document.title; document.title=(LISTA[AID]||{}).nome||'Apresentacao'; setTimeout(()=>{ window.print(); document.title=t; imp.innerHTML=''; },400); }
 function novaJanela(){ const n=prompt('Nome da janela:','Janela '+(janelas().length+1)); if(!n) return; gravar('cfg/janelas/j'+Date.now().toString(36),{nome:n,pro:0,base:0}); }
 async function atualizarCambio(){ try{ const r=await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD'); const j=await r.json(); if(j.rates&&j.rates.USD){ await gravar('cfg/cambio',j.rates.USD); alert('Câmbio de '+j.date+': US$ '+j.rates.USD+' por euro.'); } }catch(e){ alert('Não consegui buscar o câmbio: '+e.message); } }
+// total da ficha = soma das três linhas, atualizado enquanto digita
+function somaFicha(el){ const b=el.closest('.custos'); let t=0; b.querySelectorAll('.vv input').forEach(i=>t+=+String(i.value).replace(/\D/g,'')||0); b.querySelector('.tt').textContent=usd(t); }
 function tirarOp(id){ const o=D.ops[id]; if(confirm(`Tirar ${(o.atleta||{}).nome||'o atleta'} do plano? (Para guardar o histórico, prefira o status "Encerrado / descartado".)`)) gravar('ops/'+id,null); }
 function jan(h){ document.getElementById('janBox').innerHTML=h; document.getElementById('jan').classList.add('on'); }
 function fecharJan(){ document.getElementById('jan').classList.remove('on'); }
