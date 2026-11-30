@@ -187,7 +187,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .pc{cursor:pointer}
 .campo .zn{position:absolute;display:none;border:2px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.06);border-radius:6px;pointer-events:none}
 .campo .zn span{position:absolute;left:4px;top:2px;font:700 11px Arial;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
-.campo.zonas .zn{display:block}
+.campo.zonas .zn{display:block}.campo .zn.on{border-color:var(--ouro);background:rgba(232,200,74,.18)}.campo .zn.on span{color:var(--ouro)}
 
 .pc .bts span{font:700 13px Arial;background:#0b1824;border:1px solid #3d6582;border-radius:5px;padding:3px 7px;color:#fff;cursor:pointer}
 .pc .bts span.on{background:var(--ouro);color:#111;border-color:var(--ouro)}
@@ -482,8 +482,11 @@ function desembolar(root){
       e.style.left=(v[0]/W*100)+'%'; e.style.top=(v[1]/H*100)+'%'; });
   }
 }
+// zona do ponto (x,y em %); fora de todas, a mais próxima
+function zonaDe(x,y){ let best=null,bd=1e9; for(const [k,z] of Object.entries(ZONAS)){ const dx=Math.max(z[0]-x,0,x-z[1]), dy=Math.max(z[2]-y,0,y-z[3]), d=dx*dx+dy*dy; if(d<bd){ bd=d; best=k; } } return best; }
+function marcarZona(campo,z){ campo.querySelectorAll('.zn').forEach(e=>e.classList.toggle('on',e.dataset.z===z)); }
 function mostrarZonas(campo,on){
-  if(on&&!campo.querySelector('.zn')) campo.insertAdjacentHTML('beforeend',Object.entries(ZONAS).map(([k,z])=>`<div class="zn" style="left:${z[0]}%;width:${z[1]-z[0]}%;top:${z[2]}%;height:${z[3]-z[2]}%"><span>${(P11[k]||[k,k])[1]}</span></div>`).join(''));
+  if(on&&!campo.querySelector('.zn')) campo.insertAdjacentHTML('beforeend',Object.entries(ZONAS).map(([k,z])=>`<div class="zn" data-z="${k}" style="left:${z[0]}%;width:${z[1]-z[0]}%;top:${z[2]}%;height:${z[3]-z[2]}%"><span>${(P11[k]||[k,k])[1]}</span></div>`).join(''));
   campo.classList.toggle('zonas',!!on);
 }
 // lista sem rolagem: alarga a coluna (até 34% da tela), depois aperta os cards, depois 4 por linha
@@ -572,7 +575,7 @@ function cardCampo(c,x,y,path,flag,k,s){
   const q=encodeURIComponent(c.nome||'');
   const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" onclick="return abrirPerfil(event,'tm','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" onclick="return abrirPerfil(event,'ogol','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no ogol">ogol</a>`;
   const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span> <span title="Editar dados do jogador" onclick="editarJog('${k}','${c.pid}')">✎</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
-  return `<div class="pc${ehNovo(c)?' novo':''}" data-pos="${pe}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
+  return `<div class="pc${ehNovo(c)?' novo':''}" data-pos="${pe}" data-k="${k||''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
     <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc((RX?(c.contrato?'Contrato até '+c.contrato:''):c.clube)||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.dn||c.nasc||'—'}</div></div>`;
 }
 function slideCampo(k,s){
@@ -932,9 +935,16 @@ function ligarArraste(root){
       const campo=el.parentElement, r=campo.getBoundingClientRect(), W=campo.offsetWidth, H=campo.offsetHeight, k=r.width/W||1, x0=ev.clientX, y0=ev.clientY;
       el.setPointerCapture(ev.pointerId); el.classList.add('arr');
       let x=null,y=null;
+      // arrasta livre pelo campo (zonas tracejadas à mostra); ao soltar, a zona onde caiu vira a posição do jogador
       const mv=e=>{ if(x==null&&Math.hypot(e.clientX-x0,e.clientY-y0)<5) return; if(x==null) mostrarZonas(campo,true);
-        const [px,py]=prenderNaZona(el,(e.clientX-r.left)/k,(e.clientY-r.top)/k,W,H); x=px/W*100; y=py/H*100; el.style.left=x+'%'; el.style.top=y+'%'; };
-      const up=()=>{ el.removeEventListener('pointermove',mv); el.classList.remove('arr'); mostrarZonas(campo,false); if(x==null){ selCard(el); return; } if(x!=null){ const p=el.dataset.path; if(p.startsWith('bestof/')) atualizar({[p+'/x']:+x.toFixed(1),[p+'/y']:+y.toFixed(1)}); else gravar(p,{x:+x.toFixed(1),y:+y.toFixed(1)}); } };
+        const hw=el.offsetWidth/2+3, hh=el.offsetHeight/2+3, px=Math.max(hw,Math.min(W-hw,(e.clientX-r.left)/k)), py=Math.max(hh,Math.min(H-hh,(e.clientY-r.top)/k));
+        x=px/W*100; y=py/H*100; el.style.left=x+'%'; el.style.top=y+'%'; marcarZona(campo,zonaDe(x,y)); };
+      const up=()=>{ el.removeEventListener('pointermove',mv); el.classList.remove('arr'); mostrarZonas(campo,false); if(x==null){ selCard(el); return; }
+        const p=el.dataset.path, kSel=el.dataset.k, pid=p.split('/').pop(), nova=zonaDe(x,y), u={};
+        if(nova&&nova!==el.dataset.pos&&kSel){ el.dataset.pos=nova; u[`selecoes/${kSel}/posicoes/${pid}`]=nova; }
+        const [px,py]=prenderNaZona(el,x/100*W,y/100*H,W,H); x=px/W*100; y=py/H*100;
+        if(p.startsWith('bestof/')){ u[p+'/x']=+x.toFixed(1); u[p+'/y']=+y.toFixed(1); } else u[p]={x:+x.toFixed(1),y:+y.toFixed(1)};
+        atualizar(u); };
       el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up,{once:true});
     });
   });
