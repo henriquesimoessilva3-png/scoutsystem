@@ -152,7 +152,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .jl.cat-fl{border-style:dashed}.jl.cat-emp{opacity:.6;border-style:dotted}
 .pc .bts select{font:700 11px Arial;background:#0b1824;color:#fff;border:1px solid #3d6582;border-radius:5px;padding:2px 3px;cursor:pointer}
 .wk .pc{width:var(--cw,140px)}.wk .pc .h{padding:2px 6px}.wk .pc .h b{font-size:16px}.wk .pc .h span{font-size:11px}
-.wk .pc .n{font-size:13px;padding:2px 6px 0}.wk .pc .c{font-size:11px;padding:0 6px 1px}.wk .pc .a{font-size:11px;padding:2px 6px}
+.wk .pc .n{font-size:13px;padding:2px 6px 0}.wk .pc .a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wk .pc .c{color:#d6e2ec}.wk .pc .c{font-size:11px;padding:0 6px 1px}.wk .pc .a{font-size:11px;padding:2px 6px}
 .wk .pc .fl{width:28px;height:19px;top:-11px}
 .wk .ob{background:var(--card);border-radius:8px;padding:8px 10px}
 .wk .ob b{font:700 17px "BFR";color:var(--ciano)}
@@ -509,7 +509,7 @@ function aplicarSelCard(){
 }
 document.addEventListener('pointerdown',e=>{ if(CARD_SEL&&!e.target.closest('.pc')){ CARD_SEL=null; aplicarSelCard(); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&CARD_SEL){ CARD_SEL=null; aplicarSelCard(); } });
-function ajustarCampo(){ caberJogs(); const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; c.style.setProperty('--cw',Math.min(140,Math.floor(w.clientWidth*.125))+'px'); desembolar(w); aplicarSelCard(); }
+function ajustarCampo(){ caberJogs(); const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; c.style.setProperty('--cw',Math.min(158,Math.floor(w.clientWidth*.13))+'px'); desembolar(w); aplicarSelCard(); }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DP_ON) fecharDP(); });
 window.addEventListener('resize',()=>{ ajustarCampo(); zoomDP(); if(BEST_MODE) zoomBest(); });
 function abrirBest(){ BEST_MODE=true; render(); window.scrollTo(0,0); }
@@ -576,7 +576,7 @@ function cardCampo(c,x,y,path,flag,k,s){
   const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" onclick="return abrirPerfil(event,'tm','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" onclick="return abrirPerfil(event,'ogol','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no ogol">ogol</a>`;
   const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span> <span title="Editar dados do jogador" onclick="editarJog('${k}','${c.pid}')">✎</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
   return `<div class="pc${ehNovo(c)?' novo':''}" data-pos="${pe}" data-k="${k||''}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
-    <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc((RX?(c.contrato?'Contrato até '+c.contrato:''):c.clube)||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.dn||c.nasc||'—'}</div></div>`;
+    <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc((RX?(c.contrato?(c.fl&&c.fl.emprestado?'Empréstimo até ':'Contrato até ')+c.contrato:'Contrato: —'):c.clube)||'—')}</div><div class="a">${c.alt?c.alt+' cm · ':''}${RX&&c.dn?c.dn:'Nasc. '+(c.dn||c.nasc||'—')}</div></div>`;
 }
 function slideCampo(k,s){
   const ds=convOrdenados(s).filter(c=>isDest(s,c.pid)), usados=[];
