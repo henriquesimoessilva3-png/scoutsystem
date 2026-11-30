@@ -132,6 +132,10 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .wk .hd .legen{font-size:12px;color:#9fb3c6;margin-left:auto}
 .wk.ap1 .jl{min-height:34px}.wk.ap1 .jl .no{font-size:10.5px}.wk.ap1 .jl .nu{font-size:12.5px}.wk.ap1 .jogs h5{margin:2px 0 0;font-size:10px}
 .wk.ap2 .gpos{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wk.ap3 .jl{flex-direction:row;align-items:center;gap:5px;min-height:0;padding:2px 5px;border-top-width:1px;border-left-width:3px}
+.wk.ap3 .jl .tp{display:contents}.wk.ap3 .jl .nu{order:0;font-size:12px;min-width:16px}.wk.ap3 .jl .no{order:1;flex:1;min-width:0;-webkit-line-clamp:1;font-size:10.5px}.wk.ap3 .jl .an{order:2;font-size:10px}
+.wk.ap3 .jl .mk{bottom:auto;top:50%;transform:translateY(-50%);right:2px}.wk.ap3 .jl .mk .sl{width:14px;height:14px;font-size:8px}
+.wk.ap3 .gpos{gap:3px}.wk.ap4 .gpos{grid-template-columns:repeat(5,minmax(0,1fr))}
 .wk .legen2 .legen{margin:0;font:11px Arial;color:#9fb3c6}.wk .legen2{flex-shrink:0}
 .wk .aj{font:12px Arial;color:#9fb3c6}
 .wk .campo{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;aspect-ratio:1.55;border-radius:16px}
@@ -480,8 +484,8 @@ function mostrarZonas(campo,on){
 // lista sem rolagem: alarga a coluna (até 34% da tela), depois aperta os cards, depois 4 por linha
 function caberJogs(){ const wk=document.querySelector('.wk'), j=wk&&wk.querySelector('.jogs'); if(!j) return;
   const larg=[410,Math.min(480,innerWidth*.30),Math.min(520,innerWidth*.34)];
-  const passos=[[larg[0],''],[larg[1],''],[larg[1],'ap1'],[larg[2],'ap1'],[larg[2],'ap1 ap2']];
-  for(const [w,cl] of passos){ wk.style.setProperty('--esq',Math.round(w)+'px'); wk.classList.remove('ap1','ap2'); cl&&cl.split(' ').forEach(c=>wk.classList.add(c)); if(j.scrollHeight<=j.clientHeight+1) break; }
+  const passos=[[larg[0],''],[larg[1],''],[larg[1],'ap1'],[larg[2],'ap1'],[larg[2],'ap1 ap2'],[larg[2],'ap1 ap2 ap3'],[larg[2],'ap1 ap3 ap2 ap4']];
+  for(const [w,cl] of passos){ wk.style.setProperty('--esq',Math.round(w)+'px'); wk.classList.remove('ap1','ap2','ap3','ap4'); cl&&cl.split(' ').forEach(c=>wk.classList.add(c)); if(j.scrollHeight<=j.clientHeight+1) break; }
 }
 /* clique no card do campo: abre o menu (posição, TM, ogol, ★, 🏆, ✕) fixo embaixo dele até clicar fora */
 let CARD_SEL=null;
@@ -598,7 +602,7 @@ function telaTrab(k,s){
   return `<div class="wk nao-imprime">
     <div class="esq">${RX?rxChips(todos):''}<div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
       <button class="incl" onclick="editarJog('${k}',null)">＋ Incluir jogador</button>
-      <div class="legen2"><span class="legen" title="Clique no jogador da lista para marcar/desmarcar destaque. No campo: clique no card para abrir o menu (posição, TM, ogol, ★, 🏆, ✕) e arraste para posicionar."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div></div>
+      <div class="legen2"><span class="legen" title="Clique no jogador da lista para marcar/desmarcar destaque. No campo: clique no card para abrir o menu (posição, TM, ogol, ★, 🏆, ✕) e arraste para posicionar."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b&&!RX?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div></div>
     <div class="dir">
       <div class="hd"><button onclick="irSel(-1)" title="Seleção anterior">◀</button><button onclick="irSel(1)" title="Próxima seleção">▶</button>
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
