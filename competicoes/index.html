@@ -496,7 +496,8 @@ function caberJogs(){ const wk=document.querySelector('.wk'), j=wk&&wk.querySele
   wk.style.setProperty('--ex','0px');
   for(const [w,cl] of passos){ wk.style.setProperty('--esq',Math.round(w)+'px'); wk.classList.remove('ap1','ap2','ap3','ap4'); cl&&cl.split(' ').forEach(c=>wk.classList.add(c)); if(j.scrollHeight<=j.clientHeight+1) break; }
   // sobrou espaço: engorda os cards até ocupar a coluna
-  for(let ex=1;ex<=12;ex++){ wk.style.setProperty('--ex',ex+'px'); if(j.scrollHeight>j.clientHeight-2){ wk.style.setProperty('--ex',(ex-1)+'px'); break; } }
+  const alt=()=>{ const t=j.getBoundingClientRect().top; let b=0; for(const c of j.children){ b=Math.max(b,c.getBoundingClientRect().bottom); } return (b-t)/((j.getBoundingClientRect().height/j.clientHeight)||1); };
+  for(let ex=1;ex<=12;ex++){ wk.style.setProperty('--ex',ex+'px'); if(alt()>j.clientHeight-3){ wk.style.setProperty('--ex',(ex-1)+'px'); break; } }
 }
 /* clique no card do campo: abre o menu (posição, TM, ogol, ★, 🏆, ✕) fixo embaixo dele até clicar fora */
 let CARD_SEL=null;
