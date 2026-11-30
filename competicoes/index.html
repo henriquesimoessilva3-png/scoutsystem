@@ -496,7 +496,7 @@ function caberJogs(){ const wk=document.querySelector('.wk'), j=wk&&wk.querySele
   wk.style.setProperty('--ex','0px');
   for(const [w,cl] of passos){ wk.style.setProperty('--esq',Math.round(w)+'px'); wk.classList.remove('ap1','ap2','ap3','ap4'); cl&&cl.split(' ').forEach(c=>wk.classList.add(c)); if(j.scrollHeight<=j.clientHeight+1) break; }
   // sobrou espaço: engorda os cards até ocupar a coluna
-  for(let ex=1;ex<=12;ex++){ wk.style.setProperty('--ex',ex+'px'); if(j.scrollHeight>j.clientHeight+1){ wk.style.setProperty('--ex',(ex-1)+'px'); break; } }
+  for(let ex=1;ex<=12;ex++){ wk.style.setProperty('--ex',ex+'px'); if(j.scrollHeight>j.clientHeight-2){ wk.style.setProperty('--ex',(ex-1)+'px'); break; } }
 }
 /* clique no card do campo: abre o menu (posição, TM, ogol, ★, 🏆, ✕) fixo embaixo dele até clicar fora */
 let CARD_SEL=null;
@@ -511,6 +511,8 @@ document.addEventListener('pointerdown',e=>{ if(CARD_SEL&&!e.target.closest('.pc
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&CARD_SEL){ CARD_SEL=null; aplicarSelCard(); } });
 function ajustarCampo(){ caberJogs(); const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; c.style.setProperty('--cw',(RX?Math.max(150,Math.min(165,Math.floor(w.clientWidth*.13))):Math.min(140,Math.floor(w.clientWidth*.125)))+'px'); desembolar(w); aplicarSelCard(); }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DP_ON) fecharDP(); });
+// a fonte BFR chega depois do primeiro desenho e muda a altura dos cards: recalcula quando ela carregar
+try{ document.fonts.ready.then(()=>{ if(document.querySelector('.wk')) ajustarCampo(); }); document.fonts.addEventListener('loadingdone',()=>{ if(document.querySelector('.wk')) ajustarCampo(); }); }catch(e){}
 window.addEventListener('resize',()=>{ ajustarCampo(); zoomDP(); if(BEST_MODE) zoomBest(); });
 function abrirBest(){ BEST_MODE=true; render(); window.scrollTo(0,0); }
 
