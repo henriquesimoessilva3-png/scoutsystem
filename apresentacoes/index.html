@@ -11,6 +11,7 @@
 @font-face{font-family:"BFR";font-weight:400;src:url("../lista-observacao/assets/fonts/BFRManga-Regular.otf")}
 @font-face{font-family:"BFR";font-weight:700;src:url("../lista-observacao/assets/fonts/BFRManga-Bold.otf")}
 @font-face{font-family:"BFRC";font-weight:700;src:url("../lista-observacao/assets/fonts/BFRManga-CompressedBold.otf")}
+@font-face{font-family:"BFRC";font-weight:400;src:url("../lista-observacao/assets/fonts/BFRManga-Compressed.otf")}
 @page{size:1920px 1080px;margin:0}
 :root{--ouro:#e8c84a;--cinza:#d9dcdf;--preto:#111}
 *{box-sizing:border-box}
@@ -38,12 +39,12 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .cx{position:absolute;left:70px;right:70px;top:310px;bottom:95px}
 /* capa */
 .slide.capa{background:#000 url(assets/capa.jpg) center/cover;color:#fff}
-.capa .esc{position:absolute;left:50%;top:150px;width:300px;transform:translateX(-50%)}
-.capa .saf{position:absolute;left:0;right:0;top:60px;text-align:center;font:700 30px Arial;line-height:1.05}
-.capa .t1{position:absolute;left:0;right:0;top:560px;text-align:center;font:700 110px "BFR",Arial}
-.capa .t2{position:absolute;left:0;right:0;top:700px;text-align:center;font:700 44px Arial;letter-spacing:2px}
-.capa .t3{position:absolute;left:0;right:0;top:770px;text-align:center;font:32px Arial}
-.capa .t4{position:absolute;left:0;right:0;top:830px;text-align:center;font:26px Arial;color:#ddd}
+.capa .saf{position:absolute;left:0;right:0;top:62px;text-align:center;font:400 52px "BFRC",Arial;letter-spacing:1px;color:#ddd}
+.capa .saf b{font-weight:700;color:#fff;margin-left:10px}
+.capa .esc{position:absolute;left:50%;top:225px;height:480px;transform:translateX(-50%);filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px rgba(255,255,255,.8))}
+.capa .t0{position:absolute;left:0;right:0;top:770px;text-align:center;font:700 22px "BFRC",Arial;letter-spacing:7px;color:#c9a85c;text-transform:uppercase}
+.capa .t1{position:absolute;left:0;right:0;top:815px;text-align:center;font:700 76px "BFRC",Arial;letter-spacing:1px;text-transform:uppercase}
+.capa .t3{position:absolute;left:0;right:0;top:915px;text-align:center;font:400 20px "BFRC",Arial;letter-spacing:5px;color:#bbb;text-transform:uppercase}
 /* números */
 .big{display:flex;gap:28px}
 .big .cd{flex:1;height:300px;padding:34px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:4px}
@@ -220,8 +221,9 @@ const pill=s=>{ const x=STATUS.find(t=>t[0]===s)||STATUS[0]; return `<span class
 let PG=0;
 const casca=(titulo,descr,corpo,cls='')=>{ PG++; const c=D.cfg||{}; return `<section class="slide ${cls}" id="s${PG}"><div class="tit">${titulo}</div><div class="lin"></div>${descr?`<div class="des">${descr}</div>`:''}<div class="cx">${corpo}</div>
   <div class="rod">${esc((c.sub||'SCOUT PRO')+'  |  '+(c.titulo||'PLANO DE AÇÃO')+' '+(c.temporada||''))}</div><div class="pg">${String(PG).padStart(2,'0')}</div></section>`; };
-function sCapa(){ PG++; const c=D.cfg; return `<section class="slide capa" id="s${PG}"><div class="saf">SAF<br>BOTAFOGO</div><img class="esc" src="assets/escudo.png" alt="" style="filter:invert(1)">
-  <div class="t1">${ed('cfg/titulo',c.titulo)}</div><div class="t2">${ed('cfg/sub',c.sub)}</div><div class="t3">Temporada ${ed('cfg/temporada',c.temporada)}</div>${JAN!=='todas'?`<div class="t4">${esc(c.janelas[JAN].nome)}</div>`:''}</section>`; }
+function sCapa(){ PG++; const c=D.cfg; return `<section class="slide capa" id="s${PG}"><div class="saf">SAF<b>BOTAFOGO</b></div><img class="esc" src="assets/escudo.png" alt="">
+  <div class="t0">${ed('cfg/sub',c.sub)} — Temporada ${ed('cfg/temporada',c.temporada)}</div><div class="t1">${ed('cfg/titulo',c.titulo)}</div>
+  <div class="t3">${JAN!=='todas'?esc(c.janelas[JAN].nome):ed('cfg/capaSub',c.capaSub||'Mapa executivo de investimentos em atletas')}</div></section>`; }
 function sResumo(){
   const t=budget(), p=budget('pro'), b=budget('base'), pp=t?Math.round(p/t*100):0;
   const js=janelas().filter(([k])=>JAN==='todas'||k===JAN);
