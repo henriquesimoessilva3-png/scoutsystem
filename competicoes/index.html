@@ -509,7 +509,7 @@ function aplicarSelCard(){
 }
 document.addEventListener('pointerdown',e=>{ if(CARD_SEL&&!e.target.closest('.pc')){ CARD_SEL=null; aplicarSelCard(); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&CARD_SEL){ CARD_SEL=null; aplicarSelCard(); } });
-function ajustarCampo(){ caberJogs(); const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; c.style.setProperty('--cw',Math.min(158,Math.floor(w.clientWidth*.13))+'px'); desembolar(w); aplicarSelCard(); }
+function ajustarCampo(){ caberJogs(); const w=document.querySelector('.wk .cw'), c=w&&w.querySelector('.campo'); if(!c) return; c.style.width=w.clientWidth+'px'; c.style.height=w.clientHeight+'px'; c.style.aspectRatio='auto'; c.style.setProperty('--cw',(RX?Math.max(150,Math.min(165,Math.floor(w.clientWidth*.13))):Math.min(140,Math.floor(w.clientWidth*.125)))+'px'); desembolar(w); aplicarSelCard(); }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DP_ON) fecharDP(); });
 window.addEventListener('resize',()=>{ ajustarCampo(); zoomDP(); if(BEST_MODE) zoomBest(); });
 function abrirBest(){ BEST_MODE=true; render(); window.scrollTo(0,0); }
