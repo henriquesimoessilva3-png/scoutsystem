@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-versao" content="2026-11-30 15:00"><!-- AO PUBLICAR MUDANÇA, TROQUE ESTA DATA-HORA: as abas abertas mostram o aviso de versão nova -->
+<meta name="app-versao" content="2026-11-30 15:10"><!-- AO PUBLICAR MUDANÇA, TROQUE ESTA DATA-HORA: as abas abertas mostram o aviso de versão nova -->
 <title>Scout System 2026</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -618,19 +618,19 @@ body{font-family:var(--t-font);background:var(--t-bg);color:var(--t-txt);-webkit
 
 /* ── Cabeçalho / navegação ── */
 .nav{display:block;padding:0;background:var(--t-ink);position:relative;z-index:60;box-shadow:0 1px 0 rgba(255,255,255,.04),0 4px 14px rgba(0,0,0,.18)}
-.nv-top{display:flex;align-items:center;gap:18px;padding:0 18px;height:54px}
+.nv-top{display:flex;align-items:center;gap:12px;padding:0 14px;height:54px}
 .nv-brand{display:flex;align-items:center;gap:10px;cursor:pointer;flex-shrink:0;padding-right:16px;border-right:1px solid rgba(255,255,255,.08);height:30px}
 .nv-star{width:30px;height:30px;border-radius:8px;background:var(--t-gold);color:var(--t-ink);display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1}
 .nv-brand-t{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#fff;line-height:1;display:flex;flex-direction:column;gap:3px}
 .nv-brand-t small{font-family:var(--t-font);font-size:10px;font-weight:500;letter-spacing:.04em;text-transform:none;color:#8a8f9c}
 .nv-tabs{display:flex;align-items:stretch;gap:2px;height:100%}
-.nv-tab{position:relative;display:flex;align-items:center;gap:7px;background:transparent;border:none;color:#a9aebb;font-family:var(--t-font);font-size:13px;font-weight:500;padding:0 13px;cursor:pointer;transition:color .15s}
+.nv-tab{position:relative;display:flex;align-items:center;gap:7px;background:transparent;border:none;color:#a9aebb;font-family:var(--t-font);font-size:13px;font-weight:500;padding:0 9px;cursor:pointer;transition:color .15s}
 .nv-tab:hover{color:#fff}
 .nv-tab.active{color:#fff;font-weight:600}
 .nv-tab.active::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--t-gold)}
 .nv-ic{font-size:13px;line-height:1;filter:saturate(.85)}
-.nv-tools{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.nv-tool{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#d5d8df;font-family:var(--t-font);font-size:11.5px;font-weight:500;padding:5px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.nv-tools{margin-left:auto;display:flex;align-items:center;gap:3px;flex-wrap:nowrap;min-width:0}
+.nv-tool{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#d5d8df;font-family:var(--t-font);font-size:11.5px;font-weight:500;padding:4px 7px;border-radius:8px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
 .nv-tool:hover{background:rgba(255,255,255,.10);color:#fff}
 .nv-tool.active{background:var(--t-gold);border-color:var(--t-gold);color:var(--t-ink);font-weight:600}
 .nv-sep{width:1px;height:22px;background:rgba(255,255,255,.1);margin:0 4px}
@@ -645,6 +645,10 @@ body{font-family:var(--t-font);background:var(--t-bg);color:var(--t-txt);-webkit
 .nv-chip.active i{background:#fff}
 .nv-add{border-style:dashed;color:#8a8f9c;padding-left:11px}
 .nv-add:hover{border-color:var(--t-gold);color:var(--t-gold)}
+.nv-tool{flex-shrink:0}
+/* tudo numa linha: abaixo de 1900px os ícones dos atalhos saem; abaixo de 1500px, os da barra principal também */
+@media(max-width:1900px){.nv-tool .nv-ic{display:none}.nv-tool{gap:0}}
+@media(max-width:1500px){.nv-tab .nv-ic{display:none}.nv-tab{padding:0 7px}.nv-tool{font-size:11px;padding:4px 6px}}
 @media(max-width:1180px){.nv-top{height:auto;flex-wrap:wrap;padding:8px 14px;gap:8px}.nv-tabs{height:40px}.nv-tools{margin-left:0}}
 
 /* ── Barra de título de cada tela ── */
