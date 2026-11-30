@@ -137,6 +137,14 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .wk .campo{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;aspect-ratio:1.55;border-radius:16px}
 .pc .bts a.lk{font:700 11px Arial;border-radius:5px;padding:3px 6px;color:#fff;text-decoration:none;border:1px solid #3d6582;display:inline-flex;align-items:center}
 .pc .bts a.tm{background:#1a3151}.pc .bts a.og{background:#0f6b35}
+.rx [title="The Best Of"],.rx [onclick^="abrirBest"],.rx .lk.og[data-x]{display:none!important}
+.rx .sel img,.rx .wk .hd img,.rx .flag,.rx .colpreta img.flag,.rx .dp img.band{object-fit:contain!important;background:transparent}
+.lado.rx2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.lado .blk h4{margin:0 3px 2px;font:700 11px Arial;color:#222;letter-spacing:.5px}
+.lado .blk .gr5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(4,auto);grid-auto-flow:column;gap:0 4px}
+.rxch{display:flex;gap:4px;flex-wrap:wrap;flex-shrink:0}.rxch span{font:700 11px Arial;padding:3px 7px;border-radius:12px;border:1px solid #3d6582;color:#9fb3c6;cursor:pointer}
+.rxch span.on{background:#173650;color:#fff;border-color:var(--ciano)}
+.jl.cat-fl{border-style:dashed}.jl.cat-emp{opacity:.6;border-style:dotted}
 .pc .bts select{font:700 11px Arial;background:#0b1824;color:#fff;border:1px solid #3d6582;border-radius:5px;padding:2px 3px;cursor:pointer}
 .wk .pc{width:var(--cw,140px)}.wk .pc .h{padding:2px 6px}.wk .pc .h b{font-size:16px}.wk .pc .h span{font-size:11px}
 .wk .pc .n{font-size:13px;padding:2px 6px 0}.wk .pc .c{font-size:11px;padding:0 6px 1px}.wk .pc .a{font-size:11px;padding:2px 6px}
@@ -280,6 +288,14 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
   <span class="st" id="stBanco">conectando…</span>
 </div>
 <div id="avisos"></div>
+<script>
+if(new URLSearchParams(location.search).get('modo')==='raiox'){ document.body.classList.add('rx'); document.title='Raio X';
+  const a=document.querySelector('.app'); a.querySelector('b.t').textContent='🔬 Raio X · Séries A e B';
+  ['#selComp','[onclick="novaCompeticao()"]','#btBest','[onclick="atualizarSofa(false)"]','[onclick="atualizarSofa(true)"]'].forEach(q=>{ const e=a.querySelector(q); if(e) e.style.display='none'; });
+  const ref=a.querySelector('[onclick="imprimir(false)"]');
+  ref.insertAdjacentHTML('beforebegin','<button class="cz" onclick="rxAtualizar(false)" title="Transfermarkt + ogol, validado no Footlink">↻ Elenco: este time</button><button class="cz" onclick="rxAtualizar(true)" title="Todos os 40 times">↻ Elencos: todos</button>');
+  ref.textContent='PDF do time'; a.querySelector('[onclick="imprimir(true)"]').title='Capa + times com destaques'; }
+</script>
 <div class="lay"><div class="lado" id="lado"></div><div class="princ" id="princ"><div class="vazio">Carregando…</div></div></div>
 <div class="dpov" id="dpov" onclick="if(event.target===this)fecharDP()"><button class="fx" onclick="fecharDP()">✕ Fechar Destaques Principais</button><div id="dpc"></div></div>
 <div id="imp"></div>
@@ -288,14 +304,17 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 <script>
 const FIREBASE_CONFIG={apiKey:"AIzaSyBi4pOl1hkP8t-NcIMAhYuTGWtMcm290HE",authDomain:"scout-system-2026.firebaseapp.com",databaseURL:"https://scout-system-2026-default-rtdb.firebaseio.com",projectId:"scout-system-2026",storageBucket:"scout-system-2026.firebasestorage.app"};
 const RJ_EXT_ID='ohjijihiclegbdhbpphaofkjicenplla';
-const RAIZ='competicoes';
+// ?modo=raiox → aba Raio X: elencos das Séries A e B (Transfermarkt + ogol, validados no Footlink), só ★, sem 🏆/The Best Of
+const RX=new URLSearchParams(location.search).get('modo')==='raiox';
+const RAIZ=RX?'raiox':'competicoes';
+const RX_CID='br2026';
 const SCOUTS=['Cristian','Gabriel','Humberto','Juninho','Rodrigo','Pedro','Brunno','Henrique'];
 const STATUS=['KEY PLAYER','TITULAR','ROTAÇÃO','RESERVA'];
 const ESCUDO='../lista-observacao/assets/escudo_botafogo.png';
 
 let db=null, storage=null;
 let LISTA={}, D=null, CID=null, SEL=null, EU='', BEST_MODE=false;
-try{ EU=localStorage.getItem('cp_eu')||''; CID=localStorage.getItem('cp_comp')||null; }catch(e){}
+try{ EU=localStorage.getItem('cp_eu')||''; CID=RX?RX_CID:(localStorage.getItem('cp_comp')||null); }catch(e){}
 
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const chaveFB=s=>String(s).replace(/[.#$\[\]\/]/g,'_');
@@ -308,6 +327,7 @@ async function iniciar(){
     firebase.initializeApp(FIREBASE_CONFIG);
     await firebase.auth().signInAnonymously();
     db=firebase.database(); storage=firebase.storage();
+    if(RX){ await rxGarantir(); }
     db.ref(RAIZ+'/lista').on('value',s=>{ LISTA=s.val()||{}; montarSelComp(); if(!CID||!LISTA[CID]){ const k=Object.keys(LISTA).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''))[0]; if(k) trocarComp(k); else render(); } else if(!_ouvindo) trocarComp(CID); });
     document.getElementById('stBanco').textContent='● salvo';
   }catch(e){ document.getElementById('stBanco').textContent='sem conexão: '+e.message; render(); }
@@ -358,7 +378,7 @@ const sofa=async c=>JSON.parse((await extPedido({tipo:'baixar',url:'https://www.
 
 /* ───────── seleções ───────── */
 const FLAG_FIX={EN:'gb-eng',WA:'gb-wls',SX:'gb-sct',NI:'gb-nir'};
-const bandeira=s=>s&&s.a2?`https://flagcdn.com/w320/${(FLAG_FIX[s.a2]||s.a2).toLowerCase()}.png`:'';
+const bandeira=s=>s&&s.escudo?s.escudo:s&&s.a2?`https://flagcdn.com/w320/${(FLAG_FIX[s.a2]||s.a2).toLowerCase()}.png`:'';
 function ordemSel(){
   const S=(D&&D.selecoes)||{};
   return Object.keys(S).sort((a,b)=>(S[a].grupo||'').localeCompare(S[b].grupo||'')||(S[a].ordem??99)-(S[b].ordem??99)||(S[a].nome||'').localeCompare(S[b].nome||''));
@@ -372,7 +392,7 @@ function convOrdenados(s){
 let _ab=null,_abD=null;
 function anoBase(){ if(_abD===D) return _ab; const n={}; Object.values((D&&D.selecoes)||{}).forEach(s=>Object.values(s.convocados||{}).forEach(c=>{ if(+c.nasc) n[c.nasc]=(n[c.nasc]||0)+1; }));
   const k=Object.keys(n).sort((a,b)=>n[b]-n[a])[0]; _abD=D; _ab=k?+k:null; return _ab; }
-const ehNovo=c=>{ const b=anoBase(); return !!(b&&+c.nasc>b); };
+const ehNovo=c=>{ if(RX) return false; const b=anoBase(); return !!(b&&+c.nasc>b); };
 // selos: ★ Destaque Principal (prata, 2º nível) e 🏆 The Best Of (ouro, o melhor), fora do texto do card
 const selos=(pp,bo)=>bo?'<span class="mk"><i class="sl bo" title="The Best Of (também Destaque Principal)">🏆</i></span>':pp?'<span class="mk"><i class="sl pr" title="Destaque Principal">★</i></span>':'';
 const isDest=(s,pid)=>!!(s.destaques&&s.destaques[pid]);
@@ -390,6 +410,10 @@ function render(){
   if(!CID){ lado.innerHTML=''; pr.innerHTML=`<div class="vazio">Nenhuma competição ainda.<br><br><button onclick="novaCompeticao()">＋ Criar a primeira (busca no SofaScore)</button></div>`; return; }
   if(!D){ pr.innerHTML='<div class="vazio">Carregando…</div>'; return; }
   const S=D.selecoes||{}, ord=ordemSel();
+  if(RX){ lado.innerHTML=rxLado(S,ord); const s=S[SEL]; if(!s){ pr.innerHTML='<div class="vazio">Escolha um time.</div>'; return; }
+    pr.innerHTML=telaTrab(SEL,s); ajustarCampo(); ligarArraste(pr);
+    if(DP_ON){ const c=document.getElementById('dpc'); const foco=document.activeElement&&c.contains(document.activeElement); if(!foco){ c.innerHTML=slideDP(SEL,s); zoomDP(); ligarArraste(c); } }
+    return; }
   // lado: seleções por grupo
   let html='', g0=null;
   const best=Object.keys(D.bestof||{}).length;
@@ -537,7 +561,7 @@ function cardCampo(c,x,y,path,flag,k,s){
   const links=`<a class="lk tm" href="https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query=${q}" onclick="return abrirPerfil(event,'tm','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no Transfermarkt">TM</a><a class="lk og" href="https://www.ogol.com.br/pesquisa?search_txt=${q}" onclick="return abrirPerfil(event,'ogol','${k}','${c.pid}')" target="_blank" rel="noopener" title="Abrir no ogol">ogol</a>`;
   const bts=k?`<div class="bts nao-imprime">${selP}${links}<span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="togBest('${k}','${c.pid}')">🏆</span> <span title="Editar dados do jogador" onclick="editarJog('${k}','${c.pid}')">✎</span>${path.startsWith('bestof/')?'':`<span title="Tirar dos destaques" onclick="togDest('${k}','${c.pid}')">✕</span>`}</div>`:'';
   return `<div class="pc${ehNovo(c)?' novo':''}" data-pos="${pe}" data-path="${path}" style="left:${x}%;top:${y}%">${flag?`<img class="fl" src="${esc(flag)}" alt="">`:''}${bts}${selos(pp,bo)}
-    <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc(c.clube||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div></div>`;
+    <div class="h"><b>${esc(c.num||'')}</b><span>${esc(pe)}</span></div><div class="n">${esc(c.nome)}</div><div class="c">${esc((RX?(c.contrato?'Contrato até '+c.contrato:''):c.clube)||'—')}</div><div class="a">${c.alt?c.alt+' cm / ':''}Nasc. ${c.dn||c.nasc||'—'}</div></div>`;
 }
 function slideCampo(k,s){
   const ds=convOrdenados(s).filter(c=>isDest(s,c.pid)), usados=[];
@@ -561,9 +585,9 @@ function slideTrab(k,s){
 }
 const GRUPOS_POS=[['G','GOLEIROS'],['D','DEFENSORES'],['M','MEIO-CAMPISTAS'],['F','ATACANTES']];
 function telaTrab(k,s){
-  const cs=convOrdenados(s), ds=cs.filter(c=>isDest(s,c.pid)), usados=[], b=anoBase();
+  const todos=convOrdenados(s), cs=RX?todos.filter(c=>(c.cat||'elenco')==='elenco'||RX_VER[c.cat]||isDest(s,c.pid)):todos, ds=cs.filter(c=>isDest(s,c.pid)), usados=[], b=anoBase();
   const linha=c=>{ const d=isDest(s,c.pid), pp=!!(s.principais&&s.principais[c.pid]&&isDest(s,c.pid)), bo=!!((D.bestof||{})[c.pid]);
-    return `<div class="jl${d?' dest':''}${ehNovo(c)?' novo':''}" title="${esc(c.nome)}${c.clube?' · '+esc(c.clube):''}${c.alt?' · '+c.alt+' cm':''}" onclick="togDest('${k}','${c.pid}')">
+    return `<div class="jl${d?' dest':''}${ehNovo(c)?' novo':''}${RX&&c.cat&&c.cat!=='elenco'?' cat-'+c.cat:''}" title="${esc(c.nome)}${c.clube&&!RX?' · '+esc(c.clube):''}${c.alt?' · '+c.alt+' cm':''}${c.dn?' · '+c.dn:''}${c.contrato?' · contrato até '+c.contrato:''}${RX?' · fontes: '+rxFontes(c):''}" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="nu">${esc(c.num||'')}</span><span class="an">${esc(c.nasc||'')}</span></div><span class="no">${esc(c.nome)}</span>
       ${selos(pp,bo)}
       <span class="bts"><span title="Editar dados do jogador" onclick="event.stopPropagation();editarJog('${k}','${c.pid}')">✎</span><span class="${pp&&!bo?'on':''}" title="Destaque Principal" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></span></div>`; };
@@ -572,13 +596,13 @@ function telaTrab(k,s){
   const pcs=ds.map(c=>{ const p=(s.campo||{})[c.pid]; const [x,y]=p?[p.x,p.y]:xyPadrao(c,usados,s); if(p) usados.push([x,y]); return cardCampo(c,x,y,`selecoes/${k}/campo/${c.pid}`,null,k,s).replace('<div class="pc',`<div data-auto="${p?0:1}" class="pc`); }).join('');
   const np=principais(s).length;
   return `<div class="wk nao-imprime">
-    <div class="esq"><div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
+    <div class="esq">${RX?rxChips(todos):''}<div class="jogs">${jogs||'<div style="font:14px Arial;color:#9fb3c6">Sem convocados — clique em ↻ SofaScore desta seleção.</div>'}</div>
       <button class="incl" onclick="editarJog('${k}',null)">＋ Incluir jogador</button>
       <div class="legen2"><span class="legen" title="Clique no jogador da lista para marcar/desmarcar destaque. No campo: clique no card para abrir o menu (posição, TM, ogol, ★, 🏆, ✕) e arraste para posicionar."><i style="display:inline-block;width:11px;height:11px;background:var(--ciano);vertical-align:-1px"></i> destaque &nbsp; ${b?`<i style="display:inline-block;width:11px;height:11px;background:var(--roxo);vertical-align:-1px"></i> geração ${b+1}+`:''}</span></div></div>
     <div class="dir">
       <div class="hd"><button onclick="irSel(-1)" title="Seleção anterior">◀</button><button onclick="irSel(1)" title="Próxima seleção">▶</button>
         ${bandeira(s)?`<img src="${esc(bandeira(s))}" alt="">`:''}<b>${esc(String(s.nome).toUpperCase())}</b>
-        <small>${esc(s.grupo||'')} · ${cs.length} convocados · ${ds.length} destaques</small>
+        <small>${esc(s.grupo||'')} · ${cs.length} ${RX?'no elenco':'convocados'} · ${ds.length} destaques</small>
         <button onclick="abrirBest()" title="Os melhores do campeonato, todas as seleções num campo só">🏆 The Best Of (${Object.keys(D.bestof||{}).length})</button>
         <button onclick="importarLista('${k}')" title="Colar a lista ou ler um PDF com os inscritos desta equipe">📋 Importar lista</button>
         <button onclick="abrirDP()" title="Foto, números, estrelas, status, características, forças e fraquezas dos principais (★ e 🏆)">★ Destaques Principais (${np})</button>
@@ -729,6 +753,109 @@ async function confirmarImport(){
   let fora=0; if(document.getElementById('il_subst').checked) Object.values(conv).forEach(c=>{ if(!usados.has(c.pid)&&!c.oculto){ fora++; u[`selecoes/${k}/convocados/${c.pid}/oculto`]=true; u[`selecoes/${k}/convocados/${c.pid}/editado`]=true; } });
   await atualizar(u); fecharJan(); abrirSel(k);
   alert(`${s.nome}: ${novos} incluídos, ${atual} atualizados${fora?`, ${fora} tirados da lista`:''}.`);
+}
+/* ───────── Raio X: Séries A e B 2026 ───────── */
+const RX_CLUBES=[ // série, id Transfermarkt, nome, nome no Footlink, slug do ogol
+ ['A',1023,'Palmeiras','Palmeiras','palmeiras'],['A',614,'Flamengo','Flamengo','flamengo'],['A',609,'Cruzeiro','Cruzeiro','cruzeiro'],['A',199,'Corinthians','Corinthians','corinthians'],
+ ['A',978,'Vasco','Vasco','vasco'],['A',537,'Botafogo','Botafogo','botafogo'],['A',10010,'Bahia','Bahia','bahia/2231'],['A',2462,'Fluminense','Fluminense','fluminense'],
+ ['A',221,'Santos','Santos','santos'],['A',330,'Atlético-MG','Atlético-MG','atletico-mineiro'],['A',679,'Athletico-PR','Athletico-PR','athletico-paranaense'],['A',8793,'Bragantino','Redbull Bragantino','red-bull-bragantino'],
+ ['A',585,'São Paulo','São Paulo','sao-paulo'],['A',210,'Grêmio','Gremio','gremio'],['A',6600,'Internacional','Internacional','internacional'],['A',776,'Coritiba','Coritiba','coritiba/2235'],
+ ['A',2125,'Vitória','Vitória','vitoria/2259'],['A',3876,'Mirassol','Mirassol','mirassol/3348'],['A',10997,'Remo','Remo','remo/3423'],['A',17776,'Chapecoense','Chapecoense','chapecoense/3195'],
+ ['B',10870,'Fortaleza','Fortaleza','fortaleza'],['B',8718,'Sport','Sport','sport/2257'],['B',37474,'Novorizontino','Novorizontino','gremio-novorizontino/24836'],['B',3197,'Goiás','Goias','goias/2244'],
+ ['B',10492,'Juventude','Juventude','juventude/2246'],['B',2029,'Ceará','Ceara','ceara'],['B',5677,'Vila Nova','Vila Nova','vila-nova/3532'],['B',64918,'Athletic','Athletic-MG','athletic-mg/233398'],
+ ['B',28022,'Cuiabá','Cuiaba','cuiaba'],['B',11449,'CRB','CRB','crb/3213'],['B',15172,'Atlético-GO','Atlético-GO','atletico-goianiense'],['B',7178,'Criciúma','Criciuma','criciuma/2237'],
+ ['B',27214,'Operário-PR','Operario-PR','operario-ferroviario/14554'],['B',9030,'Botafogo-SP','Botafogo-SP','botafogo-sp/3154'],['B',16439,'São Bernardo','São Bernardo','sao-bernardo/15771'],['B',2035,'Avaí','Avaí','avai/2615'],
+ ['B',1693,'Londrina','Londrina','londrina/3327'],['B',2646,'Náutico','Náutico','nautico/2247'],['B',2863,'América-MG','América-MG','america-mineiro'],['B',1134,'Ponte Preta','Ponte Preta','ponte-preta/2251']];
+const escudoTM=id=>`https://tmssl.akamaized.net/images/wappen/head/${id}.png`;
+async function rxGarantir(){
+  const l=(await db.ref(`${RAIZ}/lista/${RX_CID}`).once('value')).val();
+  const sel=(await db.ref(`${RAIZ}/dados/${RX_CID}/selecoes`).once('value')).val()||{};
+  const u={}; RX_CLUBES.forEach(([ser,tm,nome,fl,og],i)=>{ const k='t'+tm; if(!sel[k]||!sel[k].tmid) u[`selecoes/${k}`]={...(sel[k]||{}),nome,grupo:'SÉRIE '+ser,ordem:i,tmid:tm,fl,og,escudo:escudoTM(tm)}; });
+  if(Object.keys(u).length) await db.ref(`${RAIZ}/dados/${RX_CID}`).update(u);
+  if(!l) await db.ref(`${RAIZ}/lista/${RX_CID}`).set({nome:'Raio X · Séries A e B 2026',criado:new Date().toISOString()});
+}
+function rxLado(S,ord){
+  const bloco=ser=>{ const ks=ord.filter(k=>S[k].grupo==='SÉRIE '+ser);
+    return `<div class="blk"><h4>SÉRIE ${ser}</h4><div class="gr5">${ks.map(k=>{ const s=S[k], nd=Object.keys(s.destaques||{}).length, np=principais(s).length, n=Object.values(s.convocados||{}).filter(c=>!c.oculto&&(c.cat||'elenco')==='elenco').length;
+      return `<div class="sel${k===SEL?' on':''}" onclick="abrirSel('${k}')" title="${esc(s.nome)}${n?' · '+n+' no elenco':' · elenco ainda não carregado'}${s.resp?' · '+esc(s.resp):''}"><img src="${esc(s.escudo||'')}" alt="" onerror="this.style.visibility='hidden'"><span class="n">${esc(s.nome)}</span><span class="q">${nd?`<i>${nd}</i>${np?'/'+np+'★':''}`:(n?'':'·')}</span></div>`; }).join('')}</div></div>`; };
+  document.getElementById('lado').classList.add('rx2'); return bloco('A')+bloco('B');
+}
+const RX_VER={fl:false,emp:false};
+function rxChips(todos){ const n=c=>todos.filter(x=>(x.cat||'elenco')===c).length;
+  return `<div class="rxch"><span class="on" title="Transfermarkt e/ou ogol">Elenco ${n('elenco')}</span>${n('fl')?`<span class="${RX_VER.fl?'on':''}" onclick="RX_VER.fl=!RX_VER.fl;render()" title="Contrato profissional no Footlink, mas fora do elenco do TM/ogol (geralmente base)">+ Só Footlink ${n('fl')}</span>`:''}${n('emp')?`<span class="${RX_VER.emp?'on':''}" onclick="RX_VER.emp=!RX_VER.emp;render()" title="Do clube, emprestados a outros clubes (Footlink)">+ Emprestados ${n('emp')}</span>`:''}</div>`; }
+const rxFontes=c=>[c.tmid?'TM':'',c.ogolUrl?'ogol':'',c.fl?'Footlink':''].filter(Boolean).join(', ')||'manual';
+// casar nomes entre fontes: igual sem acento, ou mesmo sobrenome + mesma inicial, ou 1 nome parecido; idade compatível (±1)
+const tokN=n=>semAc(n).replace(/[^a-z ]/g,' ').split(/\s+/).filter(Boolean);
+function lev(a,b){ const m=a.length,n=b.length; if(Math.abs(m-n)>2) return 9; const d=Array.from({length:m+1},(_,i)=>[i]); for(let j=1;j<=n;j++) d[0][j]=j;
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[m][n]; }
+function mesmoJog(a,b){
+  if(a.nasc&&b.nasc&&Math.abs(a.nasc-b.nasc)>1) return false;
+  const ta=tokN(a.nome), tb=tokN(b.nome); if(!ta.length||!tb.length) return false;
+  if(ta.join(' ')===tb.join(' ')) return true;
+  const la=ta[ta.length-1], lb=tb[tb.length-1];
+  if(ta.length>1&&tb.length>1&&la===lb&&ta[0][0]===tb[0][0]) return true;
+  if(ta.length===1&&tb.length===1) return !!(a.nasc&&b.nasc)&&lev(la,lb)<=2&&la.length>4;
+  const curto=ta.length<tb.length?ta:tb, longo=ta.length<tb.length?tb:ta;   // "Lira" × "Lira Silva" só com idade igual
+  return !!(a.nasc&&b.nasc&&a.nasc===b.nasc)&&curto.every(t=>longo.includes(t));
+}
+const TM_POS={'goleiro':'GK','zagueiro':'CB','lateral dir.':'RB','lateral esq.':'LB','volante':'DM','meia central':'CM','meia ofensivo':'AM','meia direita':'RM','meia esquerda':'LM','ponta direita':'RW','ponta esquerda':'LW','centroavante':'CF','seg. atacante':'SS','segundo atacante':'SS'};
+const FL_POS={'goleiro':'GK','zagueiro':'CB','lateral direito':'RB','lateral esquerdo':'LB','volante':'DM','meio-campo':'CM','meia':'AM','meia-atacante':'AM','extremo':'RW','atacante':'CF','centroavante':'CF'};
+const OG_POS={'goleiro':'G','defensor':'D','meia':'M','atacante':'F'};
+const letraPos=c=>({GK:'G',CB:'D',RB:'D',LB:'D',DM:'M',CM:'M',AM:'M',RM:'M',LM:'M',RW:'F',LW:'F',CF:'F',SS:'F'})[c]||null;
+let _FL=null;
+async function rxFootlink(){ if(_FL) return _FL; const r=await fetch('https://henriquesimoessilva3-png.github.io/RANKING/data/footlink.json?v='+Date.now().toString(36).slice(0,-4)); _FL=await r.json(); return _FL; }
+async function rxTM(tm){
+  const r=await extPedido({tipo:'baixar',url:`https://www.transfermarkt.com.br/x/kader/verein/${tm}/saison_id/2025/plus/1`,como:'json'},60000);
+  const d=new DOMParser().parseFromString(r.texto||'','text/html');
+  return [...d.querySelectorAll('table.items > tbody > tr')].map(tr=>{ const td=[...tr.querySelectorAll(':scope > td')]; const a=tr.querySelector('td.hauptlink a'); if(!a) return null;
+    const id=(a.getAttribute('href').match(/spieler\/(\d+)/)||[])[1]; const posT=semAc((tr.querySelector('table.inline-table tr:last-child td')||{}).textContent||'').trim();
+    const dob=((td[2]||{}).textContent||'').match(/(\d{2})\/(\d{2})\/(\d{4})/); const alt=((td[4]||{}).textContent||'').match(/(\d),(\d{2})/);
+    const pe={direito:'Direita',esquerdo:'Esquerda',ambidestro:'Ambas'}[semAc((td[5]||{}).textContent||'').trim()]||null;
+    const ct=((td[8]||{}).textContent||'').match(/\d{2}\/\d{2}\/\d{4}/); const img=tr.querySelector('img.bilderrahmen-fixed');
+    const posD=TM_POS[posT]||null;
+    return {pid:'tm'+id,tmid:id,nome:a.textContent.trim(),num:+((td[0]||{}).textContent||'').trim()||null,posD,pos:letraPos(posD)||'M',dn:dob?dob[0]:null,nasc:dob?+dob[3]:null,
+      alt:alt?+(alt[1]+alt[2]):null,pe,contratoTM:ct?ct[0]:null,tmUrl:`https://www.transfermarkt.com.br/x/profil/spieler/${id}`,foto:img&&(img.getAttribute('data-src')||img.getAttribute('src'))||null};
+  }).filter(Boolean);
+}
+async function rxOgol(slug){
+  const r=await extPedido({tipo:'baixar',url:`https://www.ogol.com.br/equipe/${slug}/plantel`,como:'json'},60000);
+  const d=new DOMParser().parseFromString(r.texto||'','text/html'), out=[]; let sec=null;
+  d.querySelectorAll('div.section, div.staff').forEach(el=>{ if(el.classList.contains('section')){ sec=semAc(el.textContent.trim()); return; } if(!OG_POS[sec]) return;
+    const a=el.querySelector('.name a[href*="/jogador/"]'); if(!a) return; const h=a.getAttribute('href').split('?')[0];
+    const idade=+((el.querySelector('.name')||{}).textContent||'').match(/(\d+)\s*anos/)?.[1]||null;
+    out.push({pid:'og'+(h.match(/(\d+)$/)||[])[1],nome:a.textContent.trim(),num:+((el.querySelector('.number')||{}).textContent||'').trim()||null,pos:OG_POS[sec],nasc:idade?new Date().getFullYear()-idade:null,ogolUrl:'https://www.ogol.com.br'+h}); });
+  return out;
+}
+async function rxCarregar(k){
+  const s=D.selecoes[k]; logJ(`${s.nome}…`);
+  const [tm,og,fl]=await Promise.all([rxTM(s.tmid).catch(e=>{ logJ('  TM: '+e.message); return []; }),rxOgol(s.og).catch(e=>{ logJ('  ogol: '+e.message); return []; }),rxFootlink().catch(e=>{ logJ('  Footlink: '+e.message); return {jogadores:[]}; })]);
+  const L=tm.map(x=>({...x,cat:'elenco'}));
+  og.forEach(o=>{ const m=L.find(x=>mesmoJog(x,o)); if(m){ m.ogolUrl=o.ogolUrl; if(!m.num) m.num=o.num; } else L.push({...o,cat:'elenco'}); });
+  const fls=(fl.jogadores||[]).filter(j=>j.clube_footlink===s.fl||(j.aba==='Emprestados'&&j.clube_footlink===s.fl));
+  const ano=new Date().getFullYear(); let soFL=0, emp=0;
+  fls.forEach(j=>{ const f={nome:j.nome_completo||j.nome,nasc:+j.idade?ano-(+j.idade):null}; const f2={nome:j.nome,nasc:f.nasc};
+    const fora=j.aba==='Emprestados';  // do clube, jogando em outro
+    const ctt=fora?j.fim_contrato:(j.contrato_efetivo||j.fim_contrato);
+    const info={link:j.link_footlink,contrato:ctt||null,emprestado:!!j.emprestado,cedente:j.cedente_clube||null,cedenteFim:j.cedente_fim_contrato||null,aba:j.aba};
+    const m=L.find(x=>mesmoJog(x,f2)||mesmoJog(x,f));
+    if(m){ m.fl=info; m.contrato=ctt||m.contratoTM||null; if(!m.foto&&j.foto) m.foto=j.foto; if(fora) m.cat='emp'; return; }
+    const posD=FL_POS[semAc(j.posicao||'')]||null;
+    L.push({pid:'fl'+((j.link_footlink||'').match(/(\d+)$/)||[])[1],nome:j.nome,posD,pos:letraPos(posD)||'M',nasc:f.nasc,foto:j.foto||null,fl:info,contrato:ctt||null,cat:fora?'emp':'fl'}); fora?emp++:soFL++; });
+  L.forEach(x=>{ if(!x.contrato&&x.contratoTM) x.contrato=x.contratoTM; delete x.contratoTM; Object.keys(x).forEach(f=>x[f]===undefined&&delete x[f]); });
+  // mantém o que a equipe editou/incluiu
+  const conv={}; L.forEach(x=>{ const old=(s.convocados||{})[x.pid]; conv[x.pid]=old&&old.editado?{...x,...old}:x; });
+  Object.values(s.convocados||{}).forEach(o=>{ if(o.manual||(o.editado&&!conv[o.pid])) conv[o.pid]=o; });
+  await db.ref(`${RAIZ}/dados/${RX_CID}/selecoes/${k}/convocados`).set(conv);
+  await db.ref(`${RAIZ}/dados/${RX_CID}/selecoes/${k}/atualizado`).set(new Date().toISOString());
+  logJ(`  TM ${tm.length} · ogol ${og.length} · Footlink ${fls.length} → elenco ${L.filter(x=>x.cat==='elenco').length}, só Footlink ${soFL}, emprestados ${emp}`);
+}
+async function rxAtualizar(todos){
+  if(!await checarExtensao()) return alert('Precisa da extensão BFR Relatório Jogadores neste Chrome.');
+  const ids=todos?ordemSel():(SEL?[SEL]:[]); if(!ids.length) return;
+  if(todos&&!confirm(`Atualizar o elenco dos ${ids.length} times (Transfermarkt + ogol + Footlink)? Leva alguns minutos.`)) return;
+  jan(`<h3>Elencos</h3><div class="log" id="jlog"></div><div class="rod"><button onclick="fecharJan()">Fechar</button></div>`);
+  for(const k of ids){ try{ await rxCarregar(k); }catch(e){ logJ('  erro: '+e.message); } }
+  logJ('Pronto.');
 }
 function trocarPos(k,pid,v){ atualizar({[`selecoes/${k}/posicoes/${pid}`]:v,[`selecoes/${k}/campo/${pid}`]:null}); }
 function irSel(d){ const o=ordemSel(); const i=o.indexOf(SEL); if(i<0) return; abrirSel(o[(i+d+o.length)%o.length]); }
