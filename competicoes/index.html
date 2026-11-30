@@ -390,7 +390,7 @@ const FLAG_FIX={EN:'gb-eng',WA:'gb-wls',SX:'gb-sct',NI:'gb-nir'};
 const bandeira=s=>s&&s.escudo?s.escudo:s&&s.a2?`https://flagcdn.com/w320/${(FLAG_FIX[s.a2]||s.a2).toLowerCase()}.png`:'';
 function ordemSel(){
   const S=(D&&D.selecoes)||{};
-  return Object.keys(S).sort((a,b)=>(S[a].grupo||'').localeCompare(S[b].grupo||'')||(S[a].ordem??99)-(S[b].ordem??99)||(S[a].nome||'').localeCompare(S[b].nome||''));
+  return Object.keys(S).sort((a,b)=>(S[a].grupo||'').localeCompare(S[b].grupo||'')||(RX?0:(S[a].ordem??99)-(S[b].ordem??99))||(S[a].nome||'').localeCompare(S[b].nome||'','pt'));
 }
 const POS_PT={G:'GOL',D:'DEF',M:'MEI',F:'ATA'};
 const ORDEM_POS={G:0,D:1,M:2,F:3};
