@@ -212,7 +212,7 @@ function execucao(tipo){ let res=0,com=0; opsDe(tipo).forEach(([id,o])=>{ if(['E
 
 /* ───────── campos ───────── */
 const ed=(path,val,ph='')=>PRINT?esc(val||''):`<span contenteditable="true" data-path="${path}" data-ph="${esc(ph)}">${esc(val||'')}</span>`;
-const num=(path,val,extra='')=>PRINT?usd(val):`<span class="cifra">$</span><input class="f n" value="${val==null||val===''?'':Math.round(val).toLocaleString('pt-BR')}" placeholder="$ —" onfocus="this.value=this.value.replace(/\\D/g,'')" onchange="gravar('${path}',this.value.replace(/\\D/g,'')?+this.value.replace(/\\D/g,''):null)" ${extra}>`;
+const num=(path,val,extra='')=>PRINT?usd(val):`<span class="cifra">$</span><input class="f n" value="${val==null||val===''?'':Math.round(val).toLocaleString('pt-BR')}" placeholder="—" onfocus="this.value=this.value.replace(/\\D/g,'')" onchange="gravar('${path}',this.value.replace(/\\D/g,'')?+this.value.replace(/\\D/g,''):null)" ${extra}>`;
 const sel=(path,val,ops,extra='')=>PRINT?esc(val||''):`<select class="f" onchange="gravar('${path}',this.value)" ${extra}>${ops.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
 const pill=s=>{ const x=STATUS.find(t=>t[0]===s)||STATUS[0]; return `<span class="st-pill" style="background:${x[1]};color:${x[2]}">${esc(s||'A definir')}</span>`; };
 
@@ -253,7 +253,7 @@ function sMapa(tipo){
     const vu=valorUSD(o);
     return `<tr><td style="width:90px">${PRINT?esc(o.prio||''):`<input class="f n" style="width:56px" value="${esc(o.prio||'')}" onchange="gravar('ops/${id}/prio',+this.value||null)">`}</td>
       <td>${linhaAtleta(id,o)}</td>${tipo==='base'?`<td>${idade?idade+' anos':''}<div class="sub">${idade?'Sub-'+(idade<=17?17:idade<=20?20:23):''}</div></td>`:''}<td>${esc(a.pos||'')}</td><td>${esc(a.clube||'')}<div class="sub">${a.contrato?'contrato até '+esc(a.contrato):''}</div></td>
-      <td style="width:${tipo==='pro'?230:200}px">${jan}</td><td style="width:${tipo==='pro'?230:200}px">${st}</td><td class="n" style="width:200px">${PRINT?usd(vu):`<span class="cifra">$</span><input class="f n" value="${vu==null?'':vu.toLocaleString('pt-BR')}" placeholder="$ —" title="${a.valorEUR?'Transfermarkt: '+eur(a.valorEUR)+(a.valorData?' ('+a.valorData+')':''):'sem valor no Transfermarkt'}" onfocus="this.value=this.value.replace(/\\D/g,'')" onchange="gravar('ops/${id}/valorUSD',this.value.replace(/\\D/g,'')?+this.value.replace(/\\D/g,''):null)">`}<div class="sub">${a.valorEUR?'TM '+eur(a.valorEUR):''}</div></td>
+      <td style="width:${tipo==='pro'?230:200}px">${jan}</td><td style="width:${tipo==='pro'?230:200}px">${st}</td><td class="n" style="width:200px">${PRINT?usd(vu):`<span class="cifra">$</span><input class="f n" value="${vu==null?'':vu.toLocaleString('pt-BR')}" placeholder="—" title="${a.valorEUR?'Transfermarkt: '+eur(a.valorEUR)+(a.valorData?' ('+a.valorData+')':''):'sem valor no Transfermarkt'}" onfocus="this.value=this.value.replace(/\\D/g,'')" onchange="gravar('ops/${id}/valorUSD',this.value.replace(/\\D/g,'')?+this.value.replace(/\\D/g,''):null)">`}<div class="sub">${a.valorEUR?'TM '+eur(a.valorEUR):''}</div></td>
       <td class="n" style="width:200px">${num(`ops/${id}/teto`,o.teto)}</td>
       ${PRINT?'':`<td class="nao-imprime" style="width:110px"><div class="acoes"><button title="Ir para a ficha" onclick="document.getElementById('f_${id}').scrollIntoView({behavior:'smooth'})">ficha</button><button title="Tirar do plano" onclick="tirarOp('${id}')">✕</button></div></td>`}</tr>`; };
   const cab=`<tr><th>PRIO.</th><th>ATLETA / ANO</th>${tipo==='base'?'<th>IDADE / CATEG.</th>':''}<th>POSIÇÃO</th><th>CLUBE ATUAL</th><th>JANELA</th><th>STATUS</th><th>VALOR ESTIMADO</th><th>${tipo==='pro'?'TETO SOLICITADO':'BUDGET SOLICITADO'}</th>${PRINT?'':'<th class="nao-imprime"></th>'}</tr>`;
@@ -369,7 +369,7 @@ async function escolher(i){
   fecharJan(); enriquecer(id);
 }
 /* Transfermarkt: valor de mercado, contrato, empresário, nascimento, posição, foto. Confere o jogador (idade/clube) antes de usar. */
-const valorTM=t=>{ const m=String(t||'').replace(/\s/g,'').match(/€([\d.,]+)(mi|mil|bi)/i); if(!m) return null; const v=parseFloat(m[1].replace(',','.')); return Math.round(v*({mi:1e6,mil:1e3,bi:1e9})[m[2].toLowerCase()]); };
+const valorTM=t=>{ const m=String(t||'').replace(/\s/g,'').match(/€([\d.,]+)(mil|mi|bi)/i); if(!m) return null; const v=parseFloat(m[1].replace(',','.')); return Math.round(v*({mi:1e6,mil:1e3,bi:1e9})[m[2].toLowerCase()]); };
 async function enriquecer(id,forcar){
   if(!EXT_OK&&!await checarExtensao()) return; const o=(D.ops||{})[id]; if(!o) return; const a=o.atleta||{}; let tm=a.tmid||((a.tmUrl||'').match(/spieler\/(\d+)/)||[])[1];
   try{
@@ -386,7 +386,7 @@ async function enriquecer(id,forcar){
     if(a.nasc&&anoTM&&Math.abs(a.nasc-anoTM)>1&&!forcar){ alert(`Transfermarkt achou ${info['Nome completo']||a.nome} nascido em ${anoTM}, mas o atleta é de ${a.nasc}. Não usei — confira o jogador (↻ na ficha força).`); return; }
     const mv=(d.querySelector('.data-header__market-value-wrapper')||{}).textContent||''; const vd=(mv.match(/\d{2}\/\d{2}\/\d{4}/)||[])[0];
     const u={tmid:String(tm),tmUrl:'https://www.transfermarkt.com.br/x/profil/spieler/'+tm,nomeCompleto:a.nomeCompleto||info['Nome completo']||null,dn:dn?dn[0]:a.dn||null,nasc:anoTM||a.nasc||null,
-      pos:(info['Posição']||'').replace(/^.*-\s*/,'')||a.pos||null,clube:info['Clube atual']||a.clube||null,agente:info['Empresários']||info['Empresário']||a.agente||null,nac:info['Nacionalidade']||a.nac||null,
+      pos:(info['Posição']||'').split(' - ').pop().trim()||a.pos||null,clube:info['Clube atual']||a.clube||null,agente:info['Empresários']||info['Empresário']||a.agente||null,nac:info['Nacionalidade']||a.nac||null,
       pe:info['Pé']||null,valorEUR:valorTM(mv),valorData:vd?'Transfermarkt, '+vd:null,foto:a.foto||((d.querySelector('img.data-header__profile-image')||{}).src)||null};
     const ctTM=info['Contrato até']&&info['Contrato até']!=='-'?info['Contrato até']:null;
     if(!(a.contrato&&a.contratoFonte==='Footlink')){ // Footlink tem prioridade para quem joga no Brasil
