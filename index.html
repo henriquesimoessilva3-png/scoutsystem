@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-versao" content="2026-11-30 15:10"><!-- AO PUBLICAR MUDANÇA, TROQUE ESTA DATA-HORA: as abas abertas mostram o aviso de versão nova -->
+<meta name="app-versao" content="2026-11-30 18:50"><!-- AO PUBLICAR MUDANÇA, TROQUE ESTA DATA-HORA: as abas abertas mostram o aviso de versão nova -->
 <title>Scout System 2026</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -648,7 +648,7 @@ body{font-family:var(--t-font);background:var(--t-bg);color:var(--t-txt);-webkit
 .nv-tool{flex-shrink:0}
 /* tudo numa linha: abaixo de 1900px os ícones dos atalhos saem; abaixo de 1500px, os da barra principal também */
 @media(max-width:1900px){.nv-tool .nv-ic{display:none}.nv-tool{gap:0}}
-@media(max-width:1500px){.nv-tab .nv-ic{display:none}.nv-tab{padding:0 7px}.nv-tool{font-size:11px;padding:4px 6px}}
+@media(max-width:1500px){.nv-tab .nv-ic{display:none}.nv-tab{padding:0 7px}.nv-tool{font-size:10.5px;padding:4px 5px}}
 @media(max-width:1180px){.nv-top{height:auto;flex-wrap:wrap;padding:8px 14px;gap:8px}.nv-tabs{height:40px}.nv-tools{margin-left:0}}
 
 /* ── Barra de título de cada tela ── */
@@ -1295,7 +1295,8 @@ function renderNav(){
     {id:'apresentacoes',label:'Apresentações',ic:'📑',t:'Apresentações: Plano de Ação (budget, mapas de investimento, fichas e controle), com busca dos atletas nas nossas bases e PDF'},
     {id:'raiox',label:'Raio X',ic:'🔬',t:'Raio X: elencos das Séries A e B (Transfermarkt + ogol, validados no Footlink), destaques no campograma e PDF'},
     {id:'elenco',label:'Elenco 2027',ic:'🧩',t:'Planejamento de Elenco 2027: quem fica, quem sai, quem chega e a escalação (dados do SofaScore)'},
-    {id:'relatorio',label:'Player Report',ic:'📄',t:'Relatório Jogadores (mesmo conteúdo do site RANKING/relatorio-jogadores)'}];
+    {id:'relatorio',label:'Player Report',ic:'📄',t:'Relatório Jogadores (mesmo conteúdo do site RANKING/relatorio-jogadores)'},
+    {id:'sub20',label:'Sub-20',ic:'🌱',t:'Sub-20: Relatório de Transição dos atletas do Sub-20 (lista do Footlink + cadastro) e PDF'}];
   nav.innerHTML=`<div class="nv-top">
       <div class="nv-brand" onclick="switchView('cal')" title="Início">
         <span class="nv-star">★</span>
@@ -1374,6 +1375,17 @@ function apShow(on){
   else w.style.display='none';
 }
 window.addEventListener('resize',()=>{ if(currentView==='apresentacoes') apShow(true); });
+/* Sub-20 (30/11/2026, pedido do William) = sub20/ (Relatório de Transição). */
+function s2Show(on){
+  let w=document.getElementById('s2Wrap');
+  if(on&&!w){ w=document.createElement('div'); w.id='s2Wrap';
+    w.innerHTML=`<iframe id="s2Frame" src="sub20/?v=${Date.now().toString(36)}" title="Sub-20" allow="clipboard-read; clipboard-write; fullscreen" style="border:0;width:100%;height:100%;display:block;background:#cfd3d8"></iframe>`;
+    document.body.appendChild(w); }
+  if(!w) return;
+  if(on){ const nav=document.querySelector('.nav'); const top=nav?nav.getBoundingClientRect().bottom:48; w.style.cssText=`position:fixed;left:0;right:0;bottom:0;top:${top}px;z-index:50;background:#cfd3d8`; }
+  else w.style.display='none';
+}
+window.addEventListener('resize',()=>{ if(currentView==='sub20') s2Show(true); });
 /* Raio X (30/11/2026) = a mesma página competicoes/ no modo raiox (Séries A e B). */
 function rxShow(on){
   let w=document.getElementById('rxWrap');
@@ -1428,6 +1440,8 @@ function elShow(on){
 window.addEventListener('resize',()=>{ if(currentView==='elenco') elShow(true); });
 function renderViews(preserveScroll){
   const views=document.getElementById('views');
+  if(currentView==='sub20'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(false); cpShow(false); rxShow(false); apShow(false); s2Show(true); return; }
+  s2Show(false);
   if(currentView==='relatorio'){ views.innerHTML=''; cpShow(false); rxShow(false); apShow(false); loShow(false); mtShow(false); sgShow(false); elShow(false); rjShow(true); return; }
   if(currentView==='competicoes'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(false); rxShow(false); apShow(false); cpShow(true); return; }
   if(currentView==='raiox'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(false); cpShow(false); apShow(false); rxShow(true); return; }

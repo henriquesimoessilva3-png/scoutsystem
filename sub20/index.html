@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sub-20 · Relatório de Transição</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<style>
+@font-face{font-family:"BFR";font-weight:400;src:url("../lista-observacao/assets/fonts/BFRManga-Regular.otf")}
+@font-face{font-family:"BFR";font-weight:700;src:url("../lista-observacao/assets/fonts/BFRManga-Bold.otf")}
+@font-face{font-family:"BFRC";font-weight:700;src:url("../lista-observacao/assets/fonts/BFRManga-CompressedBold.otf")}
+@page{size:1920px 1080px;margin:0}
+:root{--ouro:#e8c84a;--preto:#111;--cinza:#e6e8eb;--verde:#1f7a3a;--verm:#b42318}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
+.app{position:sticky;top:0;z-index:20;background:#151a21;color:#e8ecf2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;font-size:13px}
+.app b.t{font-size:15px;margin-right:6px;letter-spacing:.5px}
+.app select,.app button{font:600 12.5px Arial;border-radius:7px;padding:6px 10px;border:1px solid #2c3542;background:#0f141a;color:#e8ecf2}
+.app button{cursor:pointer;background:#283241;border-color:#344155}
+.app button.ouro{background:var(--ouro);border-color:var(--ouro);color:#111}
+.app .esp{flex:1}.app .st{color:#8b95a5;font-size:12px}
+.aviso{background:#fff3cd;border-bottom:1px solid #e8c84a;padding:8px 14px;font-size:13px}
+.lay{display:grid;grid-template-columns:270px minmax(0,1fr);gap:12px;padding:12px}
+/* barra lateral */
+.side{background:#fff;border-radius:10px;align-self:start;position:sticky;top:58px;height:calc(100vh - 70px);display:flex;flex-direction:column;overflow:hidden}
+.side .bus{padding:8px;border-bottom:1px solid #eee;display:flex;flex-direction:column;gap:6px}
+.side input[type=search]{width:100%;padding:7px 9px;border:1px solid #ccc;border-radius:7px;font:13px Arial}
+.side .op{font-size:11.5px;color:#555;display:flex;gap:10px;align-items:center}
+.side .cad{background:var(--ouro);border:0;border-radius:7px;padding:7px;font:700 12.5px Arial;cursor:pointer}
+.side .lst{overflow-y:auto;flex:1;padding:4px 6px 10px}
+.side h4{margin:10px 6px 4px;font:700 10.5px Arial;color:#777;letter-spacing:1px;text-transform:uppercase}
+.j{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 6px;border-radius:7px;cursor:pointer}
+.j:hover{background:#f1f3f5}.j.on{background:#111;color:#fff}.j.on small{color:#bbb}
+.j img,.j .sf{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#e5e7eb}
+.j b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.j small{display:block;font-size:10.5px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.j .dot{font-size:10px;color:var(--verde)}.j.on .dot{color:var(--ouro)}
+.vazio{padding:40px;text-align:center;color:#555;font-size:15px}
+/* páginas */
+.pages{display:flex;flex-direction:column;gap:14px;align-items:center;min-width:0}
+.slide{width:1920px;height:1080px;position:relative;overflow:hidden;zoom:var(--z,.5);background:#fff url(../apresentacoes/assets/fundo.jpg) center/cover;flex-shrink:0;box-shadow:0 2px 14px rgba(0,0,0,.25)}
+.hd{position:absolute;left:190px;right:50px;top:26px;height:104px;display:flex;align-items:center;gap:22px}
+.hd:after{content:"";position:absolute;left:-140px;right:0;bottom:-6px;border-bottom:4px solid #111}
+.hd .nm{font:700 46px "BFR",Arial;text-transform:uppercase;line-height:1}
+.hd .ps{font:700 20px Arial;letter-spacing:1px;margin-top:6px;text-transform:uppercase}
+.hd .dir{margin-left:auto;margin-right:330px;text-align:right;font:700 22px "BFR",Arial;line-height:1.05;text-transform:uppercase}
+.rod{position:absolute;left:50px;right:50px;bottom:9px;font:14px Arial;color:#ddd;display:flex;justify-content:space-between}
+.cx{position:absolute;left:50px;right:50px;top:150px;bottom:52px}
+.bar{background:#111;color:#fff;font:700 19px Arial;letter-spacing:1.5px;text-transform:uppercase;padding:9px 16px}
+.bar.c{text-align:center}
+.box{background:rgba(255,255,255,.93)}
+.lb{font:700 12px Arial;letter-spacing:1.2px;color:#666;text-transform:uppercase}
+.vl{font:700 21px Arial;margin-top:3px;min-height:24px}
+[contenteditable]{outline:none;border-radius:3px;min-width:30px;display:inline-block}
+[contenteditable]:hover{background:rgba(232,200,74,.18)}
+[contenteditable]:focus{background:rgba(232,200,74,.3)}
+[contenteditable]:empty:before{content:attr(data-ph);color:#aaa;font-weight:400}
+.blk{display:block;white-space:pre-wrap}
+/* imagens (prints e fotos) */
+.im{position:relative;background:#eef0f2;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.im img{max-width:100%;max-height:100%;object-fit:contain}
+.im.cob img{width:100%;height:100%;object-fit:cover;max-width:none;max-height:none}
+.im .ph{color:#888;font:15px Arial;text-align:center;padding:20px;line-height:1.5}
+.im.sobre{outline:3px dashed var(--ouro);outline-offset:-3px}
+.im .x{position:absolute;right:6px;top:6px;background:#111;color:#fff;border-radius:50%;width:26px;height:26px;font:14px/26px Arial;text-align:center;display:none}
+.im:hover .x{display:block}
+/* capa */
+.capa{background:#000 url(../apresentacoes/assets/capa.jpg) center/cover;color:#fff;text-align:center}
+.capa .esc{position:absolute;left:50%;top:150px;transform:translateX(-50%);height:380px;filter:drop-shadow(0 0 28px rgba(255,255,255,.55))}
+.capa .t1{position:absolute;left:0;right:0;top:600px;font:700 96px "BFR",Arial;letter-spacing:1px}
+.capa .t2{position:absolute;left:0;right:0;top:720px;font:700 50px "BFR",Arial;text-transform:uppercase}
+.capa .t3{position:absolute;left:0;right:0;top:790px;font:700 34px Arial;letter-spacing:2px;text-transform:uppercase;color:#ddd}
+/* página 1 */
+.p1{display:grid;grid-template-columns:1.25fr 1fr;gap:26px;height:100%}
+.ib{display:grid;grid-template-columns:230px 1fr;gap:18px;padding:16px}
+.ib .im{height:290px}
+.ib .gr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px 18px;align-content:start}
+.ib .gr .w2{grid-column:span 2}
+.dirc{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-content:start}
+.pos{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:14px}
+.campo{position:relative;width:150px;height:210px;background:#2f7d3b;border:2px solid #fff;border-radius:4px}
+.campo:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid rgba(255,255,255,.7)}
+.campo:after{content:"";position:absolute;left:35px;right:35px;bottom:0;height:34px;border:2px solid rgba(255,255,255,.7);border-bottom:0}
+.campo i{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;background:rgba(255,255,255,.35)}
+.campo i.p1{background:#111}.campo i.p2{background:#f3f3f3}.campo i.p3{background:#9aa}
+.pl{display:flex;flex-direction:column;gap:8px}
+.pl .lb{display:flex;align-items:center;gap:6px}.pl .lb i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #333}
+.pl select{font:700 18px Arial;border:1px solid #ddd;border-radius:6px;padding:4px 6px;background:#fff;width:100%}
+.pe{display:flex;gap:10px;margin-top:8px}.pe span{flex:1;text-align:center;border:2px solid #111;border-radius:8px;padding:8px 0;font:700 16px Arial;cursor:pointer}.pe span.on{background:#111;color:#fff}
+.links a{display:block;font:15px Arial;color:#1a4fd1;margin:4px 0;word-break:break-all}
+/* contrato */
+.p3{display:grid;grid-template-columns:1fr 420px;gap:26px;height:100%}
+.nt{width:100%;border-collapse:collapse;font:17px Arial}
+.nt th{text-align:left;font:700 13px Arial;letter-spacing:1px;color:#666;padding:8px 10px;border-bottom:2px solid #111}
+.nt td{padding:9px 10px;border-bottom:1px solid #ddd;vertical-align:top}
+.nt td a{color:#1a4fd1;word-break:break-all}
+/* análise */
+.p4{display:grid;grid-template-rows:auto auto 1fr auto;gap:14px;height:100%}
+.top4{display:grid;grid-template-columns:1fr 1.6fr;gap:22px}
+.stars{display:flex;gap:6px;justify-content:center;font-size:44px;line-height:1;cursor:pointer;user-select:none}
+.stars span{color:#ccc}.stars span.on{color:var(--ouro);text-shadow:0 0 1px #8a6d00}
+.pil{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.pc{display:flex;flex-direction:column}
+.pc .bar{text-align:center;font-size:17px}
+.pc .co{display:grid;grid-template-columns:1fr 92px 1fr;gap:8px;padding:10px;align-items:start;flex:1}
+.pc .fo,.pc .fr{font:18px Arial;line-height:1.45}
+.pc .tt{font:700 12px Arial;letter-spacing:1px;padding:3px 6px;border-radius:4px;color:#fff;display:inline-block;margin-bottom:4px}
+.pc .fo .tt{background:var(--verde)}.pc .fr .tt{background:var(--verm)}
+.don{width:92px;height:92px;border-radius:50%;position:relative;margin-top:16px}
+.don:after{content:"";position:absolute;inset:20px;border-radius:50%;background:#fff}
+.don b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;font:700 15px Arial}
+.conc{font:18px/1.5 Arial;padding:14px 18px}
+.toolbar-img{font-size:12px;color:#666;text-align:center;margin-top:-6px}
+/* janela de cadastro */
+.jan{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:100}
+.jan.on{display:flex}
+.jan .bx{background:#fff;border-radius:12px;padding:18px;width:min(560px,94vw)}
+.jan h3{margin:0 0 12px}.jan label{display:block;font:700 11px Arial;color:#666;margin:8px 0 3px;text-transform:uppercase;letter-spacing:.8px}
+.jan input,.jan select{width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:8px;font-size:14px}
+.jan .lin2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jan .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.jan button{padding:8px 14px;border-radius:8px;border:1px solid #bbb;background:#fff;font:700 13px Arial;cursor:pointer}
+.jan button.ouro{background:var(--ouro);border-color:var(--ouro)}
+@media print{
+  body{background:#fff}.app,.aviso,.side,.toolbar-img,.im .x,.nao-imprime{display:none!important}
+  .lay{display:block;padding:0}.pages{display:block}
+  .slide{zoom:1!important;box-shadow:none;break-after:page;page-break-after:always}
+  [contenteditable]:empty:before{content:""}[contenteditable]:hover{background:none}
+  .im .ph{visibility:hidden}.im{background:transparent}
+  .pl select{border:0;appearance:none;-webkit-appearance:none;padding:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <b class="t">SUB-20 · RELATÓRIO DE TRANSIÇÃO</b>
+  <span class="st">Eu sou:</span><select id="selEu" onchange="EU=this.value;try{localStorage.setItem('cp_eu',EU)}catch(e){}"></select>
+  <span class="esp"></span>
+  <button id="btTM" onclick="puxarTM(true)" title="Puxa do Transfermarkt: nascimento, altura, pé, nacionalidade, empresário e valor de mercado">↻ Transfermarkt</button>
+  <button class="ouro" onclick="pdf()">Gerar PDF</button>
+  <span class="st" id="stBanco">conectando…</span>
+</div>
+<div id="avisos"></div>
+<div class="lay">
+  <aside class="side">
+    <div class="bus">
+      <input type="search" id="q" placeholder="Buscar atleta…" oninput="lista()">
+      <div class="op"><label><input type="checkbox" id="soJovem" checked onchange="lista()"> só até 21 anos</label><label><input type="checkbox" id="soRel" onchange="lista()"> com relatório</label></div>
+      <button class="cad" onclick="abrirCad()">＋ Cadastrar atleta</button>
+    </div>
+    <div class="lst" id="lst"><div class="vazio" style="padding:20px;font-size:13px">Carregando atletas do Footlink…</div></div>
+  </aside>
+  <main class="pages" id="pages"><div class="vazio">Escolha um atleta na lista ao lado para abrir o relatório.</div></main>
+</div>
+<div class="jan" id="jan" onclick="if(event.target===this)fecharCad()"><div class="bx">
+  <h3 id="janT">Cadastrar atleta</h3>
+  <label>Apelido (como é chamado)</label><input id="cNome">
+  <label>Nome completo</label><input id="cComp">
+  <div class="lin2"><div><label>Data de nascimento</label><input id="cDn" placeholder="dd/mm/aaaa"></div><div><label>Posição</label><select id="cPos"></select></div></div>
+  <div class="lin2"><div><label>Contrato até</label><input id="cCt" placeholder="dd/mm/aaaa"></div><div><label>Categoria</label><select id="cCat"><option>Sub-20</option><option>Sub-17</option><option>Sub-15</option><option>Profissional</option></select></div></div>
+  <label>Link do Footlink ou do Transfermarkt (opcional)</label><input id="cLink" placeholder="https://…">
+  <div class="bt"><button id="cDel" style="margin-right:auto;display:none;color:#b42318" onclick="ocultarAtleta()">Tirar da lista</button><button onclick="fecharCad()">Cancelar</button><button class="ouro" onclick="salvarCad()">Salvar</button></div>
+</div></div>
+<script>
+const FIREBASE_CONFIG={apiKey:"AIzaSyBi4pOl1hkP8t-NcIMAhYuTGWtMcm290HE",authDomain:"scout-system-2026.firebaseapp.com",databaseURL:"https://scout-system-2026-default-rtdb.firebaseio.com",projectId:"scout-system-2026",storageBucket:"scout-system-2026.firebasestorage.app"};
+const EXT_ID='ohjijihiclegbdhbpphaofkjicenplla';
+const RAIZ='sub20';
+const SCOUTS=['William','Cristian','Gabriel','Humberto','Juninho','Rodrigo','Pedro','Brunno','Grimaldi','Henrique'];
+const POSICOES=['Goleiro','Lateral direito','Zagueiro','Lateral esquerdo','Volante','Meio-campo','Meia','Meia-atacante','Extremo direito','Extremo esquerdo','Extremo','Atacante','Centroavante'];
+// posição no campinho (x%, y% — ataque para cima)
+const XY={'Goleiro':[50,92],'Lateral direito':[84,70],'Zagueiro':[50,76],'Lateral esquerdo':[16,70],'Volante':[50,60],'Meio-campo':[50,50],'Meia':[50,42],'Meia-atacante':[50,32],'Extremo direito':[84,26],'Extremo esquerdo':[16,26],'Extremo':[84,26],'Atacante':[50,16],'Centroavante':[50,12]};
+const ORDEM=['Goleiro','Lateral direito','Lateral esquerdo','Zagueiro','Volante','Meio-campo','Meia','Meia-atacante','Extremo','Atacante','Centroavante'];
+const PILARES=[['tecnico','TÉCNICO'],['tatico','TÁTICO'],['fisico','FÍSICO'],['mental','MENTAL']];
+let db=null, EU='', FL=[], CAD={}, OCULTOS={}, RELS={}, AT=null, R=null, _ouv=null, EXT_OK=false;
+try{ EU=localStorage.getItem('cp_eu')||''; AT=localStorage.getItem('s20_at')||null; }catch(e){}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const semAc=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const hoje=()=>new Date().toLocaleDateString('pt-BR');
+const idadeDe=dn=>{ const m=String(dn||'').match(/(\d{2})\/(\d{2})\/(\d{4})/); if(!m) return null; const n=new Date(+m[3],+m[2]-1,+m[1]), h=new Date(); let i=h.getFullYear()-n.getFullYear(); if(h<new Date(h.getFullYear(),n.getMonth(),n.getDate())) i--; return i; };
+const eur=v=>v?(+v).toLocaleString('pt-BR'):'';
+const valorTM=t=>{ const m=String(t||'').replace(/\s/g,'').match(/€([\d.,]+)(mil|mi|bi)/i); if(!m) return null; const v=parseFloat(m[1].replace(',','.')); return Math.round(v*({mi:1e6,mil:1e3,bi:1e9})[m[2].toLowerCase()]); };
+const posFL=p=>({'Lateral Direito':'Lateral direito','Lateral Esquerdo':'Lateral esquerdo'})[p]||p||'';
+
+/* ───────── atletas: Footlink (Botafogo) + cadastrados aqui ───────── */
+function atletas(){
+  const L=FL.filter(j=>j.clube_footlink==='Botafogo').map(j=>{ const id='fl'+((j.link_footlink||'').match(/(\d+)$/)||[])[1];
+    return {id,nome:j.nome,nomeCompleto:j.nome_completo,idade:+j.idade||null,pos:posFL(j.posicao),contrato:j.contrato_efetivo||j.fim_contrato||'',emprestado:j.emprestado,cedente:j.cedente_clube||'',foto:j.foto||'',flLink:j.link_footlink,fonte:'Footlink'}; })
+    .filter(a=>a.pos);   // sem posição = comissão técnica
+  Object.entries(CAD).forEach(([id,c])=>{ const i=L.findIndex(a=>a.id===id); const a={id,...c,idade:idadeDe(c.dn)||c.idade||null,fonte:'cadastro'}; if(i>=0) L[i]={...L[i],...c,fonte:'Footlink'}; else L.push(a); });
+  return L.filter(a=>!OCULTOS[a.id]); }
+const atual=()=>atletas().find(a=>a.id===AT);
+function lista(){
+  const q=semAc(document.getElementById('q').value), jov=document.getElementById('soJovem').checked, rel=document.getElementById('soRel').checked;
+  let L=atletas().filter(a=>(!q||semAc(a.nome+' '+(a.nomeCompleto||'')).includes(q))&&(!jov||!a.idade||a.idade<=21||a.fonte==='cadastro'||RELS[a.id])&&(!rel||RELS[a.id]));
+  const g={}; L.forEach(a=>{ const p=ORDEM.includes(a.pos)?a.pos:(/extremo/i.test(a.pos)?'Extremo':a.pos||'Outros'); (g[p]=g[p]||[]).push(a); });
+  const ks=Object.keys(g).sort((x,y)=>(ORDEM.indexOf(x)+1||99)-(ORDEM.indexOf(y)+1||99));
+  document.getElementById('lst').innerHTML=ks.length?ks.map(p=>`<h4>${esc(p)} · ${g[p].length}</h4>`+g[p].sort((x,y)=>(x.idade||0)-(y.idade||0)||x.nome.localeCompare(y.nome)).map(a=>`<div class="j${a.id===AT?' on':''}" onclick="abrir('${a.id}')" title="${esc(a.nomeCompleto||a.nome)}">
+      ${a.foto?`<img src="${esc(a.foto)}" alt="" onerror="this.outerHTML='<div class=sf></div>'">`:'<div class="sf"></div>'}
+      <div><b>${esc(a.nome)}</b><small>${a.idade?a.idade+' anos':''}${a.contrato?' · até '+esc(a.contrato):''}${a.emprestado?' · emprestado':''}${a.fonte==='cadastro'?' · cadastrado':''}</small></div>
+      <span class="dot" title="${RELS[a.id]?'tem relatório':''}">${RELS[a.id]?'●':''}</span></div>`).join('')).join(''):'<div class="vazio" style="padding:20px;font-size:13px">Nenhum atleta.</div>';
+}
+
+/* ───────── Firebase ───────── */
+async function iniciar(){
+  document.getElementById('selEu').innerHTML='<option value="">—</option>'+SCOUTS.map(n=>`<option${n===EU?' selected':''}>${n}</option>`).join('');
+  document.getElementById('cPos').innerHTML=POSICOES.map(p=>`<option>${p}</option>`).join('');
+  try{ firebase.initializeApp(FIREBASE_CONFIG); await firebase.auth().signInAnonymously(); db=firebase.database();
+    db.ref(RAIZ+'/atletas').on('value',s=>{ CAD=s.val()||{}; lista(); if(AT&&!R) abrir(AT); });
+    db.ref(RAIZ+'/ocultos').on('value',s=>{ OCULTOS=s.val()||{}; lista(); });
+    db.ref(RAIZ+'/indice').on('value',s=>{ RELS=s.val()||{}; lista(); });
+    document.getElementById('stBanco').textContent='● salvo';
+  }catch(e){ document.getElementById('stBanco').textContent='sem conexão: '+e.message; }
+  try{ FL=(await (await fetch('https://henriquesimoessilva3-png.github.io/RANKING/data/footlink.json?v='+Date.now().toString(36).slice(0,-3))).json()).jogadores||[]; }catch(e){ FL=[]; }
+  lista(); if(AT) abrir(AT);
+  checarExtensao();
+}
+function abrir(id){ if(_ouv) _ouv.off(); AT=id; try{localStorage.setItem('s20_at',id)}catch(e){} R=null; lista();
+  if(!db) return; _ouv=db.ref(`${RAIZ}/rel/${id}`); let pri=true; _ouv.on('value',s=>{ R=s.val()||{}; agendar(); if(pri){ pri=false; if(!R.tm&&EXT_OK) puxarTM(false); } }); }
+const P=p=>db.ref(`${RAIZ}/rel/${AT}/${p}`);
+async function gravar(p,v){ try{ await P(p).set(v===undefined||v===''?null:v); await marcar(); }catch(e){ alert('Não deu para gravar: '+e.message); } }
+async function atualizar(o){ try{ await P('').update(o); await marcar(); }catch(e){ alert('Não deu para gravar: '+e.message); } }
+async function marcar(){ const a=atual()||{}; await db.ref(`${RAIZ}/rel/${AT}/meta`).update({atualizado:hoje(),por:EU||null}); if(!RELS[AT]) await db.ref(`${RAIZ}/indice/${AT}`).set({nome:a.nome||'',em:hoje()}); }
+let _ag=null; function agendar(){ clearTimeout(_ag); _ag=setTimeout(()=>{ const a=document.activeElement; if(a&&a.closest&&a.closest('.pages')&&(a.isContentEditable||/INPUT|SELECT|TEXTAREA/.test(a.tagName))){ agendar(); return; } render(); },120); }
+document.addEventListener('focusout',e=>{ const el=e.target; if(el&&el.dataset&&el.dataset.path&&el.isContentEditable){ const v=el.innerText.replace(/\n+$/,''); if(v!==(el.dataset.v||'')) gravar(el.dataset.path,v); } });
+
+/* ───────── campos ───────── */
+// valor mostrado = o que foi escrito aqui > Transfermarkt > Footlink/cadastro
+const V=(k)=>{ const a=atual()||{}, t=(R&&R.tm)||{}; const v=R&&R[k]; if(v!=null&&v!=='') return v;
+  const dnv=(R&&R.dn)||a.dn||t.dn||'';
+  const aut={nomeCompleto:a.nomeCompleto||t.nomeCompleto,dn:a.dn||t.dn,idade:(idadeDe(dnv)||a.idade||'')+'',nac:t.nac||(a.fonte==='Footlink'?'Brasil':''),contrato:a.contrato||t.contrato,emprestadoPor:a.emprestado?a.cedente:'',agente:t.agente,pos1:a.pos||t.pos,altura:t.altura,pe:t.pe,valor:t.valorEUR?eur(t.valorEUR):'',valorFonte:t.valorEUR?'Transfermarkt'+(t.valorData?', '+t.valorData:''):'',
+    tmLink:t.tmUrl,fl:a.flLink,ogol:'https://www.ogol.com.br/pesquisa?search_txt='+encodeURIComponent(a.nome||''),foto:a.foto||t.foto,capa1:'RELATÓRIO DE TRANSIÇÃO',capa3:((R&&R.pos1)||a.pos||'')+' I SAF BOTAFOGO SUB20',capa2:(a.nomeCompleto?`${a.nomeCompleto} (${a.nome})`:a.nome||''),pos:a.pos||''};
+  if(k==='idade') return aut.idade==='null'?'':aut.idade; return aut[k]??''; };
+const ed=(k,ph='',cls='')=>{ const v=V(k); return `<span class="${cls}" contenteditable="true" data-path="${k}" data-v="${esc(v)}" data-ph="${esc(ph)}">${esc(v)}</span>`; };
+const im=(k,ph,cls='')=>{ const v=k==='foto'?V('foto'):(R&&R[k]); return `<div class="im ${cls}" data-img="${k}" onclick="escolherImg('${k}')" onmouseenter="SOBRE='${k}'" onmouseleave="SOBRE=null">${v?`<img src="${esc(v)}" alt=""><span class="x nao-imprime" title="Tirar" onclick="event.stopPropagation();gravar('${k}',null)">✕</span>`:`<div class="ph">${ph}<br><small>clique, arraste ou passe o mouse e cole (Cmd+V)</small></div>`}</div>`; };
+const cab=a=>`<div class="hd"><div><div class="nm">${esc(a.nome)}</div><div class="ps">${esc(V('pos1')||a.pos)} | SAF BOTAFOGO SUB20</div></div><div class="dir">PLAYER<br>REPORT</div></div>`;
+const rod=n=>`<div class="rod"><span>SAF BOTAFOGO · Relatório de Transição</span><span>Última atualização: ${esc((R.meta||{}).atualizado||hoje())}${(R.meta||{}).por?' · '+esc(R.meta.por):''}</span><span>${n}</span></div>`;
+
+function render(){
+  const pg=document.getElementById('pages'); const a=atual();
+  if(!a||!R){ pg.innerHTML='<div class="vazio">Escolha um atleta na lista ao lado para abrir o relatório.</div>'; return; }
+  const p1=V('pos1'),p2=R.pos2||'',p3=R.pos3||'';
+  const dots=[[p1,'p1'],[p2,'p2'],[p3,'p3']].filter(x=>XY[x[0]]).map(([p,c])=>`<i class="${c}" style="left:${XY[p][0]}%;top:${XY[p][1]}%"></i>`).join('');
+  const selP=(k,v)=>`<select onchange="gravar('${k}',this.value)"><option value="">—</option>${POSICOES.map(p=>`<option${p===v?' selected':''}>${p}</option>`).join('')}</select>`;
+  const pe=semAc(V('pe'));
+  const lk=(k,t)=>{ const u=V(k); return u?`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${t}:</b> ${esc(u)}</a>`:''; };
+  const N=R.noticias||{};
+  const est=+R.estrelas||0;
+  const pilar=([k,t])=>{ const f=(R[k+'_f']||'').split('\n').filter(x=>x.trim()).length, r=(R[k+'_r']||'').split('\n').filter(x=>x.trim()).length, tot=f+r, pc=tot?Math.round(f/tot*100):0;
+    return `<div class="pc box"><div class="bar">${t}</div><div class="co">
+      <div class="fo"><span class="tt">FORÇAS</span>${ed(k+'_f','uma por linha','blk')}</div>
+      <div class="don" style="background:${tot?`conic-gradient(var(--verde) 0 ${pc}%,var(--verm) ${pc}% 100%)`:'#ddd'}"><b>${tot?pc+'%':''}</b></div>
+      <div class="fr"><span class="tt">FRAQUEZAS</span>${ed(k+'_r','uma por linha','blk')}</div></div></div>`; };
+  pg.innerHTML=`
+  <section class="slide capa"><img class="esc" src="../apresentacoes/assets/escudo.png" alt="">
+    <div class="t1">${ed('capa1','RELATÓRIO DE TRANSIÇÃO')}</div>
+    <div class="t2">${ed('capa2')}</div><div class="t3">${ed('capa3',(V('pos1')||'POSIÇÃO')+' I SAF BOTAFOGO SUB20')}</div></section>
+
+  <section class="slide">${cab(a)}<div class="cx"><div class="p1">
+    <div style="display:flex;flex-direction:column;gap:16px;min-height:0">
+      <div class="box"><div class="bar">Informações básicas</div><div class="ib">${im('foto','Foto do atleta','cob')}
+        <div class="gr">
+          <div class="w2"><div class="lb">Nome completo</div><div class="vl">${ed('nomeCompleto')}</div></div>
+          <div><div class="lb">Idade</div><div class="vl">${ed('idade')}</div></div>
+          <div><div class="lb">D.N.</div><div class="vl">${ed('dn','dd/mm/aaaa')}</div></div>
+          <div><div class="lb">Nacionalidade</div><div class="vl">${ed('nac')}</div></div>
+          <div><div class="lb">Passaporte</div><div class="vl">${ed('passaporte','—')}</div></div>
+          <div><div class="lb">Contrato até</div><div class="vl">${ed('contrato')}</div></div>
+          <div><div class="lb">Emprestado por</div><div class="vl">${ed('emprestadoPor','—')}</div></div>
+          <div><div class="lb">Agente</div><div class="vl">${ed('agente','—')}</div></div>
+          <div><div class="lb">Recomendação</div><div class="vl">${ed('recomendacao','—')}</div></div>
+          <div class="w2"><div class="lb">Solicitação</div><div class="vl">${ed('solicitacao','—')}</div></div>
+        </div></div></div>
+      <div class="box" style="flex:1;display:flex;flex-direction:column;min-height:0"><div class="bar">Carreira</div>${im('carreira','Print da carreira (contratos no BID)','" style="flex:1;margin:10px')}</div>
+    </div>
+    <div class="dirc">
+      <div class="box" style="grid-column:span 2"><div class="bar">Posições</div><div class="pos"><div class="campo">${dots}</div>
+        <div class="pl"><div><div class="lb"><i style="background:#111"></i>Pos 1</div>${selP('pos1',p1)}</div><div><div class="lb"><i style="background:#f3f3f3"></i>Pos 2</div>${selP('pos2',p2)}</div><div><div class="lb"><i style="background:#9aa"></i>Pos 3</div>${selP('pos3',p3)}</div></div></div></div>
+      <div class="box"><div class="bar">Altura</div><div style="padding:14px;font:700 30px Arial">${ed('altura','— cm')}</div></div>
+      <div class="box"><div class="bar">Pé dominante</div><div style="padding:10px 14px"><div class="pe nao-imprime-x">${['Esquerdo','Direito','Ambos'].map(p=>`<span class="${semAc(p)===pe||(p==='Ambos'&&/amb/.test(pe))?'on':''}" onclick="gravar('pe','${p}')">${p}</span>`).join('')}</div></div></div>
+      <div class="box"><div class="bar">Valor de mercado</div><div style="padding:12px 14px"><div style="font:700 28px Arial">EUR ${ed('valor','—')}</div><div style="font:13px Arial;color:#666;margin-top:6px">Fonte: ${ed('valorFonte','Transfermarkt')}</div></div></div>
+      <div class="box"><div class="bar">Links</div><div class="links" style="padding:8px 14px">${lk('ogol','ogol')}${lk('tmLink','Transfermarkt')}${lk('fl','Footlink')}
+        <div class="nao-imprime" style="font:12px Arial;color:#666;margin-top:4px">Transfermarkt: ${ed('tmLink','cole o link do perfil')}</div></div></div>
+      <div class="box" style="grid-column:span 2;display:flex;flex-direction:column"><div class="bar">Lesões recentes</div>${im('lesoes','Print das lesões (NSP)','" style="height:205px;margin:8px 10px 2px')}<div style="font:12px Arial;color:#666;padding:0 12px 6px">Fonte: NSP SAF BFR</div></div>
+    </div></div></div>${rod(2)}</section>
+
+  <section class="slide">${cab(a)}<div class="cx" style="display:flex;flex-direction:column;gap:12px"><div class="bar c">NSP · Núcleo de Saúde & Performance</div>${im('nsp1','Print do NSP (ex.: evolução física, comparação com a média)','" style="flex:1')}</div>${rod(3)}</section>
+
+  <section class="slide">${cab(a)}<div class="cx" style="display:flex;flex-direction:column;gap:12px"><div class="bar c">NSP · Núcleo de Saúde & Performance</div>${im('nsp2','Print do NSP (ex.: carga de jogo, minutos, disponibilidade)','" style="flex:1')}</div>${rod(4)}</section>
+
+  <section class="slide">${cab(a)}<div class="cx"><div class="p3">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="box"><div class="bar c">Situação contratual</div><div style="padding:16px 20px;font:19px/1.5 Arial">${ed('contratoTxt','Vigência, salário, parcerias, cláusulas, metas de jogos, convocações…','blk')}</div></div>
+      <div class="box"><div class="bar c">Notícias recentes</div><table class="nt"><tr><th style="width:45%">MATÉRIA</th><th>LINK</th></tr>
+        ${[0,1,2,3,4].map(i=>{ const n=N['n'+i]||{}; return `<tr><td><span contenteditable="true" data-path="noticias/n${i}/t" data-v="${esc(n.t||'')}" data-ph="${i?'':'título da matéria'}" class="blk">${esc(n.t||'')}</span></td><td>${n.u?`<a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.u)}</a> <span class="nao-imprime" style="cursor:pointer;color:#999" onclick="gravar('noticias/n${i}/u',null)">✕</span>`:`<span contenteditable="true" data-path="noticias/n${i}/u" data-v="" data-ph="${i?'':'cole o link'}" class="blk"></span>`}</td></tr>`; }).join('')}</table></div>
+    </div>
+    ${im('fotoAcao','Foto em campo','cob" style="height:100%')}
+  </div></div>${rod(5)}</section>
+
+  <section class="slide">${cab(a)}<div class="cx"><div class="p4">
+    <div class="top4">
+      <div class="box"><div class="bar">Vídeos</div><div style="padding:12px 16px;font:16px/1.6 Arial">
+        <div><b>HIGHLIGHTS</b> ${R.video1?`<a href="${esc(R.video1)}" target="_blank" rel="noopener" style="color:#1a4fd1;word-break:break-all">${esc(R.video1)}</a> <span class="nao-imprime" style="cursor:pointer;color:#999" onclick="gravar('video1',null)">✕</span>`:ed('video1','cole o link do YouTube')}</div>
+        <div><b>DRIVE SAF BFR</b> ${R.video2?`<a href="${esc(R.video2)}" target="_blank" rel="noopener" style="color:#1a4fd1;word-break:break-all">${esc(R.video2)}</a> <span class="nao-imprime" style="cursor:pointer;color:#999" onclick="gravar('video2',null)">✕</span>`:ed('video2','cole o link do Drive')}</div></div></div>
+      <div class="box"><div class="bar">Informações gerais (contexto)</div><div style="padding:12px 16px;font:16px/1.5 Arial">${ed('contexto','Origem, trajetória, comportamento, momento na categoria…','blk')}</div></div>
+    </div>
+    <div class="box" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center"><div class="bar" style="grid-column:span 3;text-align:center">Análise · status no elenco</div>
+      <div></div><div style="padding:10px 0"><div class="stars">${[1,2,3,4,5].map(n=>`<span class="${n<=est?'on':''}" onclick="gravar('estrelas',${n===est?0:n})">★</span>`).join('')}</div>
+      <div style="text-align:center;font:700 26px 'BFR',Arial;text-transform:uppercase;margin-top:4px">${ed('statusTxt','Top player')}</div></div><div></div></div>
+    <div class="pil">${PILARES.map(pilar).join('')}</div>
+    <div class="box"><div class="bar c">Conclusões finais</div><div class="conc">${ed('conclusao','Resumo do perfil, potencial e pontos de atenção…','blk')}</div></div>
+  </div></div>${rod(6)}</section>`;
+  ajustarZoom();
+}
+function ajustarZoom(){ const w=document.getElementById('pages').clientWidth; document.querySelectorAll('.slide').forEach(s=>s.style.setProperty('--z',Math.min(1,(w-4)/1920))); }
+window.addEventListener('resize',ajustarZoom);
+
+/* ───────── imagens: clique, arraste ou cole ───────── */
+let SOBRE=null;
+function escolherImg(k){ const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange=()=>inp.files[0]&&subirImg(inp.files[0],k); inp.click(); }
+function subirImg(blob,k){ const fr=new FileReader(); fr.onload=()=>{ const i=new Image(); i.onload=()=>{ const M=/foto/.test(k)?900:1800, z=Math.min(1,M/Math.max(i.width,i.height));
+    const c=document.createElement('canvas'); c.width=Math.round(i.width*z); c.height=Math.round(i.height*z); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(i,0,0,c.width,c.height);
+    gravar(k,c.toDataURL('image/jpeg',.88)); }; i.src=fr.result; }; fr.readAsDataURL(blob); }
+document.addEventListener('paste',e=>{ if(!SOBRE||!AT) return; const f=[...((e.clipboardData||{}).items||[])].find(x=>x.type.startsWith('image/')); if(f){ e.preventDefault(); subirImg(f.getAsFile(),SOBRE); } });
+document.addEventListener('dragover',e=>{ const b=e.target.closest&&e.target.closest('.im'); if(b){ e.preventDefault(); b.classList.add('sobre'); } });
+document.addEventListener('dragleave',e=>{ const b=e.target.closest&&e.target.closest('.im'); if(b) b.classList.remove('sobre'); });
+document.addEventListener('drop',e=>{ const b=e.target.closest&&e.target.closest('.im'); if(!b) return; e.preventDefault(); b.classList.remove('sobre'); const f=[...e.dataTransfer.files].find(x=>x.type.startsWith('image/')); if(f) subirImg(f,b.dataset.img); });
+
+/* ───────── cadastro ───────── */
+let EDIT=null;
+function abrirCad(id){ EDIT=id||null; const c=id?(CAD[id]||atletas().find(a=>a.id===id)||{}):{};
+  document.getElementById('janT').textContent=id?'Editar atleta':'Cadastrar atleta';
+  [['cNome','nome'],['cComp','nomeCompleto'],['cDn','dn'],['cCt','contrato'],['cLink','link']].forEach(([e,k])=>document.getElementById(e).value=c[k]||'');
+  document.getElementById('cPos').value=c.pos||'Atacante'; document.getElementById('cCat').value=c.cat||'Sub-20';
+  document.getElementById('cDel').style.display=id?'':'none'; document.getElementById('jan').classList.add('on'); document.getElementById('cNome').focus(); }
+function fecharCad(){ document.getElementById('jan').classList.remove('on'); }
+async function salvarCad(){ const g=e=>document.getElementById(e).value.trim(); const nome=g('cNome'); if(!nome) return alert('Coloque o nome do atleta.');
+  const link=g('cLink'), c={nome,nomeCompleto:g('cComp')||null,dn:g('cDn')||null,pos:g('cPos'),contrato:g('cCt')||null,cat:g('cCat'),link:link||null,flLink:/footlink/.test(link)?link:null,por:EU||null,criado:hoje()};
+  Object.keys(c).forEach(k=>c[k]==null&&delete c[k]);
+  const id=EDIT||('c'+Date.now().toString(36)); await db.ref(`${RAIZ}/atletas/${id}`).set(c);
+  if(/transfermarkt/.test(link)){ AT=id; await db.ref(`${RAIZ}/rel/${id}/tm/tmUrl`).set(link); }
+  fecharCad(); abrir(id); }
+async function ocultarAtleta(){ if(!EDIT) return; if(!confirm('Tirar este atleta da lista? (O relatório fica guardado.)')) return; await db.ref(`${RAIZ}/ocultos/${EDIT}`).set(true); fecharCad(); }
+document.addEventListener('dblclick',e=>{ const j=e.target.closest&&e.target.closest('.j'); if(j){ const id=(j.getAttribute('onclick').match(/'([^']+)'/)||[])[1]; if(id) abrirCad(id); } });
+
+/* ───────── extensão: Transfermarkt ───────── */
+function extPedido(msg,limite=60000){ return new Promise((res,rej)=>{
+  if(!(window.chrome&&chrome.runtime&&chrome.runtime.connect)) return rej(new Error('sem extensão'));
+  let port; try{ port=chrome.runtime.connect(EXT_ID,{name:'sub20'}); }catch(e){ return rej(new Error('sem extensão')); }
+  const id=Date.now()+Math.random(); let fim=false;
+  const t=setTimeout(()=>{ if(!fim){fim=true;try{port.disconnect()}catch(e){} rej(new Error('a extensão não respondeu'));} },limite);
+  port.onMessage.addListener(m=>{ if(m.id!==id||m.log) return; fim=true; clearTimeout(t); try{port.disconnect()}catch(e){} m.erro?rej(new Error(m.erro)):res(m); });
+  port.onDisconnect.addListener(()=>{ void chrome.runtime.lastError; if(!fim){fim=true;clearTimeout(t);rej(new Error('sem extensão'));} });
+  port.postMessage({id,...msg}); }); }
+async function checarExtensao(){ try{ await extPedido({tipo:'ping'},4000); EXT_OK=true; }catch(e){ EXT_OK=false; }
+  document.getElementById('avisos').innerHTML=EXT_OK?'':'<div class="aviso">Para puxar altura, pé, nascimento, empresário e valor de mercado do Transfermarkt, precisa da extensão <b>BFR Relatório Jogadores</b> neste Chrome. Sem ela dá para montar e escrever normalmente.</div>'; return EXT_OK; }
+const baixar=async u=>(await extPedido({tipo:'baixar',url:u,como:'json'},45000)).texto||'';
+// confere o jogador pelo ano de nascimento antes de usar (homônimos)
+async function puxarTM(avisar){
+  const a=atual(); if(!a||!R) return avisar&&alert('Escolha um atleta.');
+  if(!EXT_OK&&!await checarExtensao()) return avisar&&alert('Precisa da extensão BFR Relatório Jogadores neste Chrome.');
+  const bt=document.getElementById('btTM'); bt.textContent='buscando…';
+  try{
+    const anoAlvo=(()=>{ const d=String(V('dn')).match(/\d{4}$/); return d?+d[0]:(a.idade?new Date().getFullYear()-a.idade:null); })();
+    let tm=(R.tmLink||(R.tm||{}).tmUrl||a.link||'').match(/spieler\/(\d+)/); tm=tm&&tm[1];
+    if(!tm){ const nomes=[a.nomeCompleto,a.nome].filter(Boolean); let ps=[];
+      for(const n of nomes){ const j=JSON.parse(await baixar('https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query='+encodeURIComponent(n))); ps=j.players||[]; if(ps.length) break; }
+      const bfr=ps.filter(p=>/botafogo/i.test(p.club||'')&&!/sp\b|ribeir/i.test(p.club||'')); if(bfr.length) ps=bfr;
+      if(ps.length>1&&anoAlvo){ const ok=[]; for(const p of ps.slice(0,6)){ try{ const t=await baixar('https://www.transfermarkt.com.br/x/profil/spieler/'+p.id); const m=t.match(/Nasc\.\/Idade:[\s\S]{0,400}?(\d{2}\/\d{2}\/(\d{4}))/); if(m&&Math.abs(+m[2]-anoAlvo)<=1) ok.push(p); }catch(e){} } ps=ok; }
+      if(ps.length!==1){ if(avisar) alert(ps.length?'Achei mais de um jogador no Transfermarkt com esse nome. Cole o link certo no campo Transfermarkt dos Links (página 2) e clique de novo.':'Não achei esse atleta no Transfermarkt. Se ele tiver perfil, cole o link no campo Transfermarkt dos Links (página 2).'); return; }
+      tm=ps[0].id; }
+    const d=new DOMParser().parseFromString(await baixar('https://www.transfermarkt.com.br/x/profil/spieler/'+tm),'text/html');
+    const info={}; d.querySelectorAll('.info-table__content--regular').forEach(l=>{ const v=l.nextElementSibling; if(v) info[l.textContent.trim().replace(/:$/,'')]=v.textContent.replace(/\s+/g,' ').trim(); });
+    const dn=(info['Nasc./Idade']||'').match(/\d{2}\/\d{2}\/\d{4}/);
+    if(anoAlvo&&dn&&Math.abs(+dn[0].slice(-4)-anoAlvo)>1){ alert(`O Transfermarkt trouxe ${info['Nome completo']||'outro jogador'}, nascido em ${dn[0].slice(-4)}. Não usei — confira o link.`); return; }
+    const mv=(d.querySelector('.data-header__market-value-wrapper')||{}).textContent||''; const vd=(mv.match(/\d{2}\/\d{2}\/\d{4}/)||[])[0];
+    const alt=(info['Altura']||'').match(/(\d),(\d{2})/); const f=(d.querySelector('img.data-header__profile-image')||{}).src;
+    const t={tmUrl:'https://www.transfermarkt.com.br/x/profil/spieler/'+tm,nomeCompleto:info['Nome completo']||info['Nome no país de origem']||null,dn:dn?dn[0]:null,nac:(info['Nacionalidade']||'').replace(/\s+/g,' / ')||null,
+      altura:alt?`${alt[1]}${alt[2]} cm`:null,pe:info['Pé']?({direito:'Direito',esquerdo:'Esquerdo',ambidestro:'Ambos'})[semAc(info['Pé'])]||info['Pé']:null,agente:info['Empresários']||info['Empresário']||null,
+      contrato:info['Contrato até']&&info['Contrato até']!=='-'?info['Contrato até']:null,pos:(info['Posição']||'').split(' - ').pop().trim()||null,valorEUR:valorTM(mv),valorData:vd||null,foto:f&&!/default\.jpg/.test(f)?f:null};
+    Object.keys(t).forEach(k=>t[k]==null&&delete t[k]); await gravar('tm',t);
+  }catch(e){ if(avisar) alert('Transfermarkt: '+e.message); }
+  finally{ bt.textContent='↻ Transfermarkt'; }
+}
+function pdf(){ if(!R) return alert('Escolha um atleta.'); const a=atual(); const t=document.title; document.title='Relatorio de Transicao - '+(a.nome||''); document.querySelectorAll('.slide').forEach(s=>s.style.setProperty('--z',1)); setTimeout(()=>{ window.print(); document.title=t; ajustarZoom(); },300); }
+iniciar();
+</script>
+</body>
+</html>
