@@ -67,7 +67,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .conv .gr{position:absolute;left:60px;top:240px;font-size:24px;color:var(--ciano)}
 .conv .dica{position:absolute;left:60px;top:278px;font-size:19px;color:#9fb3c6}
 .grade{position:absolute;left:60px;right:60px;top:322px;display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
-.cv{position:relative;border:2px solid var(--borda);background:var(--card);border-radius:4px;padding:8px 10px 0;cursor:pointer;min-height:150px;display:flex;flex-direction:column}
+.cv{box-sizing:border-box;position:relative;border:2px solid var(--borda);background:var(--card);border-radius:4px;padding:8px 10px 0;cursor:pointer;min-height:150px;display:flex;flex-direction:column}
 .cv:hover{border-color:var(--ciano)}
 .cv .tp{display:flex;justify-content:space-between;align-items:center}
 .cv .num{font:700 30px "BFR"}
@@ -168,6 +168,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .cv.mini .num{font-size:22px}.cv.mini .ps{font-size:12px;padding:1px 6px}
 .cv.mini .nm{font-size:16px;margin-top:1px}
 .cv.mini .cl,.cv.mini .gen{display:none}
+.conv.rx .cv.mini .cl{display:block;font-size:12.5px;padding:2px 0;margin-top:auto}.conv.rx .cv.mini .an{margin-top:0}.conv.rx .cv.mini .nm{-webkit-line-clamp:1}
 .cv.mini .an{font-size:12px;padding:3px 8px;margin-top:auto}
 .cv.mini .bts{top:5px;right:auto;left:50%;transform:translateX(-50%);flex-direction:row}
 .cv.mini .mk{bottom:24px;right:6px}
@@ -541,20 +542,22 @@ function cardConv(k,s,c,estilo,mini){
   return `<div class="cv${mini?' mini':''}${d?' dest':''}${ehNovo(c)?' novo':''}${c.youth?' youth':''}" style="${estilo}" title="${esc(c.nome)}${c.clube?' · '+esc(c.clube):''}" onclick="togDest('${k}','${c.pid}')">
       <div class="tp"><span class="num">${esc(c.num||'')}</span><span class="ps">${esc(POS_PT[c.pos]||c.pos||'')}</span></div>
       <div class="nm">${esc(c.nome)}</div>
-      <div class="cl">${esc(c.clube||'—')}</div>
+      <div class="cl">${esc((RX?(c.contrato?(c.fl&&c.fl.emprestado?'Empréstimo até ':'Contrato até ')+c.contrato:'Contrato: —'):c.clube)||'—')}</div>
       ${ehNovo(c)?`<span class="gen">GERAÇÃO ${esc(c.nasc)}</span>`:''}
-      <div class="an">${c.alt?c.alt+' cm / ':''}Nasc. ${c.nasc||'—'}</div>
+      <div class="an">${c.alt?c.alt+' cm / ':''}${RX&&c.dn?c.dn:'Nasc. '+(c.nasc||'—')}</div>
       ${selos(pp,bo)}
       <div class="bts nao-imprime"><span class="${pp&&!bo?'on':''}" title="Destaques Principais" onclick="event.stopPropagation();togPrinc('${k}','${c.pid}')">★</span><span class="${bo?'on':''}" title="The Best Of" onclick="event.stopPropagation();togBest('${k}','${c.pid}')">🏆</span></div></div>`; }
 function slideConv(k,s){
-  const cs=convOrdenados(s), rows=Math.max(3,Math.ceil(cs.length/7));
-  const h=Math.floor((560-(rows-1)*12)/rows);
-  const cards=cs.map(c=>cardConv(k,s,c,`min-height:${h}px;height:${h}px`)).join('');
-  return `<section class="slide conv">${topo()}
+  // Raio X: só o elenco que aparece na tela (sem os "só Footlink"/emprestados escondidos) e grade mais larga para caber tudo na página
+  const cs=RX?convOrdenados(s).filter(c=>(c.cat||'elenco')==='elenco'||RX_VER[c.cat]||isDest(s,c.pid)):convOrdenados(s);
+  const cols=RX?Math.min(10,Math.max(7,Math.ceil(cs.length/5))):7, rows=Math.max(3,Math.ceil(cs.length/cols));
+  const h=Math.floor((530-(rows-1)*12)/rows);
+  const cards=cs.map(c=>cardConv(k,s,c,`min-height:${h}px;height:${h}px`,RX&&h<140)).join('');
+  return `<section class="slide conv${RX?' rx':''}">${topo()}
     <h1>${esc(s.nome)}</h1>${bandeira(s)?`<img class="flag" src="${esc(bandeira(s))}" alt="">`:''}
-    <div class="gr">${esc(s.grupo||'')} / ${cs.length} convocados${s.resp?` · observado por ${esc(s.resp)}`:''}</div>
-    <div class="dica legen"><span><i style="background:var(--ciano)"></i>Destaque</span>${anoBase()?`<span><i style="background:var(--roxo)"></i>Geração mais nova (${anoBase()+1} em diante)</span>`:''}</div>
-    <div class="grade">${cards||'<div style="grid-column:1/-1;font-size:26px;color:#9fb3c6">Sem convocados ainda — clique em ↻ SofaScore desta seleção.</div>'}</div>
+    <div class="gr">${esc(s.grupo||'')} / ${cs.length} ${RX?'no elenco':'convocados'}${s.resp?` · observado por ${esc(s.resp)}`:''}</div>
+    <div class="dica legen"><span><i style="background:var(--ciano)"></i>Destaque</span>${anoBase()&&!RX?`<span><i style="background:var(--roxo)"></i>Geração mais nova (${anoBase()+1} em diante)</span>`:''}</div>
+    <div class="grade" style="grid-template-columns:repeat(${cols},1fr)">${cards||'<div style="grid-column:1/-1;font-size:26px;color:#9fb3c6">Sem convocados ainda — clique em ↻ SofaScore desta seleção.</div>'}</div>
     <div class="obs"><b>Destaques e observações de viagem</b><div class="ed" contenteditable="true" spellcheck="true" data-path="selecoes/${k}/obs" data-ph="Escreva aqui os destaques e as observações da viagem…">${esc(s.obs||'')}</div></div>
     <div class="rodape"><span>${esc((LISTA[CID]||{}).nome||'')}</span><span>OBSERVAÇÃO PRESENCIAL</span></div></section>`;
 }
