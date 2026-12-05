@@ -1290,6 +1290,7 @@ function renderNav(){
   const main=[{id:'cal',label:'Calendário',ic:'🗓'},{id:'shortlist',label:'Shortlist',ic:'⭐'},{id:'indicados',label:'Indicados',ic:'📋'},{id:'debatidos',label:'Debatidos',ic:'🗣'}];
   const tools=[
     {id:'metas',label:'Metas',ic:'🎯',t:'Controle de Metas: jogos de cada atleta contra a meta do contrato (contagem pelo SofaScore)'},
+    {id:'comparativo',label:'Comparativo Jogadores',ic:'⚖️',t:'Comparativo Jogadores: o mesmo portal do localhost:5054, publicado no Google Cloud (radar, indicadores, físico, conclusões da IA e PDF)'},
     {id:'listaobs',label:'Lista de Observação',ic:'📋',t:'Lista de Observação (Main, Backup, Youth): atualiza pelo print do Squad View do TransferRoom, avaliação de cada jogador e PDF'},
     {id:'competicoes',label:'Competições',ic:'🌍',t:'Competições: relatório por campeonato (convocados, destaques no campinho, Destaques Principais e The Best Of), preenchido pela equipe e com PDF'},
     {id:'apresentacoes',label:'Apresentações',ic:'📑',t:'Apresentações: Plano de Ação (budget, mapas de investimento, fichas e controle), com busca dos atletas nas nossas bases e PDF'},
@@ -1311,7 +1312,7 @@ function renderNav(){
         <label class="nv-icon" title="Importar dados (JSON)">⬆<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label>
       </div>
     </div>
-    ${['metas','listaobs','competicoes','raiox','apresentacoes','elenco','relatorio','salary'].includes(currentView)?'':`<div class="nv-scouts">
+    ${['metas','comparativo','listaobs','competicoes','raiox','apresentacoes','elenco','relatorio','salary'].includes(currentView)?'':`<div class="nv-scouts">
       <span class="nv-lbl">Scouts</span>
       ${SCOUTS.map(s=>{const c=SCOUT_COLORS[s]||{};const on=currentView==='scout_'+s;return `<button class="nv-chip${on?' active':''}" style="--sc:${c.btn||'#777'}" onclick="switchView('scout_${s.replace(/'/g,"\\'")}')"><i></i>${s}</button>`;}).join('')}
       <button class="nv-chip nv-add" onclick="openScoutModal()" title="Adicionar ou remover scouts">＋ Scout</button>
@@ -1424,6 +1425,22 @@ function mtShow(on){
   else w.style.display='none';
 }
 window.addEventListener('resize',()=>{ if(currentView==='metas') mtShow(true); });
+/* Comparativo Jogadores (05/12/2026) = Portal Comparativo (:5054) publicado no Cloud Run, aberto aqui dentro.
+   O iframe so e criado uma vez, para nao perder o comparativo em andamento quando se troca de aba. */
+const CM_URL='https://comparativo-jogadores-152294931768.southamerica-east1.run.app/';
+function cmShow(on){
+  let w=document.getElementById('cmWrap');
+  if(on&&!w){
+    w=document.createElement('div'); w.id='cmWrap';
+    w.innerHTML=`<iframe id="cmFrame" src="${CM_URL}" title="Comparativo Jogadores" allow="clipboard-read; clipboard-write; fullscreen" style="border:0;width:100%;height:100%;display:block;background:#fff"></iframe>
+      <a href="${CM_URL}" target="_blank" rel="noopener" style="position:absolute;right:10px;bottom:8px;font-size:10px;color:#888780;background:rgba(255,255,255,.85);padding:2px 8px;border-radius:4px;text-decoration:none">abrir em nova aba ↗</a>`;
+    document.body.appendChild(w);
+  }
+  if(!w) return;
+  if(on){ const nav=document.querySelector('.nav'); const top=nav?nav.getBoundingClientRect().bottom:48; w.style.cssText=`position:fixed;left:0;right:0;bottom:0;top:${top}px;z-index:50;background:#fff`; }
+  else w.style.display='none';
+}
+window.addEventListener('resize',()=>{ if(currentView==='comparativo') cmShow(true); });
 /* Planejamento de Elenco 2027 (26/10/2026, pedido do Brunno) = página planejamento/ deste mesmo site, aberta aqui dentro. */
 function elShow(on){
   let w=document.getElementById('elWrap');
@@ -1440,6 +1457,8 @@ function elShow(on){
 window.addEventListener('resize',()=>{ if(currentView==='elenco') elShow(true); });
 function renderViews(preserveScroll){
   const views=document.getElementById('views');
+  if(currentView==='comparativo'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(false); cpShow(false); rxShow(false); apShow(false); s2Show(false); cmShow(true); return; }
+  cmShow(false);
   if(currentView==='sub20'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(false); cpShow(false); rxShow(false); apShow(false); s2Show(true); return; }
   s2Show(false);
   if(currentView==='relatorio'){ views.innerHTML=''; cpShow(false); rxShow(false); apShow(false); loShow(false); mtShow(false); sgShow(false); elShow(false); rjShow(true); return; }
