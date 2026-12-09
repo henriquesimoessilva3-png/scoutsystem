@@ -768,16 +768,20 @@ async function textoPDF(fonte){ const lib=await pdfjs(); const doc=await lib.get
     tc.items.forEach(it=>{ if(!it.str.trim()) return; const y=Math.round(it.transform[5]/3); (L[y]=L[y]||[]).push([it.transform[4],it.str]); });
     out.push(`--- página ${p} ---`); Object.keys(L).sort((a,b)=>b-a).forEach(y=>out.push(L[y].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim())); }
   return out.join('\n'); }
-const POS_TXT=[[/^(GK|GOL|GOLEIRO|GOALKEEPER|POR|PORTERO|ARQ|ARQUERO|G)$/i,'G'],[/^(DF|DEF|DEFENDER|DEFENSOR|ZAG|ZAGUEIRO|LAT|LATERAL|D)$/i,'D'],[/^(MF|MID|MIDFIELDER|MEI|MEIA|VOL|VOLANTE|MED|MEDIO|MEDIOCAMPISTA|VOLANTE|M)$/i,'M'],[/^(FW|FWD|FORWARD|ATA|ATACANTE|DEL|DELANTERO|EXT|EXTREMO|F)$/i,'F']];
+// 09/12 (Pedro, lista do Japão): "Goleiro," com vírgula colada e "Meio-campista" não eram reconhecidos — compara sem pontuação e sem acento
+const POS_TXT=[[/^(GK|GOL|GOLEIRO|GOLEIROS|GOALKEEPER|POR|PORTERO|ARQ|ARQUERO|G)$/i,'G'],[/^(DF|DEF|DEFENDER|DEFENSOR|DEFENSORES|DEFESA|ZAG|ZAGUEIRO|LAT|LATERAL|D)$/i,'D'],[/^(MF|MID|MIDFIELDER|MEI|MEIA|MEIO|MEIOCAMPISTA|MEIO-CAMPISTA|CAMPISTA|VOL|VOLANTE|MED|MEDIO|MEDIOCAMPISTA|CENTROCAMPISTA|M)$/i,'M'],[/^(FW|FWD|FORWARD|ATA|ATACANTE|ATACANTES|DEL|DELANTERO|EXT|EXTREMO|PONTA|F)$/i,'F']];
+const ehPos=w=>{ const x=String(w).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^[,;|.()\[\]]+|[,;|.()\[\]]+$/g,''); return x?POS_TXT.find(([re])=>re.test(x)):null; };
 function lerLinha(l){
   if(/^---/.test(l)) return null; let t=' '+l+' ', num=null, nasc=null, alt=null, pos=null, clube='';
   const d=t.match(/\b(\d{1,2})[.\/\-](\d{1,2})[.\/\-]((?:19|20)\d{2})\b/)||t.match(/\b((?:19|20)\d{2})[.\/\-](\d{1,2})[.\/\-](\d{1,2})\b/);
   let antes=t, depois='';
   if(d){ nasc=+(d[3]&&d[3].length===4?d[3]:d[1]); antes=t.slice(0,d.index); depois=t.slice(d.index+d[0].length); }
   const n=antes.match(/^\s*(\d{1,2})\b/); if(n){ num=+n[1]; antes=antes.slice(n.index+n[0].length); }
-  const tk=(antes+' '+depois).split(/\s+/); for(const w of tk){ for(const [re,v] of POS_TXT) if(re.test(w)&&!pos){ pos=v; } }
+  // posição: a palavra inteira (Goleiro, Defensor...) vence a letra solta (o "F" de "Yokohama F Marinos" não é posição); só a palavra usada sai do texto
+  const tk=(antes+' '+depois).split(/\s+/).filter(Boolean); let usado=tk.find(w=>{ const m=ehPos(w); return m&&w.replace(/[^A-Za-zÀ-ÿ]/g,'').length>1; })||tk.find(w=>ehPos(w));
+  if(usado){ pos=ehPos(usado)[1]; const tira=x=>{ const a=x.split(/(\s+)/); const i=a.indexOf(usado); if(i>=0){ a.splice(i,1); usado=null; } return a.join(''); }; antes=tira(antes); if(usado) depois=tira(depois); }
   const h=(antes+' '+depois).match(/\b(1[5-9]\d|20\d)\s*(cm)?\b/); if(h) alt=+h[1];
-  const limpa=x=>x.split(/\s+/).filter(w=>w&&!POS_TXT.some(([re])=>re.test(w))&&!/^\d+(cm|kg)?$/i.test(w)).join(' ').replace(/[|;,]+/g,' ').replace(/\s+/g,' ').trim();
+  const limpa=x=>x.split(/\s+/).filter(w=>w&&!/^\d+(cm|kg)?$/i.test(w)).join(' ').replace(/[|;,]+/g,' ').replace(/\s+/g,' ').trim();
   const nome=limpa(antes); clube=limpa(depois);
   if(!nome||!/[A-Za-zÀ-ÿ]{2,}/.test(nome)) return null;
   if(!num&&!nasc&&nome.split(' ').length<2) return null;
