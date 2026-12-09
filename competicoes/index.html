@@ -48,6 +48,8 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 .sel .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sel .q{font-size:10px;color:#666;text-align:right;white-space:nowrap}
 .sel .q i{font-style:normal;color:#0b7d70;font-weight:700}
+.sel{position:relative}.sel .ren{position:absolute;right:1px;top:50%;transform:translateY(-50%);display:none;border:0;background:#fff;border-radius:3px;font-size:11px;line-height:1;padding:2px 3px;cursor:pointer;box-shadow:0 0 2px #0004}
+.sel:hover .ren{display:block}
 .princ{min-width:0}
 .cab{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px}
 .cab h2{margin:0;font-size:18px}
@@ -290,6 +292,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 <div class="app">
   <b class="t">🌍 Competições</b>
   <select id="selComp" onchange="trocarComp(this.value)"></select>
+  <button class="cz" id="btCompEd" onclick="compMenu()" title="Renomear ou apagar esta competição (vai para a lixeira, dá para voltar)">✎</button>
   <button class="cz" onclick="novaCompeticao()" title="Criar o relatório de outro campeonato (busca no SofaScore)">＋ Nova competição</button>
   <button class="cz" id="btBest" onclick="BEST_MODE?abrirSel(SEL):abrirBest()" title="Os melhores do campeonato, todas as seleções num campo só">🏆 The Best Of</button>
   <button class="cz" onclick="abrirFontes()" title="Sites, PDFs e listas de inscritos desta competição (salvos para a equipe)">📎 Fontes e listas</button>
@@ -306,7 +309,7 @@ body{background:#cfd3d8;font-family:Arial,Verdana,sans-serif;color:#111}
 <script>
 if(new URLSearchParams(location.search).get('modo')==='raiox'){ document.body.classList.add('rx'); document.title='Raio X';
   const a=document.querySelector('.app'); a.querySelector('b.t').textContent='🔬 Raio X · Séries A e B';
-  ['#selComp','[onclick="novaCompeticao()"]','#btBest','[onclick="atualizarSofa(false)"]','[onclick="atualizarSofa(true)"]'].forEach(q=>{ const e=a.querySelector(q); if(e) e.style.display='none'; });
+  ['#selComp','#btCompEd','[onclick="novaCompeticao()"]','#btBest','[onclick="atualizarSofa(false)"]','[onclick="atualizarSofa(true)"]'].forEach(q=>{ const e=a.querySelector(q); if(e) e.style.display='none'; });
   const ref=a.querySelector('[onclick="imprimir(false)"]');
   ref.insertAdjacentHTML('beforebegin','<button class="cz" onclick="rxAtualizar(false)" title="Transfermarkt + ogol, validado no Footlink">↻ Elenco: este time</button><button class="cz" onclick="rxAtualizar(true)" title="Todos os 40 times">↻ Elencos: todos</button>');
   ref.textContent='PDF do time'; a.querySelector('[onclick="imprimir(true)"]').title='Capa + times com destaques'; }
@@ -343,7 +346,7 @@ async function iniciar(){
     await firebase.auth().signInAnonymously();
     db=firebase.database(); storage=firebase.storage();
     if(RX){ await rxGarantir(); }
-    db.ref(RAIZ+'/lista').on('value',s=>{ LISTA=s.val()||{}; montarSelComp(); if(!CID||!LISTA[CID]){ const k=Object.keys(LISTA).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''))[0]; if(k) trocarComp(k); else render(); } else if(!_ouvindo) trocarComp(CID); });
+    db.ref(RAIZ+'/lista').on('value',s=>{ LISTA=s.val()||{}; montarSelComp(); if(!CID||!LISTA[CID]||LISTA[CID].apagada){ const k=Object.keys(LISTA).filter(k=>!LISTA[k].apagada).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''))[0]; if(k) trocarComp(k); else render(); } else if(!_ouvindo) trocarComp(CID); });
     document.getElementById('stBanco').textContent='● salvo';
   }catch(e){ document.getElementById('stBanco').textContent='sem conexão: '+e.message; render(); }
   montarSelEu(); checarExtensao();
@@ -362,7 +365,7 @@ async function atualizar(obj){ if(!db||!CID) return; try{ await P('').update(obj
 
 function montarSelComp(){
   const s=document.getElementById('selComp');
-  const ks=Object.keys(LISTA).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''));
+  const ks=Object.keys(LISTA).filter(k=>!LISTA[k].apagada||k===CID).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''));
   s.innerHTML=ks.length?ks.map(k=>`<option value="${esc(k)}"${k===CID?' selected':''}>${esc(LISTA[k].nome)}</option>`).join(''):'<option>(nenhuma competição)</option>';
 }
 function montarSelEu(){
@@ -435,7 +438,7 @@ function render(){
   for(const k of ord){ const s=S[k];
     if(s.grupo!==g0){ if(g0!==null) html+='</div>'; g0=s.grupo; html+=`<div class="gp"><h4>${esc(s.grupo||'SELEÇÕES')}</h4>`; }
     const nd=Object.keys(s.destaques||{}).length, np=principais(s).length;
-    html+=`<div class="sel${!BEST_MODE&&k===SEL?' on':''}" onclick="abrirSel('${esc(k)}')" title="${esc(s.nome)}${s.resp?' · '+esc(s.resp):''}"><img src="${esc(bandeira(s))}" alt="" onerror="this.style.visibility='hidden'"><span class="n">${esc(s.nome)}</span><span class="q">${nd?`<i>${nd}</i>${np?'/'+np+'★':''}`:''}</span></div>`;
+    html+=`<div class="sel${!BEST_MODE&&k===SEL?' on':''}" onclick="abrirSel('${esc(k)}')" title="${esc(s.nome)}${s.resp?' · '+esc(s.resp):''}"><img src="${esc(bandeira(s))}" alt="" onerror="this.style.visibility='hidden'"><span class="n">${esc(s.nome)}</span><button class="ren" onclick="event.stopPropagation();renomearSel('${k}')" title="Renomear">✎</button><span class="q">${nd?`<i>${nd}</i>${np?'/'+np+'★':''}`:''}</span></div>`;
   }
   if(g0!==null) html+='</div>';
   const bb=document.getElementById('btBest'); if(bb){ bb.textContent=BEST_MODE?'◀ Voltar à seleção':`🏆 The Best Of${best?' ('+best+')':''}`; bb.className=BEST_MODE?'':'cz'; }
@@ -698,6 +701,44 @@ async function ocultarJog(k,pid){
   await atualizar({[`selecoes/${k}/convocados/${pid}/oculto`]:true,[`selecoes/${k}/convocados/${pid}/editado`]:true,[`selecoes/${k}/destaques/${pid}`]:null,[`selecoes/${k}/principais/${pid}`]:null,[`selecoes/${k}/campo/${pid}`]:null}); fecharJan();
 }
 /* ───────── fontes (sites + documentos) e importação de listas ───────── */
+// renomear seleção/time (09/12, pedido do Pedro) — o SofaScore não sobrescreve o nome depois de criado
+function renomearSel(k){
+  const s=(D&&D.selecoes||{})[k]; if(!s) return;
+  jan(`<h3>✎ Editar time / seleção</h3>
+    <label style="font-size:12px;color:#555">Nome</label><input id="es_nome" value="${esc(s.nome||'')}">
+    <label style="font-size:12px;color:#555;display:block;margin-top:10px">País (para a bandeira): nome ou código, ex. Rússia, RU</label><input id="es_pais" value="${esc(s.a2||'')}" oninput="esPrev()">
+    <label style="font-size:12px;color:#555;display:block;margin-top:10px">Escudo do clube (link da imagem, opcional; se tiver, aparece no lugar da bandeira)</label><input id="es_esc" value="${esc(s.escudo||'')}" oninput="esPrev()">
+    <div style="margin-top:10px;display:flex;align-items:center;gap:8px;font-size:12px;color:#555">Como fica: <img id="es_img" style="height:28px;max-width:44px;object-fit:contain;border:1px solid #ddd;border-radius:3px" alt=""></div>
+    <div class="rod"><button onclick="fecharJan()">Cancelar</button><button class="az" onclick="salvarSel('${esc(k)}')">Salvar</button></div>`);
+  esPrev();
+}
+function esPrev(){ const a2=a2DoPais(document.getElementById('es_pais').value), e=document.getElementById('es_esc').value.trim(), im=document.getElementById('es_img');
+  const u=e||(a2?bandeira({a2}):''); im.src=u; im.style.visibility=u?'visible':'hidden'; }
+async function salvarSel(k){
+  const nome=document.getElementById('es_nome').value.trim(); if(!nome) return alert('Coloque o nome.');
+  const pais=document.getElementById('es_pais').value.trim(), a2=pais?a2DoPais(pais):null; if(pais&&!a2) return alert('Não reconheci esse país. Tente o nome em português ou o código de 2 letras (ex.: RU).');
+  await atualizar({[`selecoes/${k}/nome`]:nome,[`selecoes/${k}/a2`]:a2,[`selecoes/${k}/escudo`]:document.getElementById('es_esc').value.trim()||null}); fecharJan();
+}
+// competição: renomear e apagar (vai para a lixeira, dá para voltar — nada é apagado de vez)
+function compMenu(){
+  if(!CID) return; const L=LISTA[CID]||{};
+  const lixo=Object.entries(LISTA).filter(([k,l])=>l.apagada&&k!==CID);
+  jan(`<h3>✎ ${esc(L.nome||'')}</h3>
+    <div style="display:flex;gap:6px"><input id="cp_nome" value="${esc(L.nome||'')}"><button onclick="renomearComp()">Salvar nome</button></div>
+    <h4 style="margin:16px 0 6px">Apagar esta competição</h4>
+    <p style="color:#555;font-size:13px;margin:0 0 8px">Ela sai da lista e vai para a lixeira, com tudo o que foi preenchido. Dá para voltar quando quiser.</p>
+    <button style="background:#8B1A2E;color:#fff;border-color:#8B1A2E" onclick="apagarComp()">🗑 Mandar para a lixeira</button>
+    ${lixo.length?`<h4 style="margin:16px 0 6px">Lixeira</h4>${lixo.map(([k,l])=>`<div class="op" style="display:flex;gap:8px;align-items:center;cursor:default"><span style="flex:1">${esc(l.nome)}</span><button onclick="voltarComp('${esc(k)}')">↩ Voltar com ela</button></div>`).join('')}`:''}
+    <div class="rod"><button onclick="fecharJan()">Fechar</button></div>`);
+}
+async function renomearComp(){ const v=document.getElementById('cp_nome').value.trim(); if(!v) return;
+  try{ await db.ref(`${RAIZ}/lista/${chaveFB(CID)}/nome`).set(v); fecharJan(); }catch(e){ alert('Não deu: '+e.message); } }
+async function apagarComp(){ const L=LISTA[CID]||{};
+  if(!confirm(`Mandar "${L.nome}" para a lixeira? Dá para voltar depois pelo ✎.`)) return;
+  try{ await db.ref(`${RAIZ}/lista/${chaveFB(CID)}`).update({apagada:true,apagadaEm:new Date().toISOString(),apagadaPor:EU||null});
+    fecharJan(); const k=Object.keys(LISTA).filter(x=>!LISTA[x].apagada&&x!==CID).sort((a,b)=>(LISTA[b].criado||'').localeCompare(LISTA[a].criado||''))[0]; if(k) trocarComp(k); }
+  catch(e){ alert('Não deu para apagar: '+e.message); } }
+async function voltarComp(k){ try{ await db.ref(`${RAIZ}/lista/${chaveFB(k)}`).update({apagada:null,apagadaEm:null,apagadaPor:null}); fecharJan(); trocarComp(k); }catch(e){ alert('Não deu: '+e.message); } }
 function abrirFontes(){
   if(!CID) return; const L=LISTA[CID]||{}, F=(D&&D.fontes)||{};
   const itens=Object.entries(F).sort((a,b)=>(a[1].em||'').localeCompare(b[1].em||'')).map(([id,f])=>`<div class="op" style="display:flex;gap:8px;align-items:center;cursor:default">
@@ -813,7 +854,7 @@ async function rxGarantir(){
 function rxLado(S,ord){
   const bloco=ser=>{ const ks=ord.filter(k=>S[k].grupo==='SÉRIE '+ser);
     return `<div class="blk"><h4>SÉRIE ${ser}</h4><div class="gr5">${ks.map(k=>{ const s=S[k], nd=Object.keys(s.destaques||{}).length, np=principais(s).length, n=Object.values(s.convocados||{}).filter(c=>!c.oculto&&(c.cat||'elenco')==='elenco').length;
-      return `<div class="sel${k===SEL?' on':''}" onclick="abrirSel('${k}')" title="${esc(s.nome)}${n?' · '+n+' no elenco':' · elenco ainda não carregado'}${s.resp?' · '+esc(s.resp):''}"><img src="${esc(s.escudo||'')}" alt="" onerror="this.style.visibility='hidden'"><span class="n">${esc(s.nome)}</span><span class="q">${nd?`<i>${nd}</i>${np?'/'+np+'★':''}`:(n?'':'·')}</span></div>`; }).join('')}</div></div>`; };
+      return `<div class="sel${k===SEL?' on':''}" onclick="abrirSel('${k}')" title="${esc(s.nome)}${n?' · '+n+' no elenco':' · elenco ainda não carregado'}${s.resp?' · '+esc(s.resp):''}"><img src="${esc(s.escudo||'')}" alt="" onerror="this.style.visibility='hidden'"><span class="n">${esc(s.nome)}</span><button class="ren" onclick="event.stopPropagation();renomearSel('${k}')" title="Renomear">✎</button><span class="q">${nd?`<i>${nd}</i>${np?'/'+np+'★':''}`:(n?'':'·')}</span></div>`; }).join('')}</div></div>`; };
   document.getElementById('lado').classList.add('rx2'); return bloco('A')+bloco('B');
 }
 const RX_VER={fl:false,emp:false};
@@ -993,7 +1034,7 @@ function novaManual(){
     <div class="rod"><button onclick="fecharJan()">Cancelar</button><button style="background:#1d4ed8;color:#fff;border-color:#1d4ed8" onclick="criarManual()">Criar</button></div>`);
 }
 let _a2pt=null;
-function a2DoPais(n){ if(!n) return null; if(!_a2pt){ _a2pt={}; try{ const dn=new Intl.DisplayNames(['pt-BR'],{type:'region'}), en=new Intl.DisplayNames(['en'],{type:'region'});
+function a2DoPais(n){ if(!n) return null; const cod=String(n).trim().toUpperCase(); if(/^[A-Z]{2}$/.test(cod)) return cod; const A3={RUS:'RU',ARG:'AR',BRA:'BR',URU:'UY',CHI:'CL',PAR:'PY',COL:'CO',PER:'PE',ECU:'EC',BOL:'BO',VEN:'VE',MEX:'MX',USA:'US',ESP:'ES',POR:'PT',ITA:'IT',FRA:'FR',GER:'DE',ENG:'EN',NED:'NL',BEL:'BE',JPN:'JP',KOR:'KR',CHN:'CN',KSA:'SA',UAE:'AE',QAT:'QA'}; if(A3[cod]) return A3[cod]; if(!_a2pt){ _a2pt={}; try{ const dn=new Intl.DisplayNames(['pt-BR'],{type:'region'}), en=new Intl.DisplayNames(['en'],{type:'region'});
     for(let a=65;a<91;a++) for(let b=65;b<91;b++){ const c=String.fromCharCode(a,b); try{ const x=dn.of(c); if(x&&x!==c){ _a2pt[semAc(x)]=c; _a2pt[semAc(en.of(c))]=c; } }catch(e){} } }catch(e){} }
   return _a2pt[semAc(n)]||null; }
 async function criarManual(){
@@ -1032,9 +1073,9 @@ async function criarComp(ut,sid,nome){
     logJ('Lendo os grupos…');
     const sel={}; let ordem=0;
     try{ const st=await sofa(`/unique-tournament/${ut}/season/${sid}/standings/total`);
-      for(const g of st.standings||[]){ if(/third|terceir/i.test(g.name||'')) continue; const gn=String(g.name||'').replace(/^.*,\s*/,'').replace(/^Group/i,'GRUPO'); for(const row of g.rows||[]){ const t=row.team; sel[t.id]={nome:nomePT(t),grupo:gn.toUpperCase(),ordem:ordem++,a2:t.country&&t.country.alpha2||null,tid:t.id}; } }
+      for(const g of st.standings||[]){ if(/third|terceir/i.test(g.name||'')) continue; const gn=String(g.name||'').replace(/^.*,\s*/,'').replace(/^Group/i,'GRUPO'); for(const row of g.rows||[]){ const t=row.team; sel[t.id]={...escClube(t),nome:nomePT(t),grupo:gn.toUpperCase(),ordem:ordem++,a2:t.country&&t.country.alpha2||null,tid:t.id}; } }
     }catch(e){ logJ('  sem tabela de grupos: '+e.message); }
-    if(!Object.keys(sel).length){ const ts=(await sofa(`/unique-tournament/${ut}/season/${sid}/teams`)).teams||[]; ts.forEach(t=>sel[t.id]={nome:nomePT(t),grupo:'SELEÇÕES',ordem:ordem++,a2:t.country&&t.country.alpha2||null,tid:t.id}); }
+    if(!Object.keys(sel).length){ const ts=(await sofa(`/unique-tournament/${ut}/season/${sid}/teams`)).teams||[]; ts.forEach(t=>sel[t.id]={...escClube(t),nome:nomePT(t),grupo:t.national===false?'EQUIPES':'SELEÇÕES',ordem:ordem++,a2:t.country&&t.country.alpha2||null,tid:t.id}); }
     logJ(`${Object.keys(sel).length} seleções.`);
     await db.ref(`${RAIZ}/lista/${chaveFB(cid)}`).set({nome,ut,sid,criado:new Date().toISOString()});
     const atual=(await db.ref(`${RAIZ}/dados/${chaveFB(cid)}/selecoes`).once('value')).val()||{};
@@ -1046,7 +1087,8 @@ async function criarComp(ut,sid,nome){
   }catch(e){ logJ('Erro: '+e.message); }
 }
 const PAIS_PT={'Argentina':'Argentina','Brazil':'Brasil','Uruguay':'Uruguai','Paraguay':'Paraguai','Chile':'Chile','Colombia':'Colômbia','Ecuador':'Equador','Venezuela':'Venezuela','Peru':'Peru','Bolivia':'Bolívia','Mexico':'México','USA':'Estados Unidos','United States':'Estados Unidos','Canada':'Canadá','Costa Rica':'Costa Rica','Panama':'Panamá','Honduras':'Honduras','Haiti':'Haiti','Cuba':'Cuba','Jamaica':'Jamaica','El Salvador':'El Salvador','Guatemala':'Guatemala','Dominican Republic':'República Dominicana','England':'Inglaterra','France':'França','Germany':'Alemanha','Spain':'Espanha','Portugal':'Portugal','Italy':'Itália','Netherlands':'Holanda','Belgium':'Bélgica','Croatia':'Croácia','Serbia':'Sérvia','Denmark':'Dinamarca','Greece':'Grécia','Ireland':'Irlanda','Republic of Ireland':'Irlanda','Romania':'Romênia','Montenegro':'Montenegro','Austria':'Áustria','Switzerland':'Suíça','Poland':'Polônia','Czechia':'Tchéquia','Scotland':'Escócia','Norway':'Noruega','Sweden':'Suécia','Turkey':'Turquia','Türkiye':'Turquia','Japan':'Japão','South Korea':'Coreia do Sul','Korea Republic':'Coreia do Sul','North Korea':'Coreia do Norte','China':'China','Australia':'Austrália','New Zealand':'Nova Zelândia','New Caledonia':'Nova Caledônia','Fiji':'Fiji','Tahiti':'Taiti','Saudi Arabia':'Arábia Saudita','Qatar':'Catar','UAE':'Emirados','United Arab Emirates':'Emirados','Uzbekistan':'Uzbequistão','Tajikistan':'Tajiquistão','Iran':'Irã','Iraq':'Iraque','Indonesia':'Indonésia','Vietnam':'Vietnã','Thailand':'Tailândia','India':'Índia','Egypt':'Egito','Morocco':'Marrocos','Algeria':'Argélia','Tunisia':'Tunísia','Senegal':'Senegal','Mali':'Mali','Ivory Coast':'Costa do Marfim',"Côte d'Ivoire":'Costa do Marfim','Ghana':'Gana','Nigeria':'Nigéria','Cameroon':'Camarões','Burkina Faso':'Burkina Faso','South Africa':'África do Sul','Zambia':'Zâmbia','Uganda':'Uganda','Tanzania':'Tanzânia','Mozambique':'Moçambique','Angola':'Angola','Gambia':'Gâmbia','Guinea':'Guiné','Kenya':'Quênia'};
-function nomePT(t){ const n=String(t.name||'').replace(/\s+U\d{2}$/,'').trim(); return PAIS_PT[n]||PAIS_PT[t.country&&t.country.name]||n; }
+function nomePT(t){ const n=String(t.name||'').replace(/\s+U\d{2}$/,'').trim(); if(t.national===false) return String(t.name||'').trim(); return PAIS_PT[n]||PAIS_PT[t.country&&t.country.name]||n; }
+const escClube=t=>t.national===false?{escudo:`https://img.sofascore.com/api/v1/team/${t.id}/image`}:{};
 
 // Convocados de verdade = quem esteve na súmula (titular ou banco) de algum jogo da competição. A lista do time no
 // SofaScore traz gente de fora da convocação (Egito 35, Costa Rica 34...); a súmula dá os 21 e o número da camisa.
