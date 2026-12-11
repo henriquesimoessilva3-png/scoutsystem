@@ -92,6 +92,7 @@ body{font-family:"BFR",sans-serif;-webkit-print-color-adjust:exact;print-color-a
 .tira{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:0;background:#8B1A2E;color:#fff;font:700 12px/22px system-ui;cursor:pointer;padding:0;opacity:0;transition:opacity .15s;z-index:4}
 .lin:hover .tira{opacity:1}
 /* negócio mais simples (07/12, pedido do Pedro): linha amarela + ★; vale para o jogador em todas as listas */
+@media screen{.caixa h3.rot{cursor:text}.caixa h3.rot:hover{text-decoration:underline dotted}}
 .lin .ord{position:absolute;right:-60px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:1px;opacity:0;transition:opacity .15s;z-index:4}
 .lin .ord button{width:22px;height:13px;border:0;border-radius:3px;background:#333;color:#fff;font:9px/13px system-ui;cursor:pointer;padding:0}
 .lin:hover .ord{opacity:1}
@@ -421,7 +422,7 @@ function cfgDaLista(k){
   const l=L[k]||{caixas:{}}; const caixas={};
   for(const c of Object.keys(POSICOES)) caixas[c]=((l.caixas||{})[c]||[]).map(id=>J[id]?{...J[id],caixa:c}:null).filter(Boolean).slice(0,MAX_POR_POSICAO);
   const at=l.atualizado?l.atualizado.split('-').reverse().join('.'):'';
-  return {lista:k,...LISTAS[k],caixas,atualizado:at};
+  return {lista:k,...LISTAS[k],caixas,atualizado:at,rotulos:l.rotulos||{}};
 }
 function capa(){
   return `<section class="folha capa"><div class="saf">${marca}</div><img class="escudo" src="assets/escudo_botafogo.png" alt="">
@@ -456,10 +457,19 @@ function layoutCampo(C){
   }
   return out;
 }
+// nome da posição editável por lista (11/12, Pedro): ex. "Zagueiro canhoto" → "Zagueiro pela esquerda"
+const rotuloDe=(C,k)=>((C.rotulos||{})[k]||POSICOES[k]);
+async function editarRotulo(lista,k){
+  const atual=((L[lista]||{}).rotulos||{})[k]||POSICOES[k];
+  const n=prompt(`Nome da posição nesta lista (vazio = volta para "${POSICOES[k]}"):`,atual); if(n==null) return;
+  const v=n.trim(); const val=(!v||v===POSICOES[k])?null:v.toUpperCase();
+  if(!db){ ((L[lista]=L[lista]||{caixas:{}}).rotulos=L[lista].rotulos||{})[k]=val; return render(); }
+  try{ await db.ref(`${RAIZ}/listas/${lista}/rotulos/${k}`).set(val); }catch(e){ alert('Não deu para gravar: '+e.message); }
+}
 function folhaCampo(C){
   const LY=layoutCampo(C);
   const caixas=Object.keys(CAIXA_X).map(k=>{
-    const js=C.caixas[k]||[], ly=LY[k]; if(!js.length) return `<div class="caixa nao-imprime vazia" style="left:${CAIXA_X[k]}px;top:${ly.top.toFixed(1)}px;height:42.3px"><h3>${esc(POSICOES[k])}</h3>${maisCx(k)}</div>`;
+    const js=C.caixas[k]||[], ly=LY[k]; if(!js.length) return `<div class="caixa nao-imprime vazia" style="left:${CAIXA_X[k]}px;top:${ly.top.toFixed(1)}px;height:42.3px"><h3 class="rot" onclick="editarRotulo('${C.lista}','${k}')" title="Clique para mudar o nome da posição nesta lista"${rotuloDe(C,k).length>18?` style="font-size:${Math.max(14,Math.round(23*18/rotuloDe(C,k).length))}px;top:${8+Math.round((23-Math.max(14,Math.round(23*18/rotuloDe(C,k).length)))/2)}px"`:''}>${esc(rotuloDe(C,k))}</h3>${maisCx(k)}</div>`;
     const rh=ly.rh, fs=rh<30?Math.max(10,Math.round(15*rh/33.77)):15, mini=rh<30?` style="height:${(rh-0.87).toFixed(1)}px;font-size:${fs}px"`:'';
     const linhas=js.map((j,i)=>{ const e=escudoDe(j), m=marcaDe(j), id=esc(String(j.id));
       return `<div class="lin${m?' mk-'+m:''}" style="background:${m?MARCAS[m].cor:CINZAS[Math.min(i,4)]};${rh<30?`height:${(rh-0.87).toFixed(1)}px;`:''}" title="${m?MARCAS[m].txt:''}">`+
@@ -467,7 +477,7 @@ function folhaCampo(C){
         `<span class="n"${rh<30?` style="font-size:${fs}px"`:''}>${esc(String(j.nome||'').toUpperCase())}</span><span class="i"${rh<30?` style="font-size:${fs}px"`:''}>${j.idade??"–"}</span><span class="e"${rh<30?` style="height:${Math.round(rh-6)}px"`:''}>${e?`<img referrerpolicy="no-referrer" src="${esc(e)}" alt=""${rh<30?` style="max-height:${Math.round(rh-6)}px"`:''}>`:""}</span><span class="s"${rh<30?` style="font-size:${fs}px"`:''}>${esc(siglaClube(j.clube))}</span>`+
         `<span class="ord nao-imprime">${i>0?`<button onclick="moverJog('${k}',${i},-1)" title="Subir">▲</button>`:''}${i<js.length-1?`<button onclick="moverJog('${k}',${i},1)" title="Descer">▼</button>`:''}</span>`+
         `<button class="tira nao-imprime" onclick="tirarDoCampo('${k}','${id}')" title="Tirar ${esc(j.nome)} da lista">✕</button></div>`; }).join("");
-    return `<div class="caixa" style="left:${CAIXA_X[k]}px;top:${ly.top.toFixed(1)}px;height:${ly.h.toFixed(1)}px"><h3>${esc(POSICOES[k])}</h3>${linhas}${js.length<MAX_POR_POSICAO?maisCx(k):''}</div>`;
+    return `<div class="caixa" style="left:${CAIXA_X[k]}px;top:${ly.top.toFixed(1)}px;height:${ly.h.toFixed(1)}px"><h3 class="rot" onclick="editarRotulo('${C.lista}','${k}')" title="Clique para mudar o nome da posição nesta lista"${rotuloDe(C,k).length>18?` style="font-size:${Math.max(14,Math.round(23*18/rotuloDe(C,k).length))}px;top:${8+Math.round((23-Math.max(14,Math.round(23*18/rotuloDe(C,k).length)))/2)}px"`:''}>${esc(rotuloDe(C,k))}</h3>${linhas}${js.length<MAX_POR_POSICAO?maisCx(k):''}</div>`;
   }).join("");
   const usadas=Object.keys(MARCAS).filter(m=>Object.values(C.caixas).some(js=>(js||[]).some(j=>marcaDe(j)===m)));
   const leg=usadas.length?`<span class="legfacil">${usadas.map(m=>`<i style="background:${MARCAS[m].cor}"></i>${MARCAS[m].txt}`).join('<b style="width:14px"></b>')}</span>`:'';
