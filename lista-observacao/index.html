@@ -240,7 +240,7 @@ const LISTAS={   // as 3 do TransferRoom; as criadas pela equipe (botão ＋ Cri
   BACKUP:{nome:'Lista Backup',titulo:'LISTA BACKUP',sub:'ALTERNATIVAS POR POSIÇÃO',tr:'BACKUP LIST'},
   YOUTH:{nome:'Lista Youth',titulo:'LISTA YOUTH',sub:'JOVENS ALVOS POR POSIÇÃO',tr:'YOUTH LIST'}};
 const POSICOES={GOL:"GOLEIRO",LE:"LATERAL ESQUERDO",ZC:"ZAGUEIRO CANHOTO",ZD:"ZAGUEIRO DESTRO",LD:"LATERAL DIREITO",MED:"MÉDIO",VOL:"VOLANTE",EE:"EXTREMO ESQUERDO",MEI:"MEIA",ED:"EXTREMO DIREITO",ATA:"ATACANTE"};
-const MAX_POR_POSICAO=7;   // 11/12 (Bruno/Pedro): era 5; com mais de 5 a caixa encolhe as linhas para caber no campo
+const MAX_POR_POSICAO=10;   // 11/12 (Henrique): até 10; com mais de 5 a caixa encolhe as linhas para caber no campo
 // caixa do Squad View (rótulo no print / código na API do TR) -> caixa do documento
 const ROTULO_CAIXA={GK:'GOL',LB:'LE',CB1:'ZC',CB2:'ZD',RB:'LD',DM1:'MED',DM2:'VOL',LM:'EE',CAM:'MEI',RM:'ED',ST:'ATA'};
 const CODIGO_CAIXA={gk:'GOL',lb:'LE',lcb:'ZC',rcb:'ZD',rb:'LD',ldmf:'MED',rdmf:'VOL',lamf:'EE',amf:'MEI',ramf:'ED',cf:'ATA',
@@ -460,7 +460,7 @@ function folhaCampo(C){
   const LY=layoutCampo(C);
   const caixas=Object.keys(CAIXA_X).map(k=>{
     const js=C.caixas[k]||[], ly=LY[k]; if(!js.length) return `<div class="caixa nao-imprime vazia" style="left:${CAIXA_X[k]}px;top:${ly.top.toFixed(1)}px;height:42.3px"><h3>${esc(POSICOES[k])}</h3>${maisCx(k)}</div>`;
-    const rh=ly.rh, fs=rh<30?Math.max(12,Math.round(15*rh/33.77)):15, mini=rh<30?` style="height:${(rh-0.87).toFixed(1)}px;font-size:${fs}px"`:'';
+    const rh=ly.rh, fs=rh<30?Math.max(10,Math.round(15*rh/33.77)):15, mini=rh<30?` style="height:${(rh-0.87).toFixed(1)}px;font-size:${fs}px"`:'';
     const linhas=js.map((j,i)=>{ const e=escudoDe(j), m=marcaDe(j), id=esc(String(j.id));
       return `<div class="lin${m?' mk-'+m:''}" style="background:${m?MARCAS[m].cor:CINZAS[Math.min(i,4)]};${rh<30?`height:${(rh-0.87).toFixed(1)}px;`:''}" title="${m?MARCAS[m].txt:''}">`+
         `<button class="fx nao-imprime" onclick="togMarca('${id}')" title="Marcar: amarelo = negócio mais simples → azul = troca → sem marca">★</button>`+
