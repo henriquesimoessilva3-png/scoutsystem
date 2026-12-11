@@ -92,9 +92,12 @@ body{font-family:"BFR",sans-serif;-webkit-print-color-adjust:exact;print-color-a
 .tira{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:0;background:#8B1A2E;color:#fff;font:700 12px/22px system-ui;cursor:pointer;padding:0;opacity:0;transition:opacity .15s;z-index:4}
 .lin:hover .tira{opacity:1}
 /* negócio mais simples (07/12, pedido do Pedro): linha amarela + ★; vale para o jogador em todas as listas */
-.lin.facil{background:#f5d24a!important}
+.lin .ord{position:absolute;right:-60px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:1px;opacity:0;transition:opacity .15s;z-index:4}
+.lin .ord button{width:22px;height:13px;border:0;border-radius:3px;background:#333;color:#fff;font:9px/13px system-ui;cursor:pointer;padding:0}
+.lin:hover .ord{opacity:1}
 .lin .fx{position:absolute;left:-30px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:0;background:#333;color:#ccc;font:700 13px/22px system-ui;cursor:pointer;padding:0;opacity:0;transition:opacity .15s;z-index:4}
-.lin:hover .fx{opacity:1}.lin.facil .fx{background:#e8c84a;color:#1f1e1b}
+.lin:hover .fx{opacity:1}.lin.mk-facil .fx{background:#e8c84a;color:#1f1e1b}.lin.mk-troca .fx{background:#2f6fd6;color:#fff}
+.legfacil b{display:inline-block}
 .legfacil{position:absolute;left:40px;bottom:8px;z-index:3;display:flex;align-items:center;gap:8px;color:#fff;font-size:13px}
 .legfacil i{display:inline-block;width:26px;height:14px;border-radius:3px;background:#f5d24a}
 .mais-cx{position:absolute;right:-12px;top:-12px;box-shadow:0 1px 4px rgba(0,0,0,.4);width:26px;height:26px;border-radius:50%;border:0;background:#e8c84a;color:#1f1e1b;font:700 20px/26px system-ui;cursor:pointer;padding:0}
@@ -237,7 +240,7 @@ const LISTAS={   // as 3 do TransferRoom; as criadas pela equipe (botão ＋ Cri
   BACKUP:{nome:'Lista Backup',titulo:'LISTA BACKUP',sub:'ALTERNATIVAS POR POSIÇÃO',tr:'BACKUP LIST'},
   YOUTH:{nome:'Lista Youth',titulo:'LISTA YOUTH',sub:'JOVENS ALVOS POR POSIÇÃO',tr:'YOUTH LIST'}};
 const POSICOES={GOL:"GOLEIRO",LE:"LATERAL ESQUERDO",ZC:"ZAGUEIRO CANHOTO",ZD:"ZAGUEIRO DESTRO",LD:"LATERAL DIREITO",MED:"MÉDIO",VOL:"VOLANTE",EE:"EXTREMO ESQUERDO",MEI:"MEIA",ED:"EXTREMO DIREITO",ATA:"ATACANTE"};
-const MAX_POR_POSICAO=5;
+const MAX_POR_POSICAO=7;   // 11/12 (Bruno/Pedro): era 5; com mais de 5 a caixa encolhe as linhas para caber no campo
 // caixa do Squad View (rótulo no print / código na API do TR) -> caixa do documento
 const ROTULO_CAIXA={GK:'GOL',LB:'LE',CB1:'ZC',CB2:'ZD',RB:'LD',DM1:'MED',DM2:'VOL',LM:'EE',CAM:'MEI',RM:'ED',ST:'ATA'};
 const CODIGO_CAIXA={gk:'GOL',lb:'LE',lcb:'ZC',rcb:'ZD',rb:'LD',ldmf:'MED',rdmf:'VOL',lamf:'EE',amf:'MEI',ramf:'ED',cf:'ATA',
@@ -435,20 +438,52 @@ async function tirarDoCampo(k,id){
   try{ await db.ref(`${RAIZ}/listas/${lista}/caixas/${k}`).set(cx); }catch(e){ alert('Não deu para tirar: '+e.message); }
 }
 const maisCx=k=>`<button class="mais-cx nao-imprime" onclick="abrirRapido('${k}')" title="Incluir jogador nesta posição">+</button>`;
-function folhaCampo(C){
-  const caixas=Object.keys(CAIXA_X).map(k=>{
-    const js=C.caixas[k]||[]; if(!js.length) return `<div class="caixa nao-imprime vazia" style="left:${CAIXA_X[k]}px;top:${(CAIXA_CY[k]-21).toFixed(1)}px;height:42.3px"><h3>${esc(POSICOES[k])}</h3>${maisCx(k)}</div>`;
-    const h=42.3+33.77*js.length, top=CAIXA_CY[k]-h/2;
-    const linhas=js.map((j,i)=>{ const e=escudoDe(j); return `<div class="lin${j.facil?' facil':''}" style="background:${CINZAS[Math.min(i,4)]}" title="${j.facil?'Negócio mais simples':''}"><button class="fx nao-imprime" onclick="togFacil('${esc(String(j.id))}')" title="${j.facil?'Tirar a marca de negócio mais simples':'Marcar como negócio mais simples (fica amarelo)'}">★</button><span class="n">${esc(String(j.nome||'').toUpperCase())}</span><span class="i">${j.idade??"–"}</span><span class="e">${e?`<img referrerpolicy="no-referrer" src="${esc(e)}" alt="">`:""}</span><span class="s">${esc(siglaClube(j.clube))}</span><button class="tira nao-imprime" onclick="tirarDoCampo('${k}','${esc(String(j.id))}')" title="Tirar ${esc(j.nome)} da lista">✕</button></div>`; }).join("");
-    return `<div class="caixa" style="left:${CAIXA_X[k]}px;top:${top.toFixed(1)}px;height:${h.toFixed(1)}px"><h3>${esc(POSICOES[k])}</h3>${linhas}${js.length<MAX_POR_POSICAO?maisCx(k):''}</div>`;
-  }).join("");
-  const temFacil=Object.values(C.caixas).some(js=>(js||[]).some(j=>j.facil));
-  return `<section class="folha fundo">${cabecalho(C,true)}<div class="campo"></div>${caixas}<div class="rodape">${temFacil?'<span class="legfacil"><i></i>Cenário negocial mais simples</span>':''}Última atualização: ${esc(C.atualizado)}</div></section>`;
+// marca da linha (11/12): amarelo = cenário negocial mais simples · azul = situação de troca. Fica no jogador (vale em todas as listas)
+const MARCAS={facil:{cor:'#f5d24a',txt:'Cenário negocial mais simples'},troca:{cor:'#8ec5ff',txt:'Situação de troca'}};
+const marcaDe=j=>j.marca||(j.facil?'facil':null);
+// colunas do campo: as caixas de uma coluna se empilham sem encostar; se não couber, a linha encolhe
+const COLUNAS=[['GOL'],['LE','ZC','ZD','LD'],['MED','VOL'],['EE','MEI','ED'],['ATA']], Y0=118, Y1=1036, GAP=8, CAB=42.3;
+function layoutCampo(C){
+  const out={};
+  for(const col of COLUNAS){
+    const it=col.map(k=>({k,n:(C.caixas[k]||[]).length}));
+    const linhas=it.reduce((a,b)=>a+b.n,0), fixo=it.length*CAB+(it.length-1)*GAP;
+    const rh=Math.min(33.77, linhas?(Y1-Y0-fixo)/linhas:33.77);
+    it.forEach(x=>{ x.h=CAB+rh*x.n; x.top=CAIXA_CY[x.k]-x.h/2; });
+    let prev=Y0-GAP; it.forEach(x=>{ x.top=Math.max(x.top,prev+GAP); prev=x.top+x.h; });
+    let lim=Y1; for(let i=it.length-1;i>=0;i--){ const x=it[i]; if(x.top+x.h>lim) x.top=lim-x.h; lim=x.top-GAP; }
+    it.forEach(x=>out[x.k]={top:x.top,h:x.h,rh});
+  }
+  return out;
 }
-async function togFacil(id){
-  const j=J[id]; if(!j) return; const v=j.facil?null:true;
-  if(!db){ j.facil=v; return render(); }
-  try{ await db.ref(`${RAIZ}/jogadores/${chaveFB(id)}/facil`).set(v); }catch(e){ alert('Não deu para marcar: '+e.message); }
+function folhaCampo(C){
+  const LY=layoutCampo(C);
+  const caixas=Object.keys(CAIXA_X).map(k=>{
+    const js=C.caixas[k]||[], ly=LY[k]; if(!js.length) return `<div class="caixa nao-imprime vazia" style="left:${CAIXA_X[k]}px;top:${ly.top.toFixed(1)}px;height:42.3px"><h3>${esc(POSICOES[k])}</h3>${maisCx(k)}</div>`;
+    const rh=ly.rh, fs=rh<30?Math.max(12,Math.round(15*rh/33.77)):15, mini=rh<30?` style="height:${(rh-0.87).toFixed(1)}px;font-size:${fs}px"`:'';
+    const linhas=js.map((j,i)=>{ const e=escudoDe(j), m=marcaDe(j), id=esc(String(j.id));
+      return `<div class="lin${m?' mk-'+m:''}" style="background:${m?MARCAS[m].cor:CINZAS[Math.min(i,4)]};${rh<30?`height:${(rh-0.87).toFixed(1)}px;`:''}" title="${m?MARCAS[m].txt:''}">`+
+        `<button class="fx nao-imprime" onclick="togMarca('${id}')" title="Marcar: amarelo = negócio mais simples → azul = troca → sem marca">★</button>`+
+        `<span class="n"${rh<30?` style="font-size:${fs}px"`:''}>${esc(String(j.nome||'').toUpperCase())}</span><span class="i"${rh<30?` style="font-size:${fs}px"`:''}>${j.idade??"–"}</span><span class="e"${rh<30?` style="height:${Math.round(rh-6)}px"`:''}>${e?`<img referrerpolicy="no-referrer" src="${esc(e)}" alt=""${rh<30?` style="max-height:${Math.round(rh-6)}px"`:''}>`:""}</span><span class="s"${rh<30?` style="font-size:${fs}px"`:''}>${esc(siglaClube(j.clube))}</span>`+
+        `<span class="ord nao-imprime">${i>0?`<button onclick="moverJog('${k}',${i},-1)" title="Subir">▲</button>`:''}${i<js.length-1?`<button onclick="moverJog('${k}',${i},1)" title="Descer">▼</button>`:''}</span>`+
+        `<button class="tira nao-imprime" onclick="tirarDoCampo('${k}','${id}')" title="Tirar ${esc(j.nome)} da lista">✕</button></div>`; }).join("");
+    return `<div class="caixa" style="left:${CAIXA_X[k]}px;top:${ly.top.toFixed(1)}px;height:${ly.h.toFixed(1)}px"><h3>${esc(POSICOES[k])}</h3>${linhas}${js.length<MAX_POR_POSICAO?maisCx(k):''}</div>`;
+  }).join("");
+  const usadas=Object.keys(MARCAS).filter(m=>Object.values(C.caixas).some(js=>(js||[]).some(j=>marcaDe(j)===m)));
+  const leg=usadas.length?`<span class="legfacil">${usadas.map(m=>`<i style="background:${MARCAS[m].cor}"></i>${MARCAS[m].txt}`).join('<b style="width:14px"></b>')}</span>`:'';
+  return `<section class="folha fundo">${cabecalho(C,true)}<div class="campo"></div>${caixas}<div class="rodape">${leg}Última atualização: ${esc(C.atualizado)}</div></section>`;
+}
+async function togMarca(id){
+  const j=J[id]; if(!j) return; const prox={null:'facil',facil:'troca',troca:null}[marcaDe(j)];
+  if(!db){ j.marca=prox; j.facil=null; return render(); }
+  try{ await db.ref(`${RAIZ}/jogadores/${chaveFB(id)}`).update({marca:prox,facil:null}); }catch(e){ alert('Não deu para marcar: '+e.message); }
+}
+// trocar a ordem dentro da posição (a ordem é a da lista; vai igual para o PDF)
+async function moverJog(k,i,d){
+  const lista=LISTA_ATUAL, l=L[lista]||{}, cx=[...((l.caixas||{})[k]||[])].filter(id=>J[id]);
+  const a=i, b=i+d; if(b<0||b>=cx.length) return; [cx[a],cx[b]]=[cx[b],cx[a]];
+  if(!db){ ((L[lista]=L[lista]||{caixas:{}}).caixas||(L[lista].caixas={}))[k]=cx; return render(); }
+  try{ await db.ref(`${RAIZ}/listas/${lista}/caixas/${k}`).set(cx); }catch(e){ alert('Não deu para mudar a ordem: '+e.message); }
 }
 // posições do campinho: automáticas (caixa + 2ª posição do TransferRoom) ou marcadas à mão clicando nas bolinhas
 // (19/11, pedido do Pedro, igual ao Relatório Jogadores): vazia → principal (preta) → secundária (cinza) → vazia; várias secundárias
