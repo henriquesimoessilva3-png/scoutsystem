@@ -162,6 +162,8 @@ body.campo main{max-width:none;padding:6px 10px 6px}
 .cg-j.sai .cg-f{border-color:#d64545;background:#f3c1bd}.cg-j.sai .cg-f img{opacity:.75}
 .cg-j.chega .cg-f{border-color:#2f6fd0;background:#dbe8fb}
 .cg-tag-ch.fica{background:#1f9d55}
+.cg-ct{margin-top:1px;font:700 9px/1.1 -apple-system,Arial,sans-serif;color:#454a55;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.nomes-p .cg-ct{font-size:8px}
 .cg-tag-ch{margin-top:1px;background:#2f6fd0;color:#fff;border-radius:3px;font:700 8.5px/1 -apple-system,Arial,sans-serif;letter-spacing:.2px;padding:2px 4px;white-space:nowrap}
 .cg-f.vaga{border:0;cursor:pointer}.cg-f.contratacao{background:#3b7fe0}.cg-f.base{background:#3a9a46}
 .cg-ac{display:none;position:absolute;left:calc(50% + var(--f,54px)/2 + 3px);top:calc(var(--f,54px)/2);transform:translateY(-50%);flex-direction:column;gap:2px;z-index:6;white-space:nowrap}
@@ -405,7 +407,7 @@ async function aplicarWyscout(lista){
 }
 /* ═══ visões salvas (26/10): o cenário inteiro (fica/sai, chegadas, posições, vagas e escalação) guardado com um nome,
    para comparar alternativas e voltar a qualquer uma. Ficam em planejador_visoes/<clube>/<id>, para a equipe toda. ═══ */
-const CAMPOS_VISAO=['elenco','vagas','esquema','escalacao','campoSai','mostraRes'];
+const CAMPOS_VISAO=['elenco','vagas','esquema','escalacao','campoSai','campoContrato','mostraRes'];
 async function janelaVisoes(){
   if(!db){ alert('Sem conexão com o banco.'); return; }
   const v=(await db.ref('planejador_visoes/'+TIME.id).once('value')).val()||{};
@@ -498,11 +500,37 @@ function cabecalho(){
     <div class="cont c"><b>${c.chega}</b><small>Chegam</small></div><div class="cont d"><b>${c.def}</b><small>A definir</small></div>
     <div class="cont t"><b>${c.total}</b><small>Elenco ${ANO}</small></div></div></div>${P.visaoAberta?`<div style="margin:-6px 0 10px;color:var(--gold);font-size:12px">📂 Visão aberta: <b>${esc(P.visaoAberta.nome)}</b> (mudanças feitas depois não alteram a visão salva — use "Atualizar" em 💾 Visões)</div>`:''}`;
 }
+
+/* ═══ término de contrato pela planilha do clube (Brunno, 17/12/2026) ═══
+   Vale só para o Botafogo e manda sobre o SofaScore. Ferraresi fica de fora: na planilha está o fim do
+   empréstimo e o contrato novo já é outro. Casamento: apelido conhecido ou todas as palavras do nome do
+   SofaScore dentro do nome completo, e só quando cai em um jogador só. */
+const CONTRATOS_CLUBE=[['ALEX NICOLAO TELLES','2026-12-31'],['ALVARO MONTORO','2029-12-31'],['ALLAN MARQUES LOUREIRO','2026-12-31'],['ANTHONY WESLEY CIRIACO OLIVEIRA','2030-03-23'],['ARTHUR MENDONCA CABRAL','2028-12-31'],['ARTUR VICTOR GUIMARAES','2029-12-31'],['BARTOLOMEU JACINTO QUISSANGA','2026-12-31'],['CAIO ALVES ROQUE GOMES','2026-12-31'],['CAIO RIBEIRO DO VALLE SILVA','2029-04-30'],['CARLOS JOAQUIN CORREA','2027-12-31'],['CHRISTOPHER RAMOS DE LA FLOR','2026-06-30'],['CRISTHIAN JOEL LOOR SANTAMARIA','2028-12-31'],['CRISTIAN NICOLAS MEDINA','2029-12-31'],['DANILO DOS SANTOS DE OLIVEIRA','2029-12-31'],['DIEGO MANUEL HERNANDEZ GONZALEZ','2026-12-31'],['EDENILSON ANDRADE DOS SANTOS','2026-12-31'],['ELIAS MANOEL ALVES DE PAULA','2027-12-31'],['FERNANDO MARCAL DE OLIVEIRA','2026-12-31'],['JEFFERSON RUAN PEREIRA DOS SANTOS','2028-12-31'],['JHOAN HERNANDEZ MEJIA','2026-12-30'],['JOAO PEDRO GALVAO DE CARVALHO','2026-12-31'],['JORDAN ANDRES BARRERA HERRERA','2029-12-31'],['JOSE ANTONIO DOS SANTOS JUNIOR','2026-12-31'],['JOSE KADIR BARRIA ROSE','2029-12-31'],['KAIO FERNANDO DA SILVA PANTALEAO','2028-06-30'],['KAUAN GABRIEL CORDEIRO LINDES','2027-12-31'],['KAWAN THOMAZ REIS DE MORAES','2026-12-31'],['KAYKE GOUVEA QUEIROZ','2028-12-31'],['LEONARDO MATIAS BAIERSDORF LINCK','2028-12-31'],['LUCAS MARTIN VILLALBA JAUME','2029-12-31'],['MATEO PONTE COSTA','2028-07-30'],['MATHEUS MARTINS SILVA DOS SANTOS','2028-12-31'],['MATHEUS NASCIMENTO DE PAULA','2026-12-31'],['NATHAN RIBEIRO FERNANDES','2029-12-31'],['NEWTON ARAUJO DA COSTA JUNIOR','2028-12-31'],['NORBERTO MURARA NETO','2027-06-30'],['PATRICK DE PAULA CARREIRO','2026-06-30'],['RAUL JONAS STEFFENS','2027-03-31'],['RIQUELME FELIPE DA SILVA DE OLIVEIRA','2029-12-31'],['RWAN PHILIPE RODRIGUES DE SOUZA CRUZ','2028-12-31'],['SANTIAGO MARIANO RODRIGUEZ MOLINA','2028-12-31'],['VICTOR ALEXANDER DA SILVA','2029-08-28'],['VICTOR HUGO CUSTODIO DE MELO MOURA','2030-03-31'],['WALLACE DAVI NUNES DA SILVA DIAS','2029-12-31'],['YTHALLO RYCKELM RODRIGUES DE OLIVEIRA','2027-12-31'],['YARLEN FAUSTINO AUGUSTO','2028-12-31']];
+const APELIDO_CONTRATO={vitinho:'VICTOR ALEXANDER DA SILVA',jeffinho:'JEFFERSON RUAN PEREIRA DOS SANTOS',bastos:'BARTOLOMEU JACINTO QUISSANGA',
+  'leo linck':'LEONARDO MATIAS BAIERSDORF LINCK',linck:'LEONARDO MATIAS BAIERSDORF LINCK',neto:'NORBERTO MURARA NETO','chris ramos':'CHRISTOPHER RAMOS DE LA FLOR',
+  'joaquin correa':'CARLOS JOAQUIN CORREA',correa:'CARLOS JOAQUIN CORREA',marcal:'FERNANDO MARCAL DE OLIVEIRA'};
+const SEM_PLANILHA=['ferraresi'];
+const _ctCache={};
+function contratoClube(j){
+  if(!TIME||!/botafogo/i.test(TIME.nome||'')||j.origem==='chegada') return '';
+  const k=String(j.id); if(k in _ctCache) return _ctCache[k];
+  const tk=t=>semAc(String(t||'')).toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(w=>w.length>2);
+  const nome=semAc(String(j.nome||'')).toLowerCase().trim(), curto=semAc(String(j.curto||'')).toLowerCase().trim();
+  let r='';
+  if(!SEM_PLANILHA.some(x=>nome.includes(x))){
+    const ap=APELIDO_CONTRATO[nome]||APELIDO_CONTRATO[curto];
+    if(ap) r=(CONTRATOS_CLUBE.find(([n])=>n===ap)||[])[1]||'';
+    else { const ws=tk(j.nome); if(ws.length){ const hit=CONTRATOS_CLUBE.filter(([n])=>{const d=tk(n);return ws.every(w=>d.includes(w));}); if(hit.length===1) r=hit[0][1]; } }
+  }
+  return _ctCache[k]=r;
+}
+function contratoDe(j){ return contratoClube(j)||j.contrato||''; }
+function fimContrato(j){ const c=contratoDe(j); return c?c.slice(8,10)+'/'+c.slice(5,7)+'/'+c.slice(0,4):''; }
 function cardJog(j){
   const k=String(j.id), s=status(j), f=fotoJog(j.id), ida=idade(j.nasc);
   const pos=(j.posDet||[]).map(p=>POS_PT[p]||p).slice(0,2).join('/')||NOME_SETOR[j.setor];
-  const fimC=j.contrato&&j.contrato<ANO+'-01-01';
-  const ct=j.origem==='chegada'?`de <b>${esc(j.clubeOrigem||'—')}</b>`:(j.contrato?`contrato ${j.contrato.slice(5,7)}/${j.contrato.slice(0,4)}`:'contrato —');
+  const cc=contratoDe(j), fimC=cc&&cc<ANO+'-01-01';
+  const ct=j.origem==='chegada'?`de <b>${esc(j.clubeOrigem||'—')}</b>`:(cc?`contrato ${contratoClube(j)?fimContrato(j):cc.slice(5,7)+'/'+cc.slice(0,4)}`:'contrato —');
   return `<div class="card ${s}">
     ${f?`<img class="ft" src="${f}" alt="">`:`<div class="ft">${iniciais(nomeDe(j))}</div>`}
     ${s?`<span class="tag">${s==='fica'?'FICA':s==='sai'?'SAI':'CHEGA'}</span>`:''}
@@ -771,6 +799,7 @@ function menuVaga(ev,z){
 }
 function telaCampograma(){
   const mostraSai=P.campoSai!==false;
+  const mostraCt=P.campoContrato===true;
   const js=jogadores().filter(j=>mostraSai||status(j)!=='sai');
   const por={}; ZONAS.forEach(([z])=>por[z]=[]);
   js.forEach(j=>por[zonaDe(j)].push(j));
@@ -825,10 +854,11 @@ function telaCampograma(){
     const j=it.j, s=status(j), f=fotoJog(j.id), aa=j.nasc?String(j.nasc).slice(2,4):'', bd=BANDEIRA(j.nac);
     return `<div class="cg-j ${s||'def'}${it.c2?' c2':''}" draggable="true" data-id="${j.id}" data-z="${it.z}" ondragstart="arrIni(event)" ondragover="arrSobre(event)" ondragleave="this.classList.remove('alvo')" ondrop="arrSolta(event)" ondragend="arrFim()" onclick="menuCampo(event,'${j.id}')" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;cursor:pointer;--f:${it.f||54}px" title="${esc(j.nome)} · ${s==='sai'?'sai'+(j.saida?' ('+j.saida+')':''):s||'a definir'}">
       <div class="cg-f">${f?`<img src="${f}" alt="">`:`<span>${iniciais(nomeDe(j))}</span>`}${bd?`<i class="cg-b">${bd}</i>`:''}<button class="cg-x" onclick="event.stopPropagation();apagarCampo('${j.id}')" title="${j.origem==='chegada'?'Desfazer a contratação':'Excluir do elenco atual'}">×</button></div>
-      <div class="cg-n">${esc(nomeCampo(j))}${aa?` (${aa})`:''}</div>${s==='sai'?tipoCampo(j):s==='chega'?'<span class="cg-tag-ch">CONTRATAÇÃO</span>':s==='fica'?'<span class="cg-tag-ch fica">FICA</span>':''}${j.origem==='chegada'?'':acoesCampo(j,s)}</div>`;
+      <div class="cg-n">${esc(nomeCampo(j))}${aa?` (${aa})`:''}</div>${mostraCt&&j.origem!=='chegada'&&contratoDe(j)?`<div class="cg-ct" title="Término do contrato">até ${fimContrato(j)}</div>`:''}${s==='sai'?tipoCampo(j):s==='chega'?'<span class="cg-tag-ch">CONTRATAÇÃO</span>':s==='fica'?'<span class="cg-tag-ch fica">FICA</span>':''}${j.origem==='chegada'?'':acoesCampo(j,s)}</div>`;
   }).join('');
   const c=contagem(), esc_=fotoTime(TIME?.id);
   document.getElementById('barraExtra').innerHTML=`<label class="chk" style="margin:0"><input type="checkbox" ${mostraSai?'checked':''} onchange="gravar('campoSai',this.checked)"> Quem sai</label>
+      <label class="chk" style="margin:0" title="Mostra o término do contrato embaixo do nome"><input type="checkbox" ${mostraCt?'checked':''} onchange="gravar('campoContrato',this.checked)"> Contrato</label>
       <span class="cg-leg"><i class="fica"></i>Fica <i class="sai"></i>Sai <i class="chega"></i>Chega <i class="def"></i>A definir <i class="vc"></i>Contratação <i class="vb"></i>Base</span>
       <span class="dica" title="Arraste o jogador para mudar a ordem ou a posição (solte em cima de outro ou no ＋) · Mouse no jogador: Fica / Sai · clique no jogador: posição, apelido ou excluir · etiqueta vermelha: troca o tipo de saída · ＋: contratar ou marcar vaga">ⓘ</span>
       <button class="btn" onclick="baixarCampograma()">⬇ Imagem</button>`;
