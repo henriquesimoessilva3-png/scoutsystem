@@ -472,6 +472,8 @@ function menu(ev,k){
   const c=document.getElementById('camada'), r=ev.currentTarget.getBoundingClientRect();
   c.innerHTML=`<div class="pop" style="left:${Math.min(r.left,innerWidth-210)}px;top:${r.bottom+4}px" onclick="event.stopPropagation()">
     <button onclick="apelido('${k}')">✎ Apelido no planejamento</button>
+    <button onclick="editarContrato('${k}')">📅 Término do contrato</button>
+    <button onclick="editarSalario('${k}')">$ Salário net/ano (USD)</button>
     <div class="t">Posição</div>
     ${ZONAS.map(([z,n])=>`<button onclick="campoZona('${k}','${z}')" style="${zonaDe(j)===z?'font-weight:700;background:#f0f1f4':''}">${zonaDe(j)===z?'✓ ':''}${n}</button>`).join('')}
     <div class="t"></div>
@@ -525,13 +527,34 @@ function contratoClube(j){
   }
   return _ctCache[k]=r;
 }
-function contratoDe(j){ return contratoClube(j)||j.contrato||''; }
+function contratoDe(j){ return j.contratoManual||contratoClube(j)||j.contrato||''; }
+/* contrato e salario digitados a mao (17/12): ficam em elenco/<id>/contratoManual e /salarioUsd.
+   Salario so aparece com a opcao "Salário" marcada (padrao: escondido). */
+function editarContrato(k){
+  fecharPop(); const j=P.elenco[k], at=contratoDe(j);
+  const v=prompt(`Término do contrato de ${nomeDe(j)} (dd/mm/aaaa). Vazio volta para a planilha/SofaScore:`, at?at.split('-').reverse().join('/'):'');
+  if(v===null) return; const t=v.trim(); if(!t){ gravar(`elenco/${k}/contratoManual`,null); return; }
+  const m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)||t.match(/^()(\d{1,2})\/(\d{4})$/);
+  if(!m){ alert('Use dd/mm/aaaa (ou mm/aaaa).'); return; }
+  const dd=m[1]?m[1].padStart(2,'0'):'30'; gravar(`elenco/${k}/contratoManual`,`${m[3]}-${m[2].padStart(2,'0')}-${dd}`);
+}
+function editarSalario(k){
+  fecharPop(); const j=P.elenco[k];
+  const v=prompt(`Salário net por ano de ${nomeDe(j)}, em dólares (ex: 850000 ou 1,2 mi). Vazio apaga:`, j.salarioUsd?String(j.salarioUsd):'');
+  if(v===null) return; const t=v.trim().toLowerCase().replace(/us\$|\$|usd/g,'').trim();
+  if(!t){ gravar(`elenco/${k}/salarioUsd`,null); return; }
+  let n; const mi=t.match(/^([\d.,]+)\s*(mi|m|milh)/), mil=t.match(/^([\d.,]+)\s*(mil|k)/);
+  if(mi) n=parseFloat(mi[1].replace(',','.'))*1e6; else if(mil) n=parseFloat(mil[1].replace(',','.'))*1e3; else n=parseFloat(t.replace(/[.,\s]/g,''));
+  if(!isFinite(n)||n<=0){ alert('Não entendi o valor.'); return; }
+  gravar(`elenco/${k}/salarioUsd`,Math.round(n));
+}
+function salarioTxt(j){ const n=+j.salarioUsd; if(!n) return ''; return 'US$ '+(n>=1e6?(n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':Math.round(n/1e3).toLocaleString('pt-BR')+' mil')+'/ano'; }
 function fimContrato(j){ const c=contratoDe(j); return c?c.slice(8,10)+'/'+c.slice(5,7)+'/'+c.slice(0,4):''; }
 function cardJog(j){
   const k=String(j.id), s=status(j), f=fotoJog(j.id), ida=idade(j.nasc);
   const pos=(j.posDet||[]).map(p=>POS_PT[p]||p).slice(0,2).join('/')||NOME_SETOR[j.setor];
   const cc=contratoDe(j), fimC=cc&&cc<ANO+'-01-01';
-  const ct=j.origem==='chegada'?`de <b>${esc(j.clubeOrigem||'—')}</b>`:(cc?`contrato ${contratoClube(j)?fimContrato(j):cc.slice(5,7)+'/'+cc.slice(0,4)}`:'contrato —');
+  const ct=j.origem==='chegada'?`de <b>${esc(j.clubeOrigem||'—')}</b>`:(cc?`contrato ${(j.contratoManual||contratoClube(j))?fimContrato(j):cc.slice(5,7)+'/'+cc.slice(0,4)}`:'contrato —');
   return `<div class="card ${s}">
     ${f?`<img class="ft" src="${f}" alt="">`:`<div class="ft">${iniciais(nomeDe(j))}</div>`}
     ${s?`<span class="tag">${s==='fica'?'FICA':s==='sai'?'SAI':'CHEGA'}</span>`:''}
@@ -539,6 +562,7 @@ function cardJog(j){
     <div class="nm" title="${esc(j.nome)}">${esc(nomeDe(j))}</div>
     <div class="dt">${esc(pos)}${ida!==''?' · '+ida+' anos':''}</div>
     <div class="ct ${fimC?'alerta':''}" title="${j.nasc?'nascido em '+j.nasc.split('-').reverse().join('/'):''}">${fimC?'⚠ ':''}${ct}</div>
+    ${P.campoSalario===true&&salarioTxt(j)?`<div class="ct" style="color:#e8c25a" title="Salário net por ano">${salarioTxt(j)}</div>`:''}
     ${j.origem==='chegada'?`<div class="acoes"><button onclick="tirar('${k}')">✕ Desfazer</button></div>`:
       `<div class="acoes"><button class="f ${s==='fica'?'on':''}" onclick="marcar('${k}','fica')">Fica</button><button class="s ${s==='sai'?'on':''}" onclick="marcar('${k}','sai')">Sai</button></div>
       ${s==='sai'?`<div class="tipos"><select onchange="tipoSaida('${k}',this.value)" title="Tipo de saída">${SAIDAS.map(([t])=>`<option value="${t}" ${(j.saida||'venda')===t?'selected':''}>${{venda:'Venda',emprestimo:'Empréstimo',fim:'Fim de contrato'}[t]}</option>`).join('')}</select></div>`:''}`}
@@ -547,6 +571,7 @@ function cardJog(j){
 function ordem(a,b){ return ((a.origem==='chegada')-(b.origem==='chegada'))||((b.valor||0)-(a.valor||0))||nomeDe(a).localeCompare(nomeDe(b)); }
 function telaElenco(){
   const js=jogadores();
+  document.getElementById('barraExtra').innerHTML=`<label class="chk" style="margin:0" title="Mostra o salário net/ano digitado (menu ⋯ do jogador)"><input type="checkbox" ${P.campoSalario===true?'checked':''} onchange="gravar('campoSalario',this.checked)"> Salário</label>`;
   if(!js.length) return cabecalho()+`<div class="vaz">${EXT?'Buscando o elenco no SofaScore…':'Sem elenco salvo para este clube. Instale a extensão para buscar no SofaScore.'}</div>`;
   return cabecalho()+ZONAS.map(([s,n])=>{
     const g=js.filter(j=>zonaDe(j)===s).sort(ordem);
@@ -738,6 +763,8 @@ function menuCampo(ev,k){
     <div style="display:flex;flex-wrap:wrap;gap:3px;padding:2px 6px 4px">${ZONAS.map(([z,n])=>`<button style="width:auto;padding:3px 7px;border:1px solid #e3e5ea;${zonaDe(j)===z?'background:#15161a;color:#fff':''}" title="${n}" onclick="campoZona('${k}','${z}')">${z}</button>`).join('')}</div>
     <div class="t"></div>
     <button onclick="fecharPop();apelido('${k}')">✎ Apelido</button>
+    <button onclick="editarContrato('${k}')">📅 Término do contrato</button>
+    <button onclick="editarSalario('${k}')">$ Salário net/ano (USD)</button>
     <button class="vm" onclick="fecharPop();apagarCampo('${k}')">✕ ${chega?'Desfazer contratação':'Excluir do elenco atual'}</button>
   </div>`;
   setTimeout(()=>document.addEventListener('click',fecharPop,{once:true}),0);
@@ -855,11 +882,12 @@ function telaCampograma(){
     const j=it.j, s=status(j), f=fotoJog(j.id), aa=j.nasc?String(j.nasc).slice(2,4):'', bd=BANDEIRA(j.nac);
     return `<div class="cg-j ${s||'def'}${it.c2?' c2':''}" draggable="true" data-id="${j.id}" data-z="${it.z}" ondragstart="arrIni(event)" ondragover="arrSobre(event)" ondragleave="this.classList.remove('alvo')" ondrop="arrSolta(event)" ondragend="arrFim()" onclick="menuCampo(event,'${j.id}')" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;cursor:pointer;--f:${it.f||54}px" title="${esc(j.nome)} · ${s==='sai'?'sai'+(j.saida?' ('+j.saida+')':''):s||'a definir'}">
       <div class="cg-f">${f?`<img src="${f}" alt="">`:`<span>${iniciais(nomeDe(j))}</span>`}${bd?`<i class="cg-b">${bd}</i>`:''}<button class="cg-x" onclick="event.stopPropagation();apagarCampo('${j.id}')" title="${j.origem==='chegada'?'Desfazer a contratação':'Excluir do elenco atual'}">×</button></div>
-      <div class="cg-n">${esc(nomeCampo(j))}${aa?` (${aa})`:''}</div>${mostraCt&&j.origem!=='chegada'&&contratoDe(j)?`<div class="cg-ct" title="Término do contrato">até ${fimContrato(j)}</div>`:''}${s==='sai'?tipoCampo(j):s==='chega'?'<span class="cg-tag-ch">CONTRATAÇÃO</span>':s==='fica'?'<span class="cg-tag-ch fica">FICA</span>':''}${j.origem==='chegada'?'':acoesCampo(j,s)}</div>`;
+      <div class="cg-n">${esc(nomeCampo(j))}${aa?` (${aa})`:''}</div>${mostraCt&&j.origem!=='chegada'&&contratoDe(j)?`<div class="cg-ct" title="Término do contrato">até ${fimContrato(j)}</div>`:''}${P.campoSalario===true&&salarioTxt(j)?`<div class="cg-ct" title="Salário net por ano">${salarioTxt(j)}</div>`:''}${s==='sai'?tipoCampo(j):s==='chega'?'<span class="cg-tag-ch">CONTRATAÇÃO</span>':s==='fica'?'<span class="cg-tag-ch fica">FICA</span>':''}${j.origem==='chegada'?'':acoesCampo(j,s)}</div>`;
   }).join('');
   const c=contagem(), esc_=fotoTime(TIME?.id);
   document.getElementById('barraExtra').innerHTML=`<label class="chk" style="margin:0"><input type="checkbox" ${mostraSai?'checked':''} onchange="gravar('campoSai',this.checked)"> Quem sai</label>
       <label class="chk" style="margin:0" title="Mostra o término do contrato embaixo do nome"><input type="checkbox" ${mostraCt?'checked':''} onchange="gravar('campoContrato',this.checked)"> Contrato</label>
+      <label class="chk" style="margin:0" title="Mostra o salário net/ano digitado (clique no jogador → Salário)"><input type="checkbox" ${P.campoSalario===true?'checked':''} onchange="gravar('campoSalario',this.checked)"> Salário</label>
       <span class="cg-leg"><i class="fica"></i>Fica <i class="sai"></i>Sai <i class="chega"></i>Chega <i class="def"></i>A definir <i class="vc"></i>Contratação <i class="vb"></i>Base</span>
       <span class="dica" title="Arraste o jogador para mudar a ordem ou a posição (solte em cima de outro ou no ＋) · Mouse no jogador: Fica / Sai · clique no jogador: posição, apelido ou excluir · etiqueta vermelha: troca o tipo de saída · ＋: contratar ou marcar vaga">ⓘ</span>
       <button class="btn" onclick="baixarCampograma()">⬇ Imagem</button>`;
