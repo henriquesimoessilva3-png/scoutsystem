@@ -1309,7 +1309,7 @@ async function tmAgente(j){
 }
 /* Busca na web (como no Google: "jogador + clube + agente") — pedido do Brunno e do Henrique (18/12/2026).
    Roda num serviço do Scout System no Google Cloud (agentes-bfr), que guarda a chave da IA e só atende quem está logado. */
-const WEB_AGENTES='__URL_AGENTES__/agente';
+const WEB_AGENTES='https://agentes-bfr-152294931768.southamerica-east1.run.app/agente';
 async function webAgente(j){
   if(WEB_AGENTES.startsWith('__')) return null;
   const u=firebase.auth().currentUser; if(!u) return null;
