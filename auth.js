@@ -10,6 +10,9 @@
   const ADMIN=['henrique.simoes@safbfr.com.br','henriquesimoessilva3@gmail.com'];
   const chave=e=>String(e||'').trim().toLowerCase().replace(/\./g,',');
   const topo=window.top===window;
+  // o localStorage do github.io é dividido entre todos os sites do Henrique e pode estar cheio: cai no cookie
+  function guardaEmail(e){ try{ localStorage.setItem('ss_email',e); }catch(x){} try{ document.cookie='ss_email='+encodeURIComponent(e)+';path=/;max-age=31536000;SameSite=Lax'; }catch(x){} }
+  function leEmail(){ let v=''; try{ v=localStorage.getItem('ss_email')||''; }catch(x){} if(!v){ const m=document.cookie.match(/(?:^|; )ss_email=([^;]*)/); if(m) v=decodeURIComponent(m[1]); } return v; }
   let pronto=null, emailAtual='';
 
   const css=`#ssLogin{position:fixed;inset:0;z-index:2147483000;background:#0e0f12;display:flex;align-items:center;justify-content:center;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#e9eaee}
@@ -46,7 +49,7 @@
   const esc=t=>String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   function telaEmail(msg,cls){
-    const ult=localStorage.getItem('ss_email')||'';
+    const ult=leEmail();
     tela(`<p>Entre com o seu e-mail. Mandamos um link de acesso para ele — é só clicar e pronto. Depois disso o navegador lembra de você.</p>
       <input id="ssEm" type="email" placeholder="seu.email@safbfr.com.br" value="${esc(ult)}" autocomplete="email" onkeydown="if(event.key==='Enter')ssEnviarLink()">
       <button onclick="ssEnviarLink()">Enviar link de acesso</button>
@@ -66,7 +69,7 @@
       const auth=firebase.auth(); auth.languageCode='pt';
       const volta=(topo?location.href:top.location.href).split('#')[0];
       await auth.sendSignInLinkToEmail(e,{url:volta,handleCodeInApp:true});
-      localStorage.setItem('ss_email',e);
+      guardaEmail(e);
       m.className='msg ok'; m.innerHTML=`Link enviado para <b>${esc(e)}</b>. Abra o e-mail (veja também a caixa de spam/lixo eletrônico) e clique no link neste mesmo navegador.`;
     }catch(err){ m.className='msg erro'; m.textContent='Não deu para enviar: '+((err&&err.message)||err); }
   };
@@ -84,9 +87,9 @@
     pronto=new Promise(res=>{
       (async()=>{
         if(auth.isSignInWithEmailLink(location.href)){
-          let em=localStorage.getItem('ss_email');
+          let em=leEmail();
           if(!em) em=prompt('Confirme o e-mail que recebeu o link:')||'';
-          try{ await auth.signInWithEmailLink(em.trim().toLowerCase(),location.href); localStorage.setItem('ss_email',em.trim().toLowerCase()); }
+          try{ await auth.signInWithEmailLink(em.trim().toLowerCase(),location.href); guardaEmail(em.trim().toLowerCase()); }
           catch(e){ telaEmail('O link expirou ou já foi usado. Peça um novo.','erro'); }
           limparUrl();
         }
