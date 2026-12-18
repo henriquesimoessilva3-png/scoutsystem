@@ -46,9 +46,14 @@ Nome completo: {completo}
 Clube atual: {clube}
 Idade: {idade}
 
-Pesquise na web como numa busca do Google ("{nome} {clube} agente", "empresário", "representante", "agencia de representación").
+Faça várias buscas, até achar (como uma pessoa faria no Google), por exemplo:
+- "{nome} {clube} agente" e "{nome} {clube} empresário"
+- "{completo} representante" / "agencia de representación" / "agent"
+- o perfil do jogador no Transfermarkt (campo "Agente do jogador"/"Empresários") e em sites como Sofascore, AiScore, Zerozero
+- notícias de "novo empresário", "staff", "assina com", "passa a ser agenciado"
 Confira que é o jogador certo (clube, idade/posição) — há muitos homônimos.
 Prefira a informação mais recente (notícia de troca de empresário vale mais que perfil antigo).
+Se achar a agência e também o nome do empresário dono dela, traga os dois: "AGÊNCIA (Nome da pessoa)".
 Responda SÓ com um JSON, sem mais nada:
 {{"agente": "nome da agência ou pessoa (ex.: LINK SPORTS (André Cury))" ou null se não achou com segurança,
   "fonte": "site principal onde achou", "url": "link", "confianca": "alta" | "media" | "baixa",
@@ -58,7 +63,7 @@ Responda SÓ com um JSON, sem mais nada:
 def _ia(j):
     corpo = {
         "model": MODELO, "max_tokens": 1500,
-        "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 4}],
+        "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 8}],
         "messages": [{"role": "user", "content": PROMPT.format(
             nome=j.get("nome", ""), completo=j.get("nomeCompleto") or "-",
             clube=j.get("clube") or "-", idade=j.get("idade") or "-")}],
