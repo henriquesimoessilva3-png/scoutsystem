@@ -13,7 +13,7 @@
   // o localStorage do github.io é dividido entre todos os sites do Henrique e pode estar cheio: cai no cookie
   function guardaEmail(e){ try{ localStorage.setItem('ss_email',e); }catch(x){} try{ document.cookie='ss_email='+encodeURIComponent(e)+';path=/;max-age=31536000;SameSite=Lax'; }catch(x){} }
   function leEmail(){ let v=''; try{ v=localStorage.getItem('ss_email')||''; }catch(x){} if(!v){ const m=document.cookie.match(/(?:^|; )ss_email=([^;]*)/); if(m) v=decodeURIComponent(m[1]); } return v; }
-  let pronto=null, emailAtual='';
+  let pronto=null, emailAtual='', nomeAtual='';
 
   const css=`#ssLogin{position:fixed;inset:0;z-index:2147483000;background:#0e0f12;display:flex;align-items:center;justify-content:center;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#e9eaee}
 #ssLogin .cx{width:min(400px,92vw);background:#17181d;border:1px solid #2a2c33;border-radius:10px;padding:28px 26px}
@@ -97,7 +97,9 @@
         auth.onAuthStateChanged(async u=>{
           if(resolvido) return;
           if(u&&!u.isAnonymous&&u.email){
-            if(await liberado(u)){ resolvido=true; emailAtual=u.email.toLowerCase(); fecharTela(); if(topo) botaoConta(); res(u); }
+            if(await liberado(u)){ resolvido=true; emailAtual=u.email.toLowerCase(); fecharTela();
+              try{ const x=(await firebase.database().ref('acesso/emails/'+chave(emailAtual)).once('value')).val(); nomeAtual=(x&&x.nome)||''; }catch(e){}
+              if(topo) botaoConta(); res(u); window.dispatchEvent(new Event('ss-login')); }
             else telaSemAcesso(u.email);
           } else if(!document.querySelector('#ssLogin .msg.erro')) telaEmail();
         });
@@ -111,11 +113,23 @@
   window.ssAdmin=()=>ADMIN.includes(emailAtual);
 
   /* botão discreto no canto: quem está logado, sair e (para o admin) liberar acessos */
+  window.ssChip=function(){ if(!emailAtual) return ''; const n=(nomeAtual||emailAtual.split('@')[0]).split(/[ (]/)[0];
+    return ` · <span class="nv-user" title="Logado como ${esc(emailAtual)} — clique para sair${ADMIN.includes(emailAtual)?' ou liberar acessos':''}" onclick="event.stopPropagation();ssMenuConta(this)">● ${esc(n)}</span>`; };
+  window.ssMenuConta=function(el){
+    const m=document.getElementById('ssContaMn'); if(!m) return;
+    const r=el.getBoundingClientRect(); const box=document.getElementById('ssConta');
+    box.style.cssText=`position:fixed;left:${r.left}px;top:${r.bottom+6}px;right:auto;bottom:auto;z-index:2147482000`;
+    m.style.cssText='position:static;display:block'; box.querySelector(':scope>button').style.display='none';
+    setTimeout(()=>document.addEventListener('click',()=>{ m.style.cssText=''; box.style.cssText=''; box.style.display=document.querySelector('.nv-user')?'none':''; box.querySelector(':scope>button').style.display=''; },{once:true}),0);
+    box.style.display='';
+  };
   function botaoConta(){
     quandoPronto(()=>{ estilo(); if(document.getElementById('ssConta')) return;
       const d=document.createElement('div'); d.id='ssConta';
       d.innerHTML=`<div class="mn" id="ssContaMn"><button onclick="ssSair()">⎋ Sair (${esc(emailAtual)})</button>${ADMIN.includes(emailAtual)?'<button onclick="ssAcessos()">👥 Acessos liberados</button>':''}</div><button onclick="document.getElementById('ssContaMn').classList.toggle('on')" title="${esc(emailAtual)}">👤 ${esc(emailAtual.split('@')[0])}</button>`;
-      document.body.appendChild(d); });
+      document.body.appendChild(d);
+      // no Scout System principal o login aparece no cabeçalho (ao lado de "2026 · Botafogo"); o botão do canto fica escondido
+      setTimeout(()=>{ if(document.querySelector('.nv-user')) d.style.display='none'; },300); });
   }
   window.ssAcessos=async function(){
     if(!ADMIN.includes(emailAtual)) return;

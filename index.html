@@ -13,7 +13,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js" onerror="window._fbLoadErrors++"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js" onerror="window._fbLoadErrors++"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" onerror="window._fbLoadErrors++"></script>
-<script src="auth.js?v=20261217"></script>
+<script src="auth.js?v=20261217b"></script>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 /* ═══════════════════ CALENDAR (original) ═══════════════════ */
@@ -623,6 +623,7 @@ body{font-family:var(--t-font);background:var(--t-bg);color:var(--t-txt);-webkit
 .nv-brand{display:flex;align-items:center;gap:10px;cursor:pointer;flex-shrink:0;padding-right:16px;border-right:1px solid rgba(255,255,255,.08);height:30px}
 .nv-star{width:30px;height:30px;border-radius:8px;background:var(--t-gold);color:var(--t-ink);display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1}
 .nv-brand-t{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#fff;line-height:1;display:flex;flex-direction:column;gap:3px}
+.nv-user{color:#5fd08a;font-weight:600;cursor:pointer}.nv-user:hover{text-decoration:underline}
 .nv-brand-t small{font-family:var(--t-font);font-size:10px;font-weight:500;letter-spacing:.04em;text-transform:none;color:#8a8f9c}
 .nv-tabs{display:flex;align-items:stretch;gap:2px;height:100%}
 .nv-tab{position:relative;display:flex;align-items:center;gap:7px;background:transparent;border:none;color:#a9aebb;font-family:var(--t-font);font-size:13px;font-weight:500;padding:0 9px;cursor:pointer;transition:color .15s}
@@ -1286,6 +1287,7 @@ function removeScout(name){
   renderNav();renderViews(true);
   const b=document.getElementById('scoutModalBody'); if(b) b.innerHTML=renderScoutModalContent();
 }
+window.addEventListener('ss-login',()=>{ try{ renderNav(); }catch(e){} });
 function renderNav(){
   const nav=document.getElementById('nav');
   const main=[{id:'cal',label:'Calendário',ic:'🗓'},{id:'shortlist',label:'Shortlist',ic:'⭐'},{id:'indicados',label:'Indicados',ic:'📋'},{id:'debatidos',label:'Debatidos',ic:'🗣'}];
@@ -1302,7 +1304,7 @@ function renderNav(){
   nav.innerHTML=`<div class="nv-top">
       <div class="nv-brand" onclick="switchView('cal')" title="Início">
         <span class="nv-star">★</span>
-        <span class="nv-brand-t">Scout System<small>2026 · Botafogo</small></span>
+        <span class="nv-brand-t">Scout System<small>2026 · Botafogo${window.ssChip?ssChip():''}</small></span>
       </div>
       <div class="nv-tabs">${main.map(v=>`<button class="nv-tab${currentView===v.id?' active':''}" onclick="switchView('${v.id}')"><span class="nv-ic">${v.ic}</span>${v.label}</button>`).join('')}</div>
       <div class="nv-tools">
