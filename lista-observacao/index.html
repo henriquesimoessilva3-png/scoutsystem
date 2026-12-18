@@ -1295,7 +1295,7 @@ async function tmAgente(j){
   const cands=(doClube.length?doClube:ps).slice(0,5);
   for(const p of cands){
     let d; try{ d=new DOMParser().parseFromString(await tmTxt('https://www.transfermarkt.com.br/x/profil/spieler/'+p.id),'text/html'); }catch(e){ if(e.message==='TM_BLOQ') throw e; continue; }
-    const info={}; d.querySelectorAll('.info-table__content--regular').forEach(l=>{ const v=l.nextElementSibling; if(v) info[l.textContent.trim().replace(/:$/,'')]=v.textContent.replace(/\s+/g,' ').trim(); });
+    const info={}; d.querySelectorAll('.info-table__content--regular').forEach(l=>{ const v=l.nextElementSibling; if(!v) return; let t=v.textContent.replace(/\s+/g,' ').trim(); const a=v.querySelector('a[title]'); if(a&&/\.\.\.$|…$/.test(t)) t=a.getAttribute('title'); info[l.textContent.trim().replace(/:$/,'')]=t; });  // TM corta nome longo com "...": o nome inteiro está no title
     const dn=(info['Nasc./Idade']||'').match(/\d{2}\/\d{2}\/(\d{4})/);
     if(anoAlvo&&dn&&Math.abs(+dn[1]-anoAlvo)>1) continue;          // outro jogador com o mesmo nome
     if(!doClube.length&&!(anoAlvo&&dn)) continue;                   // sem clube e sem idade para conferir: não arrisca
