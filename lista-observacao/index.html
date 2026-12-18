@@ -73,7 +73,11 @@ body{font-family:"BFR",sans-serif;-webkit-print-color-adjust:exact;print-color-a
 .caixa{position:absolute;width:269.2px;background:#000;border-radius:12px;padding:35.9px 5.9px 0}
 .caixa h3{position:absolute;left:14px;top:8px;color:#fff;font-weight:700;font-size:23px;line-height:1.1;white-space:nowrap}
 .lin{height:32.9px;margin-bottom:0.87px;border-radius:5px;display:flex;align-items:center;padding:0 0 0 6px}
-.lin .n{width:152px;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;line-height:1;padding-top:2px}
+.lin .n{width:152px;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;line-height:1;padding-top:2px;display:flex;flex-direction:column;justify-content:center}
+.lin .n b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.lin .n small{font:600 8.5px/1.15 Helvetica,Arial,sans-serif;color:#4a4d55;margin-top:2px;overflow:hidden;text-overflow:ellipsis;text-transform:none;letter-spacing:0}
+.lin .n small i{font-style:normal;color:#8a8d95;letter-spacing:.3px;margin-right:2px}
+.lin .n small.ni{font-style:italic;color:#8a8d95}
 .lin .i{width:30px;text-align:center;font-weight:700;font-size:15px;padding-top:2px}
 .lin .e{width:36px;height:27px;display:flex;align-items:center;justify-content:center}
 .lin .e img{max-width:27px;max-height:27px}
@@ -108,8 +112,9 @@ body{font-family:"BFR",sans-serif;-webkit-print-color-adjust:exact;print-color-a
 #rapido.on{display:flex}
 .semfoto{position:absolute;left:115px;top:105px;width:150px;height:150px;border-radius:50%;background:#333;color:#bbb;font-family:"BFRC";font-weight:700;font-size:56px;display:flex;align-items:center;justify-content:center}
 .bar{position:absolute;height:30.2px;background:#000;color:#fff;font-size:20px;line-height:30px;padding-left:12px;white-space:nowrap}
-.rot{position:absolute;font-weight:700;font-size:18px;line-height:1.1;white-space:nowrap}
-.pill{position:absolute;width:264px;height:32.5px;background:#525252;border-radius:16px;color:#fff;font:18px Helvetica,Arial,sans-serif;display:flex;align-items:center;padding:0 12px;white-space:nowrap;overflow:hidden}
+.rot{position:absolute;font-weight:700;font-size:16.5px;line-height:1.1;white-space:nowrap}
+.pill{position:absolute;width:264px;height:28px;background:#525252;border-radius:14px;color:#fff;font:16.5px Helvetica,Arial,sans-serif;display:flex;align-items:center;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill.ag{cursor:pointer}
 .cmp{position:absolute;width:141px;height:207px}
 .cmp img{width:100%;height:100%;display:block}
 .cmp .pt{position:absolute;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff}
@@ -202,6 +207,7 @@ body{font-family:"BFR",sans-serif;-webkit-print-color-adjust:exact;print-color-a
   <span class="dir">
     <button class="acao" onclick="abrirModal()" title="Puxar a lista direto do TransferRoom ou carregar o print do Squad View">🔄 Atualizar lista</button>
     <button onclick="abrirModal(true)" title="Incluir, tirar ou reordenar jogadores à mão, sem print">✎ Editar jogadores</button>
+    <button onclick="atualizarAgentes()" id="btAg" title="Busca no Transfermarkt o empresário de cada jogador da lista (precisa da extensão BFR)">👤 Agentes TM</button>
     <button class="pdf" onclick="baixarPDF()" title="Abre a impressão: escolha 'Salvar como PDF'">⬇ PDF</button>
     <span class="info" id="infoBanco">conectando…</span>
   </span>
@@ -475,14 +481,16 @@ function folhaCampo(C){
     const linhas=js.map((j,i)=>{ const e=escudoDe(j), m=marcaDe(j), id=esc(String(j.id));
       return `<div class="lin${m?' mk-'+m:''}" style="background:${m?MARCAS[m].cor:CINZAS[Math.min(i,4)]};${rh<30?`height:${(rh-0.87).toFixed(1)}px;`:''}" title="${m?MARCAS[m].txt:''}">`+
         `<button class="fx nao-imprime" onclick="togMarca('${id}')" title="Marcar: amarelo = negócio mais simples → azul = troca → sem marca">★</button>`+
-        `<span class="n"${rh<30?` style="font-size:${fs}px"`:''}>${esc(String(j.nome||'').toUpperCase())}</span><span class="i"${rh<30?` style="font-size:${fs}px"`:''}>${j.idade??"–"}</span><span class="e"${rh<30?` style="height:${Math.round(rh-6)}px"`:''}>${e?`<img referrerpolicy="no-referrer" src="${esc(e)}" alt=""${rh<30?` style="max-height:${Math.round(rh-6)}px"`:''}>`:""}</span><span class="s"${rh<30?` style="font-size:${fs}px"`:''}>${esc(siglaClube(j.clube))}</span>`+
+        `<span class="n"${rh<30?` style="font-size:${fs}px"`:''}><b>${esc(String(j.nome||'').toUpperCase())}</b>${j.agente&&rh>=24?`<small class="${/não informado/.test(j.agente)?'ni':''}"${rh<30?` style="font-size:${Math.max(6.5,8.5*rh/33.77).toFixed(1)}px;margin-top:1px"`:''}><i>AGENTE ·</i>${esc(j.agente)}</small>`:''}</span><span class="i"${rh<30?` style="font-size:${fs}px"`:''}>${j.idade??"–"}</span><span class="e"${rh<30?` style="height:${Math.round(rh-6)}px"`:''}>${e?`<img referrerpolicy="no-referrer" src="${esc(e)}" alt=""${rh<30?` style="max-height:${Math.round(rh-6)}px"`:''}>`:""}</span><span class="s"${rh<30?` style="font-size:${fs}px"`:''}>${esc(siglaClube(j.clube))}</span>`+
         `<span class="ord nao-imprime">${i>0?`<button onclick="moverJog('${k}',${i},-1)" title="Subir">▲</button>`:''}${i<js.length-1?`<button onclick="moverJog('${k}',${i},1)" title="Descer">▼</button>`:''}</span>`+
         `<button class="tira nao-imprime" onclick="tirarDoCampo('${k}','${id}')" title="Tirar ${esc(j.nome)} da lista">✕</button></div>`; }).join("");
     return `<div class="caixa" style="left:${CAIXA_X[k]}px;top:${ly.top.toFixed(1)}px;height:${ly.h.toFixed(1)}px"><h3 class="rot" onclick="editarRotulo('${C.lista}','${k}')" title="Clique para mudar o nome da posição nesta lista"${rotuloDe(C,k).length>18?` style="font-size:${Math.max(14,Math.round(23*18/rotuloDe(C,k).length))}px;top:${8+Math.round((23-Math.max(14,Math.round(23*18/rotuloDe(C,k).length)))/2)}px"`:''}>${esc(rotuloDe(C,k))}</h3>${linhas}${js.length<MAX_POR_POSICAO?maisCx(k):''}</div>`;
   }).join("");
   const usadas=Object.keys(MARCAS).filter(m=>Object.values(C.caixas).some(js=>(js||[]).some(j=>marcaDe(j)===m)));
   const leg=usadas.length?`<span class="legfacil">${usadas.map(m=>`<i style="background:${MARCAS[m].cor}"></i>${MARCAS[m].txt}`).join('<b style="width:14px"></b>')}</span>`:'';
-  return `<section class="folha fundo">${cabecalho(C,true)}<div class="campo"></div>${caixas}<div class="rodape">${leg}Última atualização: ${esc(C.atualizado)}</div></section>`;
+  const datasAg=Object.values(C.caixas).flat().map(j=>j.agenteEm).filter(Boolean).sort(), agEm=datasAg.length?datasAg[datasAg.length-1].slice(0,10).split('-').reverse().join('/'):'';
+  const notaAg=agEm?`<span style="margin-right:auto;padding-left:40px;font-size:11px;color:#bbb">Empresários conforme Transfermarkt (consulta em ${agEm}). "Familiar" = representado por parente.</span>`:'';
+  return `<section class="folha fundo">${cabecalho(C,true)}<div class="campo"></div>${caixas}<div class="rodape">${notaAg}${leg}Última atualização: ${esc(C.atualizado)}</div></section>`;
 }
 async function togMarca(id){
   const j=J[id]; if(!j) return; const prox={null:'facil',facil:'troca',troca:null}[marcaDe(j)];
@@ -540,7 +548,7 @@ function cartao(C,j,i){
   const camp=t?`${campCurto(t.camp).toUpperCase()} ${t.temporada||""}`:"SEM DADOS NO SOFASCORE";
   const K=[["Jogos",t?t.jogos:null],["Minutos",t?t.min:null],gol?["GOLS SOF.",t?t.gs:null]:["GOLS",t?t.gols:null],gol?["JOGOS S/ GOL",t?t.sg:null]:["ASSIST.",t?t.assist:null],["RATING SOFASCORE",t&&t.nota?Number(t.nota).toFixed(2):null]];
   const CX=[966,1052,1140,1225,1310], dx=i*-3.4;
-  const cp=(rot,val,k)=>`<div class="rot" style="left:${486+dx}px;top:${y0+50+k*62}px">${rot}</div><div class="pill" style="left:${474+dx}px;top:${y0+73+k*62}px">${val}</div>`;
+  const cp=(rot,val,k,extra='')=>`<div class="rot" style="left:${486+dx}px;top:${y0+46+k*51}px">${rot}</div><div class="pill${extra?' ag':''}" style="left:${474+dx}px;top:${y0+66+k*51}px" ${extra}>${val}</div>`;
   const e=escudoDe(j);
   const texto=((T[C.lista]||{})[j.id]||{}).perfil||"";
   return `${i?`<div class="sep" style="top:${y0-3}px"></div>`:""}
@@ -553,7 +561,7 @@ function cartao(C,j,i){
       ${j.foto?`<button onclick="tirarFoto('${esc(j.id)}')" title="Tirar a foto deste jogador">✕</button>`:''}</div>
     <div class="nao-imprime" style="position:absolute;left:100px;top:${y0+90}px;width:180px;height:170px;z-index:2" ondragover="event.preventDefault();this.style.outline='3px dashed #e8c84a'" ondragleave="this.style.outline=''" ondrop="this.style.outline='';soltarFoto(event,'${esc(j.id)}')"></div>
     <div class="bar" style="left:${473.7+dx}px;top:${y0+10.5}px;width:430px">INFORMAÇÕES DO JOGADOR</div>
-    ${cp("NACIONALIDADE",esc(nac),0)}${cp("IDADE",j.idade!=null?`${j.idade} ANOS`:"–",1)}${cp("VALOR DE MERCADO",v,2)}${cp("CONTRATO",contrato,3)}
+    ${cp("NACIONALIDADE",esc(nac),0)}${cp("IDADE",j.idade!=null?`${j.idade} ANOS`:"–",1)}${cp("VALOR DE MERCADO",v,2)}${cp("CONTRATO",contrato,3)}${cp("AGENTE",j.agente?esc(j.agente):"–",4,`onclick="editarAgente('${esc(j.id)}')" title="Empresário conforme Transfermarkt — clique para corrigir"`)}
     ${campinho(j,764+dx,y0+54)}
     <div class="bar" style="left:${930.9+dx}px;top:${y0+10.5}px;width:432px">PERFORMANCE RECENTE</div>
     <div class="camp" style="left:${943.6+dx}px;top:${y0+51}px">${esc(camp)}</div>
@@ -1248,6 +1256,7 @@ async function gerarLista(opt){
           }
         }catch(e){ log(`  [${i}/${ids.length}] ${j.nome}: SofaScore — ${e.message}`); }
         if((ehNovo&&!j.foto)||semRecorte(j)) await trocarFoto(id,j);
+        if(!j.agente&&!j.agenteManual){ try{ const r=await tmAgente(j); if(r){ j.agente=r.agente; j.tmId=r.tmId; j.agenteEm=new Date().toISOString(); log(`    agente: ${r.agente}`); } }catch(e){} }
       }
     }
     // 4) grava
@@ -1258,6 +1267,55 @@ async function gerarLista(opt){
     if(opt.rapido){ render(); return; }
     setTimeout(()=>{ fecharModal(); render(); window.scrollTo(0,0); },900);
   }catch(e){ log('Erro: '+e.message); console.error(e); btn.disabled=false; if(opt.rapido) throw e; }
+}
+/* ═══ agente (empresário) pelo Transfermarkt — pedido do Brunno (17/12/2026) ═══
+   Busca pelo nome, fica com quem bate o clube e confere a idade no perfil (homônimos).
+   "Parentes/Relatives" no TM vira "Familiar"; sem empresário no TM: "não informado no TM".
+   Agente corrigido à mão (agenteManual) não é sobrescrito pela busca. */
+const tmTxt=async u=>(await extPedido({tipo:'baixar',url:u,como:'json'},45000)).texto||'';
+async function tmAgente(j){
+  const anoAlvo=j.idade!=null?new Date().getFullYear()-j.idade:null;
+  const nomes=[...new Set([j.nomeCompleto,j.nomeTR,j.nome].filter(Boolean))];
+  let ps=[];
+  for(const n of nomes){ try{ ps=JSON.parse(await tmTxt('https://www.transfermarkt.com.br/schnellsuche/ergebnis/schnellsuche?query='+encodeURIComponent(n))).players||[]; }catch(e){ ps=[]; } if(ps.length) break; }
+  if(!ps.length) return null;
+  const doClube=ps.filter(p=>j.clube&&clubeBate(j.clube.nome,p.club||''));
+  const cands=(doClube.length?doClube:ps).slice(0,5);
+  for(const p of cands){
+    let d; try{ d=new DOMParser().parseFromString(await tmTxt('https://www.transfermarkt.com.br/x/profil/spieler/'+p.id),'text/html'); }catch(e){ continue; }
+    const info={}; d.querySelectorAll('.info-table__content--regular').forEach(l=>{ const v=l.nextElementSibling; if(v) info[l.textContent.trim().replace(/:$/,'')]=v.textContent.replace(/\s+/g,' ').trim(); });
+    const dn=(info['Nasc./Idade']||'').match(/\d{2}\/\d{2}\/(\d{4})/);
+    if(anoAlvo&&dn&&Math.abs(+dn[1]-anoAlvo)>1) continue;          // outro jogador com o mesmo nome
+    if(!doClube.length&&!(anoAlvo&&dn)) continue;                   // sem clube e sem idade para conferir: não arrisca
+    let ag=info['Empresários']||info['Empresário']||info['Agente']||info['Agentes']||'';
+    ag=ag.replace(/\s*(Agente verificado|Verified agent)\s*/gi,'').trim();
+    if(/parente|relativ|famil/i.test(ag)) ag='Familiar';
+    if(!ag||ag==='-'||/sem empres|sem agente|no agent|without/i.test(ag)) ag='não informado no TM';
+    return {agente:ag,tmId:String(p.id)};
+  }
+  return null;
+}
+async function atualizarAgentes(){
+  if(!await checarExtensao()){ alert('Precisa da extensão BFR Relatório Jogadores neste Chrome para ler o Transfermarkt.'); return; }
+  const C=cfgDaLista(LISTA_ATUAL), js=Object.values(C.caixas).flat();
+  const faltam=js.filter(j=>!j.agenteManual);
+  if(!faltam.length) return alert('Nenhum jogador para buscar.');
+  const todos=confirm(`Buscar o agente no Transfermarkt para os ${faltam.length} jogadores desta lista?\n\nOK = todos (atualiza quem já tem)\nCancelar = só quem ainda não tem agente`);
+  const alvo=todos?faltam:faltam.filter(j=>!j.agente);
+  if(!alvo.length) return alert('Todos já têm agente. Para atualizar, escolha OK.');
+  const bt=document.getElementById('btAg'); let i=0, ok=0;
+  for(const j of alvo){
+    i++; bt.textContent=`👤 ${i}/${alvo.length}…`;
+    try{ const r=await tmAgente(j); if(r){ ok++; const upd={agente:r.agente,agenteEm:new Date().toISOString(),tmId:r.tmId}; Object.assign(J[j.id],upd); if(db) await db.ref(`${RAIZ}/jogadores/${chaveFB(j.id)}`).update(upd); } }catch(e){}
+  }
+  bt.textContent='👤 Agentes TM'; render();
+  alert(`Agentes: ${ok} de ${alvo.length} encontrados no Transfermarkt.${ok<alvo.length?'\nOs que faltaram dá para preencher clicando no campo AGENTE do card.':''}`);
+}
+async function editarAgente(id){
+  const j=J[id]; if(!j) return;
+  const v=prompt(`Agente (empresário) de ${j.nome}:`, j.agente||''); if(v===null) return;
+  const upd=v.trim()?{agente:v.trim(),agenteManual:true,agenteEm:new Date().toISOString()}:{agente:null,agenteManual:null};
+  Object.assign(J[id],upd); if(db) await db.ref(`${RAIZ}/jogadores/${chaveFB(id)}`).update(upd); render();
 }
 function limpar(o){ return JSON.parse(JSON.stringify(o,(k,v)=>v===undefined?null:v)); }
 
