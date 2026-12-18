@@ -207,7 +207,7 @@ body{font-family:"BFR",sans-serif;-webkit-print-color-adjust:exact;print-color-a
   <span class="dir">
     <button class="acao" onclick="abrirModal()" title="Puxar a lista direto do TransferRoom ou carregar o print do Squad View">🔄 Atualizar lista</button>
     <button onclick="abrirModal(true)" title="Incluir, tirar ou reordenar jogadores à mão, sem print">✎ Editar jogadores</button>
-    <button onclick="atualizarAgentes()" id="btAg" title="Busca no Transfermarkt o empresário de cada jogador da lista (precisa da extensão BFR)">👤 Agentes TM</button>
+    <button onclick="atualizarAgentes()" id="btAg" title="Busca no Transfermarkt o empresário de cada jogador da lista (precisa da extensão BFR)">👤 Agentes</button>
     <button class="pdf" onclick="baixarPDF()" title="Abre a impressão: escolha 'Salvar como PDF'">⬇ PDF</button>
     <span class="info" id="infoBanco">conectando…</span>
   </span>
@@ -489,7 +489,7 @@ function folhaCampo(C){
   const usadas=Object.keys(MARCAS).filter(m=>Object.values(C.caixas).some(js=>(js||[]).some(j=>marcaDe(j)===m)));
   const leg=usadas.length?`<span class="legfacil">${usadas.map(m=>`<i style="background:${MARCAS[m].cor}"></i>${MARCAS[m].txt}`).join('<b style="width:14px"></b>')}</span>`:'';
   const datasAg=Object.values(C.caixas).flat().map(j=>j.agenteEm).filter(Boolean).sort(), agEm=datasAg.length?datasAg[datasAg.length-1].slice(0,10).split('-').reverse().join('/'):'';
-  const notaAg=agEm?`<span style="margin-right:auto;padding-left:40px;font-size:11px;color:#bbb">Empresários conforme Transfermarkt (consulta em ${agEm}). "Familiar" = representado por parente.</span>`:'';
+  const notaAg=agEm?`<span style="margin-right:auto;padding-left:40px;font-size:11px;color:#bbb">Empresários conforme Transfermarkt e busca na web (consulta em ${agEm}). "Familiar" = representado por parente.</span>`:'';
   return `<section class="folha fundo">${cabecalho(C,true)}<div class="campo"></div>${caixas}<div class="rodape">${notaAg}${leg}Última atualização: ${esc(C.atualizado)}</div></section>`;
 }
 async function togMarca(id){
@@ -561,7 +561,7 @@ function cartao(C,j,i){
       ${j.foto?`<button onclick="tirarFoto('${esc(j.id)}')" title="Tirar a foto deste jogador">✕</button>`:''}</div>
     <div class="nao-imprime" style="position:absolute;left:100px;top:${y0+90}px;width:180px;height:170px;z-index:2" ondragover="event.preventDefault();this.style.outline='3px dashed #e8c84a'" ondragleave="this.style.outline=''" ondrop="this.style.outline='';soltarFoto(event,'${esc(j.id)}')"></div>
     <div class="bar" style="left:${473.7+dx}px;top:${y0+10.5}px;width:430px">INFORMAÇÕES DO JOGADOR</div>
-    ${cp("NACIONALIDADE",esc(nac),0)}${cp("IDADE",j.idade!=null?`${j.idade} ANOS`:"–",1)}${cp("VALOR DE MERCADO",v,2)}${cp("CONTRATO",contrato,3)}${cp("AGENTE",j.agente?esc(j.agente):"–",4,`onclick="editarAgente('${esc(j.id)}')" title="Empresário conforme Transfermarkt — clique para corrigir"`)}
+    ${cp("NACIONALIDADE",esc(nac),0)}${cp("IDADE",j.idade!=null?`${j.idade} ANOS`:"–",1)}${cp("VALOR DE MERCADO",v,2)}${cp("CONTRATO",contrato,3)}${cp("AGENTE",j.agente?esc(j.agente):"–",4,`onclick="editarAgente('${esc(j.id)}')" title="${esc(j.agenteFonte?'Fonte: '+j.agenteFonte:'Empresário')} — clique para buscar/corrigir"`)}
     ${campinho(j,764+dx,y0+54)}
     <div class="bar" style="left:${930.9+dx}px;top:${y0+10.5}px;width:432px">PERFORMANCE RECENTE</div>
     <div class="camp" style="left:${943.6+dx}px;top:${y0+51}px">${esc(camp)}</div>
@@ -1256,7 +1256,7 @@ async function gerarLista(opt){
           }
         }catch(e){ log(`  [${i}/${ids.length}] ${j.nome}: SofaScore — ${e.message}`); }
         if((ehNovo&&!j.foto)||semRecorte(j)) await trocarFoto(id,j);
-        if(!j.agente&&!j.agenteManual){ try{ const r=await tmAgente(j); if(r){ j.agente=r.agente; j.tmId=r.tmId; j.agenteEm=new Date().toISOString(); log(`    agente: ${r.agente}`); } }catch(e){} }
+        if(!j.agente&&!j.agenteManual){ try{ const upd=await buscarAgente(j); if(upd){ Object.assign(j,upd); log(`    agente: ${upd.agente} (${upd.agenteFonte})`); } }catch(e){} }
       }
     }
     // 4) grava
@@ -1307,30 +1307,68 @@ async function tmAgente(j){
   }
   return null;
 }
+/* Busca na web (como no Google: "jogador + clube + agente") — pedido do Brunno e do Henrique (18/12/2026).
+   Roda num serviço do Scout System no Google Cloud (agentes-bfr), que guarda a chave da IA e só atende quem está logado. */
+const WEB_AGENTES='__URL_AGENTES__/agente';
+async function webAgente(j){
+  if(WEB_AGENTES.startsWith('__')) return null;
+  const u=firebase.auth().currentUser; if(!u) return null;
+  const r=await fetch(WEB_AGENTES,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await u.getIdToken()},
+    body:JSON.stringify({nome:j.nome,nomeCompleto:j.nomeCompleto||'',clube:j.clube&&j.clube.nome||'',idade:j.idade??''})});
+  if(!r.ok) throw new Error('web '+r.status);
+  const d=await r.json(); return d&&d.agente?d:null;
+}
+const normAg=s=>sem(s).replace(/\b(sports?|management|mgmt|football|futebol|agency|agencia|group|ltda|sa|s a|the)\b/g,'').replace(/\s+/g,' ').trim();
+/* Transfermarkt + web juntos. Se os dois acham e batem: fonte "TM + Web". Se divergem, vale o da web
+   (pega troca recente de empresário) e o do TM fica guardado em agenteTM. */
+async function buscarAgente(j,{semTM=false}={}){
+  let tm=null, web=null, erroTM=null;
+  const pTM=semTM?Promise.resolve(null):tmAgente(j).catch(e=>{ erroTM=e; return null; });
+  const pW=webAgente(j).catch(()=>null);
+  [tm,web]=await Promise.all([pTM,pW]);
+  const tmOk=tm&&!/não informado/.test(tm.agente);
+  const upd={agenteEm:new Date().toISOString(), agenteTM:tm?tm.agente:null, agenteWeb:web?web.agente:null, agenteUrl:web&&web.url||null, agenteObs:web&&web.obs||null};
+  if(tm) upd.tmId=tm.tmId;
+  if(web&&tmOk){ const a=normAg(web.agente), b=normAg(tm.agente);
+    upd.agente= (a&&b&&(a.includes(b)||b.includes(a)))?tm.agente:web.agente; upd.agenteFonte=(a&&b&&(a.includes(b)||b.includes(a)))?'TM + Web':'Web'; }
+  else if(web){ upd.agente=web.agente; upd.agenteFonte='Web'; }
+  else if(tm){ upd.agente=tm.agente; upd.agenteFonte='TM'; }
+  else { if(erroTM&&erroTM.message==='TM_BLOQ') throw erroTM; return null; }
+  return upd;
+}
 async function atualizarAgentes(){
   if(!await checarExtensao()){ alert('Precisa da extensão BFR Relatório Jogadores neste Chrome para ler o Transfermarkt.'); return; }
   const C=cfgDaLista(LISTA_ATUAL), js=Object.values(C.caixas).flat();
   const faltam=js.filter(j=>!j.agenteManual);
   if(!faltam.length) return alert('Nenhum jogador para buscar.');
-  const todos=confirm(`Buscar o agente no Transfermarkt para os ${faltam.length} jogadores desta lista?\n\nOK = todos (atualiza quem já tem)\nCancelar = só quem ainda não tem agente`);
-  const alvo=todos?faltam:faltam.filter(j=>!j.agente);
+  const todos=confirm(`Buscar o agente (Transfermarkt + web) para os ${faltam.length} jogadores desta lista?\n\nOK = todos (atualiza quem já tem)\nCancelar = só quem ainda não tem agente ou está "não informado"`);
+  const alvo=todos?faltam:faltam.filter(j=>!j.agente||/não informado/.test(j.agente));
   if(!alvo.length) return alert('Todos já têm agente. Para atualizar, escolha OK.');
-  const bt=document.getElementById('btAg'); let i=0, ok=0, ni=0, bloq=false;
+  const bt=document.getElementById('btAg'); let i=0, ok=0, bloq=false, semTM=false;
   for(const j of alvo){
     i++; bt.textContent=`👤 ${i}/${alvo.length}…`;
-    try{ const r=await tmAgente(j); if(r){ ok++; if(/não informado/.test(r.agente)) ni++; const upd={agente:r.agente,agenteEm:new Date().toISOString(),tmId:r.tmId}; Object.assign(J[j.id],upd); if(db) await db.ref(`${RAIZ}/jogadores/${chaveFB(j.id)}`).update(upd); if(i%5===0) render(); } }
-    catch(e){ if(e.message==='TM_BLOQ'){ bloq=true; break; } }
+    let upd=null;
+    try{ upd=await buscarAgente(j,{semTM}); }
+    catch(e){ if(e.message==='TM_BLOQ'){ bloq=true; semTM=true; try{ upd=await buscarAgente(j,{semTM}); }catch(_){} } }   // TM bloqueou: segue só com a web
+    if(upd){ if(!/não informado/.test(upd.agente)) ok++; Object.assign(J[j.id],upd); if(db) await db.ref(`${RAIZ}/jogadores/${chaveFB(j.id)}`).update(upd); if(i%5===0) render(); }
   }
-  bt.textContent='👤 Agentes TM'; render();
-  alert(`Agentes: ${ok-ni} de ${alvo.length} com empresário no Transfermarkt${ni?` (${ni} sem empresário informado no TM)`:''}.`+
-    (bloq?`\n\nO Transfermarkt bloqueou por excesso de consultas no jogador ${i}. Espere uns 10 minutos e clique de novo em "Agentes TM" → Cancelar (só quem falta): ele continua de onde parou.`:'')+
-    `\n\nPara quem faltar: clique no campo AGENTE do card — abre a busca no Google e você cola o nome.`);
+  bt.textContent='👤 Agentes'; render();
+  alert(`Agentes: ${ok} de ${alvo.length} encontrados (Transfermarkt + web).`+
+    (bloq?`\n\nO Transfermarkt bloqueou no meio; o resto foi buscado só na web.`:'')+
+    (ok<alvo.length?`\n\nPara quem faltar: clique no campo AGENTE do card.`:''));
 }
 async function editarAgente(id){
   const j=J[id]; if(!j) return;
-  if(!j.agente||/não informado/.test(j.agente)) window.open('https://www.google.com/search?q='+encodeURIComponent(`${j.nomeCompleto||j.nome} ${j.clube&&j.clube.nome||''} empresário agente`),'_blank','noopener');
-  const v=prompt(`Agente (empresário) de ${j.nome}:`, j.agente||''); if(v===null) return;
-  const upd=v.trim()?{agente:v.trim(),agenteManual:true,agenteEm:new Date().toISOString()}:{agente:null,agenteManual:null};
+  let sug=j.agente||'';
+  if(!j.agenteManual&&(!j.agente||/não informado/.test(j.agente))){
+    document.body.style.cursor='wait';
+    try{ const upd=await buscarAgente(j); if(upd){ Object.assign(J[id],upd); if(db) await db.ref(`${RAIZ}/jogadores/${chaveFB(id)}`).update(upd); render(); sug=upd.agente; } }catch(e){}
+    document.body.style.cursor='';
+    if(!sug||/não informado/.test(sug)) window.open('https://www.google.com/search?q='+encodeURIComponent(`${j.nome} ${j.clube&&j.clube.nome||''} agente`),'_blank','noopener');
+  }
+  const fonte=J[id].agenteFonte?` (fonte: ${J[id].agenteFonte}${J[id].agenteObs?' — '+J[id].agenteObs:''})`:'';
+  const v=prompt(`Agente (empresário) de ${j.nome}${fonte}:\nConfira e clique OK para salvar como conferido.`, sug); if(v===null) return;
+  const upd=v.trim()?{agente:v.trim(),agenteManual:true,agenteFonte:'Manual',agenteEm:new Date().toISOString()}:{agente:null,agenteManual:null,agenteFonte:null};
   Object.assign(J[id],upd); if(db) await db.ref(`${RAIZ}/jogadores/${chaveFB(id)}`).update(upd); render();
 }
 function limpar(o){ return JSON.parse(JSON.stringify(o,(k,v)=>v===undefined?null:v)); }
