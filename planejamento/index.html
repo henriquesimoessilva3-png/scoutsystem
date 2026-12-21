@@ -456,7 +456,7 @@ function menuMais(ev){
   document.getElementById('camada').innerHTML=`<div class="pop" style="left:${Math.max(8,r.right-240)}px;top:${r.bottom+4}px;min-width:230px" onclick="event.stopPropagation()">
     <button onclick="fecharPop();importarElenco(false)" title="Busca o elenco no SofaScore e acrescenta quem é novo. Não mexe nas decisões.">↻ Atualizar elenco do SofaScore</button>
     <button class="vm" onclick="fecharPop();recomecar()">Recomeçar (apagar as decisões deste clube)</button></div>`;
-  setTimeout(()=>document.addEventListener('click',fecharPop,{once:true}),0);
+  setTimeout(()=>document.addEventListener('click',fecharMenu,{once:true}),0);
 }
 function recomecar(){
   if(!confirm(`Apagar todas as decisões do ${TIME?.nome||'clube'} (fica, sai, chegadas, apelidos, mudanças de setor e escalação)? Vale para a equipe toda.`)) return;
@@ -480,9 +480,11 @@ function menu(ev,k){
     <div class="t"></div>
     ${j.origem==='chegada'?`<button class="vm" onclick="tirar('${k}')">✕ Desfazer contratação</button>`:`<button class="vm" onclick="tirar('${k}')">✕ Excluir do elenco atual</button>`}
   </div>`;
-  setTimeout(()=>document.addEventListener('click',fecharPop,{once:true}),0);
+  setTimeout(()=>document.addEventListener('click',fecharMenu,{once:true}),0);
 }
 function fecharPop(){ document.getElementById('camada').innerHTML=''; }
+// menus (.pop) fecham no próximo clique fora; janelas (.fundo, ex.: Contratar) não — antes o 1º clique dentro da janela a fechava (Brunno, 21/12)
+function fecharMenu(){ if(document.querySelector('#camada .pop')) fecharPop(); }
 function apelido(k){ fecharPop(); const v=prompt('Nome que aparece no planejamento:',P.elenco[k].apelido||P.elenco[k].nome); if(v!==null) gravar(`elenco/${k}/apelido`,v.trim()||null); }
 function mover(k,s){ fecharPop(); gravar(`elenco/${k}/setor`,s); }
 function tirar(k){ fecharPop(); const j=P.elenco[k]; if(j.origem==='chegada'){ if(confirm(`Desfazer a contratação de ${j.nome}?`)) gravar(`elenco/${k}`,null); } else gravar(`elenco/${k}/removido`,true); }
@@ -597,7 +599,7 @@ const SOFA_POS={GOL:'G',LAT:'D',ZAG:'D',VOL:'M',MEI:'M',PON:'F',ATA:'F'};
 function contratar(s,modo){ CT={setor:s,aba:modo==='elenco'?'busca':'listas',modo:modo||'chegada'}; janelaContratar(); }
 function janelaContratar(){
   const c=document.getElementById('camada');
-  const abas=[['listas','⭐ Main · Backup · Youth'],['busca','Buscar'],['liga','Minutos na liga'],['scout','Indicados'],['mao','À mão'],['excl',`${esc(TIME?.nome||'Clube')} · excluídos`]];
+  const abas=[['listas','⭐ Listas de Observação'],['busca','Buscar'],['liga','Minutos na liga'],['scout','Indicados'],['mao','À mão'],['excl',`${esc(TIME?.nome||'Clube')} · excluídos`]];
   c.innerHTML=`<div class="fundo" onclick="if(event.target===this)fecharPop()"><div class="jan">
     <h3>${CT.modo==='elenco'?'Incluir no elenco atual':'Contratar'} · <span>${CT.campo?(ZONAS.find(z=>z[0]===CT.campo)||[])[1]:NOME_SETOR[CT.setor]}</span><button class="x" onclick="fecharPop()">×</button></h3>
     <div class="abas">${abas.map(([a,n])=>`<button class="${CT.aba===a?'on':''}" onclick="CT.aba='${a}';janelaContratar()">${n}</button>`).join('')}</div>
@@ -610,7 +612,7 @@ function janelaContratar(){
     document.getElementById('ctRes').innerHTML=ex.length?`<div style="color:var(--txt3);font-size:12px;margin:0 2px 6px">Jogadores do ${esc(TIME?.nome||'clube')} que foram excluídos do elenco atual. Clique para voltar (os de ${NOME_SETOR[CT.setor].toLowerCase()} primeiro).</div>`+
       ex.map(j=>{ const f=fotoJog(j.id); return `<div class="it" onclick="voltarDaLista('${j.id}')">${f?`<img src="${f}" alt="">`:'<div class="sem"></div>'}<div class="q"><b>${esc(nomeDe(j))}</b><small>${esc(NOME_SETOR[j.setor]||'')}${j.nasc?' · '+idade(j.nasc)+' anos':''} · ${j.foraWyscout?'não está no Wyscout':'excluído à mão'}</small></div><div class="n"><b style="font-size:12px;color:var(--fica)">↺ voltar</b></div></div>`; }).join(''):'<div class="vaz">Nenhum jogador excluído.</div>';
   } else if(CT.aba==='listas'){
-    b.innerHTML=`<div class="res" id="ctRes" style="max-height:60vh"><div class="vaz">Carregando a Lista de Observação…</div></div>`;
+    b.innerHTML=`<div class="linha"><input id="ctLf" placeholder="procurar pelo nome em todas as listas (vazio = só ${esc(NOME_SETOR[CT.setor]||'')})" value="${esc(CT.lf||'')}" oninput="CT.lf=this.value;ctListas()"></div><div class="res" id="ctRes" style="max-height:60vh"><div class="vaz">Carregando a Lista de Observação…</div></div>`;
     ctListas();
   } else if(CT.aba==='busca'){
     b.innerHTML=`<div class="linha"><input id="ctQ" placeholder="nome do jogador" value="${esc(CT.q||'')}" onkeydown="if(event.key==='Enter')ctBuscar()"><button class="btn ouro" onclick="ctBuscar()">Buscar no SofaScore</button><button class="btn" onclick="ctGoogle(document.getElementById('ctQ').value)" title="Abre o Google numa aba nova com o nome do jogador">🔎 Google</button></div><div class="res" id="ctRes"><div class="vaz">Digite o nome e confira clube, posição e idade antes de escolher.</div></div>`;
@@ -666,12 +668,16 @@ async function ctListas(){
   const r=document.getElementById('ctRes');
   if(!OBS){
     if(!db){ r.innerHTML='<div class="vaz">Sem conexão com o banco.</div>'; return; }
-    const [a,b]=await Promise.all([db.ref('lista_obs/jogadores').once('value'),db.ref('lista_obs/listas').once('value')]);
-    OBS={J:a.val()||{},L:b.val()||{}};
+    const [a,b,c]=await Promise.all([db.ref('lista_obs/jogadores').once('value'),db.ref('lista_obs/listas').once('value'),db.ref('lista_obs/criadas').once('value')]);
+    OBS={J:a.val()||{},L:b.val()||{},C:c.val()||{}};
   }
-  const blocos=LISTAS_OBS.map(([k,n])=>{
+  // todas as listas: as 3 do TransferRoom + as criadas pela equipe (pedido do Brunno, 21/12)
+  const todas=LISTAS_OBS.concat(Object.entries(OBS.C||{}).filter(([,v])=>v&&!v.apagada).sort((x,y)=>String(x[1].criada||'').localeCompare(String(y[1].criada||''))).map(([k,v])=>[k,v.nome||k]));
+  const qf=semAc(CT.lf||'');
+  const blocos=todas.map(([k,n])=>{
     const cx=(OBS.L[k]||{}).caixas||{};
-    const ids=Object.entries(cx).filter(([c])=>CT.campo&&ZONA_CAIXAS[CT.campo]?ZONA_CAIXAS[CT.campo].includes(c):CAIXA_SETOR[c]===CT.setor).flatMap(([c,l])=>(l||[]).map(id=>[c,id]));
+    const ids=Object.entries(cx).filter(([c])=>qf?true:CT.campo&&ZONA_CAIXAS[CT.campo]?ZONA_CAIXAS[CT.campo].includes(c):CAIXA_SETOR[c]===CT.setor).flatMap(([c,l])=>(l||[]).map(id=>[c,id]))
+      .filter(([,id])=>!qf||(OBS.J[id]&&semAc(OBS.J[id].nome+' '+((OBS.J[id].clube&&OBS.J[id].clube.nome)||'')).includes(qf)));
     if(!ids.length) return '';
     return `<div style="font-family:var(--cond);font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:8px 2px 2px">${n} <span style="color:var(--txt3);font-family:inherit;font-weight:600;letter-spacing:0;text-transform:none;font-size:11px">· atualizada em ${esc(String((OBS.L[k]||{}).atualizado||'—').slice(0,10).split('-').reverse().join('/'))}</span></div>`+
       ids.map(([c,id])=>{ const j=OBS.J[id]; if(!j) return '';
@@ -687,7 +693,7 @@ async function ctListas(){
     .sort((a,b)=>((b.setor===CT.setor)-(a.setor===CT.setor))||nomeDe(a).localeCompare(nomeDe(b)));
   const blocoEx=ex.length?`<div style="font-family:var(--cond);font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#ff8a7a;margin:8px 2px 2px">Excluídos do ${esc(TIME?.nome||'clube')} <span style="color:var(--txt3);font-family:inherit;font-weight:600;letter-spacing:0;text-transform:none;font-size:11px">· clique para voltar ao elenco atual</span></div>`+
     ex.map(j=>{ const f=fotoJog(j.id); return `<div class="it" onclick="voltarDaLista('${j.id}')">${f?`<img src="${f}" alt="">`:'<div class="sem"></div>'}<div class="q"><b>${esc(nomeDe(j))}</b><small>${esc(NOME_SETOR[j.setor]||'')}${j.nasc?' · '+idade(j.nasc)+' anos':''} · ${j.foraWyscout?'não está no Wyscout':'excluído à mão'}</small></div><div class="n"><b style="font-size:12px;color:var(--fica)">↺ voltar</b></div></div>`; }).join(''):'';
-  r.innerHTML=(blocos||`<div class="vaz">Nenhum jogador deste setor na Main, Backup ou Youth List.</div>`);
+  r.innerHTML=(blocos||`<div class="vaz">${qf?'Ninguém com esse nome nas Listas de Observação. Tente a aba Buscar.':'Nenhum jogador deste setor nas Listas de Observação.'}</div>`);
 }
 function voltarDaLista(k){ fecharPop(); voltar(k); if(CT.campo) gravar(`elenco/${k}/campo`,CT.campo); }
 async function ctObs(d){
@@ -768,7 +774,7 @@ function menuCampo(ev,k){
     <button onclick="editarSalario('${k}')">$ Salário net/ano (USD)</button>
     <button class="vm" onclick="fecharPop();apagarCampo('${k}')">✕ ${chega?'Desfazer contratação':'Excluir do elenco atual'}</button>
   </div>`;
-  setTimeout(()=>document.addEventListener('click',fecharPop,{once:true}),0);
+  setTimeout(()=>document.addEventListener('click',fecharMenu,{once:true}),0);
 }
 // botões direto no campograma: Fica / Sai e, quando sai, o tipo (venda, empréstimo, fim de contrato)
 /* arrastar e soltar (como ícones no celular): soltar em cima de outro jogador ocupa o lugar dele e empurra os demais;
@@ -824,7 +830,7 @@ function menuVaga(ev,z){
     <button onclick="fecharPop();contratarNoCampo('${z}','elenco')">🔎 Incluir no elenco atual</button>
     <div class="t">Só marcar a vaga</div>
     <button onclick="fecharPop();vaga('${z}','contratacao',1)">＋ Vaga de contratação</button><button onclick="fecharPop();vaga('${z}','base',1)">＋ Vaga para a base</button></div>`;
-  setTimeout(()=>document.addEventListener('click',fecharPop,{once:true}),0);
+  setTimeout(()=>document.addEventListener('click',fecharMenu,{once:true}),0);
 }
 function telaCampograma(){
   const mostraSai=P.campoSai!==false;
