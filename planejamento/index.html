@@ -474,7 +474,7 @@ function menu(ev,k){
   c.innerHTML=`<div class="pop" style="left:${Math.min(r.left,innerWidth-210)}px;top:${r.bottom+4}px" onclick="event.stopPropagation()">
     <button onclick="apelido('${k}')">✎ Apelido no planejamento</button>
     <button onclick="editarContrato('${k}')">📅 Término do contrato</button>
-    <button onclick="editarSalario('${k}')">$ Salário net/ano (USD)</button>
+    <button onclick="editarSalario('${k}')">$ Salário total mensal (R$)</button>
     <div class="t">Posição</div>
     ${ZONAS.map(([z,n])=>`<button onclick="campoZona('${k}','${z}')" style="${zonaDe(j)===z?'font-weight:700;background:#f0f1f4':''}">${zonaDe(j)===z?'✓ ':''}${n}</button>`).join('')}
     <div class="t"></div>
@@ -541,17 +541,88 @@ function editarContrato(k){
   if(!m){ alert('Use dd/mm/aaaa (ou mm/aaaa).'); return; }
   const dd=m[1]?m[1].padStart(2,'0'):'30'; gravar(`elenco/${k}/contratoManual`,`${m[3]}-${m[2].padStart(2,'0')}-${dd}`);
 }
+/* Salário (Brunno, 22/12/2026): TOTAL mensal bruto em R$ (CLT + imagem + auxílios), como na planilha do clube.
+   Digitado no menu do jogador ou importado de planilha (.xlsx/.csv). A janela 💰 Folha soma o elenco atual,
+   quem sai e quem chega. Sigiloso: só aparece com a opção "Salário" marcada. O antigo salarioUsd (net/ano) ainda é mostrado se não houver o mensal. */
+const lerValor=t=>{ t=String(t??'').trim().toLowerCase().replace(/r\$|brl|\s/g,''); if(!t) return NaN;
+  let m; if(m=t.match(/^([\d.,]+)(mi|m|milh\w*)$/)) return parseFloat(m[1].replace(/\./g,'').replace(',','.'))*1e6;
+  if(m=t.match(/^([\d.,]+)(mil|k)$/)) return parseFloat(m[1].replace(/\./g,'').replace(',','.'))*1e3;
+  if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return parseFloat(t.replace(/\./g,'').replace(',','.'));
+  if(/^\d+,\d{1,2}$/.test(t)) return parseFloat(t.replace(',','.'));
+  return parseFloat(t.replace(/,/g,'')); };
+const brl=n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
+const brlCurto=n=>n>=1e6?'R$ '+(n/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' mi':'R$ '+Math.round(n/1e3).toLocaleString('pt-BR')+' mil';
+const salMes=j=>+j.salarioMes||0;
 function editarSalario(k){
   fecharPop(); const j=P.elenco[k];
-  const v=prompt(`Salário net por ano de ${nomeDe(j)}, em dólares (ex: 850000 ou 1,2 mi). Vazio apaga:`, j.salarioUsd?String(j.salarioUsd):'');
-  if(v===null) return; const t=v.trim().toLowerCase().replace(/us\$|\$|usd/g,'').trim();
-  if(!t){ gravar(`elenco/${k}/salarioUsd`,null); return; }
-  let n; const mi=t.match(/^([\d.,]+)\s*(mi|m|milh)/), mil=t.match(/^([\d.,]+)\s*(mil|k)/);
-  if(mi) n=parseFloat(mi[1].replace(',','.'))*1e6; else if(mil) n=parseFloat(mil[1].replace(',','.'))*1e3; else n=parseFloat(t.replace(/[.,\s]/g,''));
-  if(!isFinite(n)||n<=0){ alert('Não entendi o valor.'); return; }
-  gravar(`elenco/${k}/salarioUsd`,Math.round(n));
+  const v=prompt(`Salário TOTAL mensal bruto de ${nomeDe(j)} em R$ (CLT + imagem + auxílios). Ex.: 350000, 350 mil ou 1,2 mi. Vazio apaga:`, j.salarioMes?String(j.salarioMes):'');
+  if(v===null) return; if(!v.trim()){ gravar(`elenco/${k}/salarioMes`,null); return; }
+  const n=lerValor(v); if(!isFinite(n)||n<=0){ alert('Não entendi o valor.'); return; }
+  gravar(`elenco/${k}/salarioMes`,Math.round(n));
 }
-function salarioTxt(j){ const n=+j.salarioUsd; if(!n) return ''; return 'US$ '+(n>=1e6?(n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':Math.round(n/1e3).toLocaleString('pt-BR')+' mil')+'/ano'; }
+function salarioTxt(j){ const n=salMes(j); if(n) return brlCurto(n)+'/mês';
+  const u=+j.salarioUsd; if(!u) return ''; return 'US$ '+(u>=1e6?(u/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':Math.round(u/1e3).toLocaleString('pt-BR')+' mil')+'/ano'; }
+function folha(){
+  const js=jogadores(), at=js.filter(j=>j.origem!=='chegada'), sai=at.filter(j=>status(j)==='sai'), ch=js.filter(j=>j.origem==='chegada');
+  const soma=L=>L.reduce((a,j)=>a+salMes(j),0), sem=L=>L.filter(j=>!salMes(j)).length;
+  const f={atual:soma(at),sai:soma(sai),chega:soma(ch),semAt:sem(at),semCh:sem(ch),nAt:at.length,nSai:sai.length,nCh:ch.length};
+  f.novo=f.atual-f.sai+f.chega; return f;
+}
+const chipFolha=()=>P.campoSalario===true?`<button class="btn" onclick="janelaFolha()" title="Folha salarial: elenco atual, quem sai, quem chega">💰 Folha ${ANO}: ${brlCurto(folha().novo)}/mês</button>`:'';
+function janelaFolha(){
+  const f=folha(), js=jogadores().slice().sort((a,b)=>salMes(b)-salMes(a)||nomeDe(a).localeCompare(nomeDe(b)));
+  const st=j=>{ const s=status(j); return s==='chega'?'<b style="color:#4f8ff7">CHEGA</b>':s==='sai'?'<b style="color:#e05a4f">SAI</b>':s==='fica'?'<b style="color:#3fb36b">FICA</b>':'<span style="color:var(--txt3)">a definir</span>'; };
+  const box=(t,v,sub,cor)=>`<div style="flex:1;min-width:150px;background:var(--bg2,#1c1f26);border-radius:10px;padding:10px 12px"><div style="font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px">${t}</div><div style="font-size:22px;font-weight:800;color:${cor}">${brl(v)}</div><div style="font-size:11px;color:var(--txt3)">${sub}</div></div>`;
+  document.getElementById('camada').innerHTML=`<div class="fundo" onclick="if(event.target===this)fecharPop()"><div class="jan">
+    <h3>Folha salarial · <span>${esc(TIME?.nome||'')}</span><button class="x" onclick="fecharPop()">×</button></h3>
+    <div style="font-size:12px;color:var(--txt3);margin:-4px 0 10px">Total mensal bruto (CLT + imagem + auxílios), em R$. Atualiza sozinho quando alguém é marcado como Sai ou entra como contratação.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      ${box('Elenco atual',f.atual,`${f.nAt} jogadores${f.semAt?` · <b style="color:#e8c25a">${f.semAt} sem salário</b>`:''}`,'var(--txt)')}
+      ${box('Saem',f.sai,`${f.nSai} jogadores`,'#e05a4f')}
+      ${box('Chegam',f.chega,`${f.nCh} contratações${f.semCh?` · <b style="color:#e8c25a">${f.semCh} sem salário</b>`:''}`,'#4f8ff7')}
+      ${box('Folha '+ANO,f.novo,`${f.novo>=f.atual?'+':'−'} ${brl(Math.abs(f.novo-f.atual))} (${f.atual?((f.novo/f.atual-1)*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):'0'}%) sobre a atual`,'var(--gold)')}
+    </div>
+    <div class="linha" style="justify-content:flex-start;gap:8px"><label class="btn ouro" style="cursor:pointer">📥 Importar planilha de salários<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarSalarios(this.files[0])"></label>
+      <span style="font-size:11px;color:var(--txt3)">.xlsx ou .csv com uma coluna de nome e uma de TOTAL (ou salário). Antes de gravar, mostra quem casou.</span></div>
+    <div class="res" id="flRes" style="max-height:52vh">${js.map(j=>`<div class="it" onclick="fecharPop();editarSalario('${j.id}')" title="Clique para digitar/corrigir"><div class="q"><b>${esc(nomeDe(j))}</b><small>${esc(NOME_SETOR[j.setor]||'')} · ${st(j)}</small></div><div class="n"><b>${salMes(j)?brl(salMes(j)):'<span style="color:#e8c25a">sem salário</span>'}</b></div></div>`).join('')}</div>
+  </div></div>`;
+}
+async function carregarXLSX(){ if(window.XLSX) return; await new Promise((ok,er)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload=ok; sc.onerror=()=>er(new Error('não carregou o leitor de planilha')); document.head.appendChild(sc); }); }
+let IMP=null;
+async function importarSalarios(arq){
+  if(!arq) return; const r=document.getElementById('flRes'); r.innerHTML='<div class="vaz">Lendo a planilha…</div>';
+  try{
+    await carregarXLSX();
+    const wb=XLSX.read(await arq.arrayBuffer(),{type:'array'});
+    let linhas=[]; wb.SheetNames.forEach(n=>{ linhas=linhas.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})); });
+    // acha o cabeçalho: linha com uma coluna de nome e uma de total/salário
+    let hi=-1,cn=-1,cv=-1;
+    for(let i=0;i<Math.min(linhas.length,40)&&hi<0;i++){ const h=linhas[i].map(x=>semAc(String(x)));
+      const n=h.findIndex(x=>/\b(nome|atleta|jogador)\b/.test(x)); let v=h.findIndex(x=>/\btotal\b/.test(x)); if(v<0) v=h.findIndex(x=>/salario|remunera/.test(x));
+      if(n>=0&&v>=0){ hi=i;cn=n;cv=v; } }
+    if(hi<0) throw new Error('não achei as colunas de NOME e de TOTAL (ou SALÁRIO) no cabeçalho');
+    const tk=t=>semAc(String(t||'')).replace(/[^a-z ]/g,' ').split(/\s+/).filter(w=>w.length>2);
+    const js=jogadores(), ok=[], fora=[], usados=new Set();
+    linhas.slice(hi+1).forEach(l=>{ const nome=String(l[cn]||'').trim(), raw=l[cv]; if(!nome) return;
+      const val=typeof raw==='number'?raw:lerValor(raw); if(!isFinite(val)||val<=0) return;
+      const rt=tk(nome), rs=semAc(nome);
+      let hit=js.filter(j=>[j.apelido,j.nome,j.curto].filter(Boolean).some(x=>semAc(x)===rs));
+      if(hit.length!==1) hit=js.filter(j=>{ const w=tk(j.nome); return w.length&&w.every(x=>rt.includes(x)); });
+      if(hit.length!==1) hit=js.filter(j=>{ const w=tk(j.apelido||j.curto||''); return w.length&&w.every(x=>rt.includes(x)); });
+      if(hit.length===1&&!usados.has(String(hit[0].id))){ usados.add(String(hit[0].id)); ok.push({id:String(hit[0].id),nome:nomeDe(hit[0]),plan:nome,val:Math.round(val)}); }
+      else fora.push({plan:nome,val:Math.round(val),n:hit.length}); });
+    IMP=ok;
+    r.innerHTML=`<div style="margin:2px 2px 8px;font-size:13px"><b style="color:#3fb36b">${ok.length}</b> jogadores casados · <b style="color:#e8c25a">${fora.length}</b> linhas da planilha sem jogador no planejamento
+      <button class="btn ouro" style="margin-left:8px" onclick="gravarImport()">✓ Gravar ${ok.length} salários</button> <button class="btn" onclick="janelaFolha()">Cancelar</button></div>`+
+      ok.map(o=>`<div class="it"><div class="q"><b>${esc(o.nome)}</b><small>planilha: ${esc(o.plan)}</small></div><div class="n"><b>${brl(o.val)}</b></div></div>`).join('')+
+      (fora.length?`<div style="margin:10px 2px 4px;color:#e8c25a;font-size:12px">Sem jogador (não está no elenco, ou o nome casou com mais de um — digite no jogador):</div>`+fora.map(o=>`<div class="it" style="opacity:.7"><div class="q"><b>${esc(o.plan)}</b><small>${o.n>1?'casou com mais de um jogador':'não achei no planejamento'}</small></div><div class="n">${brl(o.val)}</div></div>`).join(''):'');
+  }catch(e){ r.innerHTML=`<div class="vaz">⚠ ${esc(e.message)}</div>`; }
+}
+async function gravarImport(){
+  if(!IMP||!IMP.length) return; if(!db){ alert('Sem conexão com o banco.'); return; }
+  const upd={}; IMP.forEach(o=>upd[`${o.id}/salarioMes`]=o.val);
+  await db.ref(`${BASE()}/elenco`).update(upd); IMP=null; setTimeout(janelaFolha,300);
+}
 function fimContrato(j){ const c=contratoDe(j); return c?c.slice(8,10)+'/'+c.slice(5,7)+'/'+c.slice(0,4):''; }
 function cardJog(j){
   const k=String(j.id), s=status(j), f=fotoJog(j.id), ida=idade(j.nasc);
@@ -565,7 +636,7 @@ function cardJog(j){
     <div class="nm" title="${esc(j.nome)}">${esc(nomeDe(j))}</div>
     <div class="dt">${esc(pos)}${ida!==''?' · '+ida+' anos':''}</div>
     <div class="ct ${fimC?'alerta':''}" title="${j.nasc?'nascido em '+j.nasc.split('-').reverse().join('/'):''}">${fimC?'⚠ ':''}${ct}</div>
-    ${P.campoSalario===true&&salarioTxt(j)?`<div class="ct" style="color:#e8c25a" title="Salário net por ano">${salarioTxt(j)}</div>`:''}
+    ${P.campoSalario===true&&salarioTxt(j)?`<div class="ct" style="color:#e8c25a" title="Salário total mensal">${salarioTxt(j)}</div>`:''}
     ${j.origem==='chegada'?`<div class="acoes"><button onclick="tirar('${k}')">✕ Desfazer</button></div>`:
       `<div class="acoes"><button class="f ${s==='fica'?'on':''}" onclick="marcar('${k}','fica')">Fica</button><button class="s ${s==='sai'?'on':''}" onclick="marcar('${k}','sai')">Sai</button></div>
       ${s==='sai'?`<div class="tipos"><select onchange="tipoSaida('${k}',this.value)" title="Tipo de saída">${SAIDAS.map(([t])=>`<option value="${t}" ${(j.saida||'venda')===t?'selected':''}>${{venda:'Venda',emprestimo:'Empréstimo',fim:'Fim de contrato'}[t]}</option>`).join('')}</select></div>`:''}`}
@@ -574,7 +645,7 @@ function cardJog(j){
 function ordem(a,b){ return ((a.origem==='chegada')-(b.origem==='chegada'))||((b.valor||0)-(a.valor||0))||nomeDe(a).localeCompare(nomeDe(b)); }
 function telaElenco(){
   const js=jogadores();
-  document.getElementById('barraExtra').innerHTML=`<label class="chk" style="margin:0" title="Mostra o salário net/ano digitado (menu ⋯ do jogador)"><input type="checkbox" ${P.campoSalario===true?'checked':''} onchange="gravar('campoSalario',this.checked)"> Salário</label>`;
+  document.getElementById('barraExtra').innerHTML=`<label class="chk" style="margin:0" title="Mostra o salário total mensal (menu ⋯ do jogador ou planilha em 💰 Folha)"><input type="checkbox" ${P.campoSalario===true?'checked':''} onchange="gravar('campoSalario',this.checked)"> Salário</label>${chipFolha()}`;
   if(!js.length) return cabecalho()+`<div class="vaz">${EXT?'Buscando o elenco no SofaScore…':'Sem elenco salvo para este clube. Instale a extensão para buscar no SofaScore.'}</div>`;
   return cabecalho()+ZONAS.map(([s,n])=>{
     const g=js.filter(j=>zonaDe(j)===s).sort(ordem);
@@ -771,7 +842,7 @@ function menuCampo(ev,k){
     <div class="t"></div>
     <button onclick="fecharPop();apelido('${k}')">✎ Apelido</button>
     <button onclick="editarContrato('${k}')">📅 Término do contrato</button>
-    <button onclick="editarSalario('${k}')">$ Salário net/ano (USD)</button>
+    <button onclick="editarSalario('${k}')">$ Salário total mensal (R$)</button>
     <button class="vm" onclick="fecharPop();apagarCampo('${k}')">✕ ${chega?'Desfazer contratação':'Excluir do elenco atual'}</button>
   </div>`;
   setTimeout(()=>document.addEventListener('click',fecharMenu,{once:true}),0);
@@ -889,12 +960,12 @@ function telaCampograma(){
     const j=it.j, s=status(j), f=fotoJog(j.id), aa=j.nasc?String(j.nasc).slice(2,4):'', bd=BANDEIRA(j.nac);
     return `<div class="cg-j ${s||'def'}${it.c2?' c2':''}" draggable="true" data-id="${j.id}" data-z="${it.z}" ondragstart="arrIni(event)" ondragover="arrSobre(event)" ondragleave="this.classList.remove('alvo')" ondrop="arrSolta(event)" ondragend="arrFim()" onclick="menuCampo(event,'${j.id}')" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;cursor:pointer;--f:${it.f||54}px" title="${esc(j.nome)} · ${s==='sai'?'sai'+(j.saida?' ('+j.saida+')':''):s||'a definir'}">
       <div class="cg-f">${f?`<img src="${f}" alt="">`:`<span>${iniciais(nomeDe(j))}</span>`}${bd?`<i class="cg-b">${bd}</i>`:''}<button class="cg-x" onclick="event.stopPropagation();apagarCampo('${j.id}')" title="${j.origem==='chegada'?'Desfazer a contratação':'Excluir do elenco atual'}">×</button></div>
-      <div class="cg-n">${esc(nomeCampo(j))}${aa?` (${aa})`:''}</div>${mostraCt&&j.origem!=='chegada'&&contratoDe(j)?`<div class="cg-ct" title="Término do contrato">até ${fimContrato(j)}</div>`:''}${P.campoSalario===true&&salarioTxt(j)?`<div class="cg-ct" title="Salário net por ano">${salarioTxt(j)}</div>`:''}${s==='sai'?tipoCampo(j):s==='chega'?'<span class="cg-tag-ch">CONTRATAÇÃO</span>':s==='fica'?'<span class="cg-tag-ch fica">FICA</span>':''}${j.origem==='chegada'?'':acoesCampo(j,s)}</div>`;
+      <div class="cg-n">${esc(nomeCampo(j))}${aa?` (${aa})`:''}</div>${mostraCt&&j.origem!=='chegada'&&contratoDe(j)?`<div class="cg-ct" title="Término do contrato">até ${fimContrato(j)}</div>`:''}${P.campoSalario===true&&salarioTxt(j)?`<div class="cg-ct" title="Salário total mensal">${salarioTxt(j)}</div>`:''}${s==='sai'?tipoCampo(j):s==='chega'?'<span class="cg-tag-ch">CONTRATAÇÃO</span>':s==='fica'?'<span class="cg-tag-ch fica">FICA</span>':''}${j.origem==='chegada'?'':acoesCampo(j,s)}</div>`;
   }).join('');
   const c=contagem(), esc_=fotoTime(TIME?.id);
   document.getElementById('barraExtra').innerHTML=`<label class="chk" style="margin:0"><input type="checkbox" ${mostraSai?'checked':''} onchange="gravar('campoSai',this.checked)"> Quem sai</label>
       <label class="chk" style="margin:0" title="Mostra o término do contrato embaixo do nome"><input type="checkbox" ${mostraCt?'checked':''} onchange="gravar('campoContrato',this.checked)"> Contrato</label>
-      <label class="chk" style="margin:0" title="Mostra o salário net/ano digitado (clique no jogador → Salário)"><input type="checkbox" ${P.campoSalario===true?'checked':''} onchange="gravar('campoSalario',this.checked)"> Salário</label>
+      <label class="chk" style="margin:0" title="Mostra o salário total mensal (clique no jogador → Salário, ou planilha em 💰 Folha)"><input type="checkbox" ${P.campoSalario===true?'checked':''} onchange="gravar('campoSalario',this.checked)"> Salário</label>${chipFolha()}
       <span class="cg-leg"><i class="fica"></i>Fica <i class="sai"></i>Sai <i class="chega"></i>Chega <i class="def"></i>A definir <i class="vc"></i>Contratação <i class="vb"></i>Base</span>
       <span class="dica" title="Arraste o jogador para mudar a ordem ou a posição (solte em cima de outro ou no ＋) · Mouse no jogador: Fica / Sai · clique no jogador: posição, apelido ou excluir · etiqueta vermelha: troca o tipo de saída · ＋: contratar ou marcar vaga">ⓘ</span>
       <button class="btn" onclick="baixarCampograma()">⬇ Imagem</button>`;
@@ -903,7 +974,7 @@ function telaCampograma(){
       <div class="l" style="left:0;top:22%;bottom:22%;width:15%;border-left:0"></div><div class="l" style="right:0;top:22%;bottom:22%;width:15%;border-right:0"></div>
       <div class="l" style="left:0;top:37%;bottom:37%;width:5%;border-left:0"></div><div class="l" style="right:0;top:37%;bottom:37%;width:5%;border-right:0"></div>
       ${quadros}${html}</div>
-      <div class="cg-rod"><span>${esc_?`<img src="${esc_}" alt="">`:''}${esc(TIME?.nome||'')} <b>${ANO}</b> · elenco <b>${c.total}</b> · saem <b style="color:#c23b3b">${c.sai}</b> · chegam <b style="color:#b8860b">${c.chega}</b></span><span>Scout System · Botafogo</span></div></div></div>`;
+      <div class="cg-rod"><span>${esc_?`<img src="${esc_}" alt="">`:''}${esc(TIME?.nome||'')} <b>${ANO}</b> · elenco <b>${c.total}</b> · saem <b style="color:#c23b3b">${c.sai}</b> · chegam <b style="color:#b8860b">${c.chega}</b>${P.campoSalario===true?` · folha <b>${brlCurto(folha().novo)}</b>/mês`:''}</span><span>Scout System · Botafogo</span></div></div></div>`;
 }
 async function baixarCampograma(){
   const el=document.getElementById('cg'); if(!el||!window.html2canvas){ alert('Não deu para gerar a imagem.'); return; }
