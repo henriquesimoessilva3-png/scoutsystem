@@ -582,37 +582,55 @@ function janelaFolha(){
       ${box('Chegam',f.chega,`${f.nCh} contratações${f.semCh?` · <b style="color:#e8c25a">${f.semCh} sem salário</b>`:''}`,'#4f8ff7')}
       ${box('Folha '+ANO,f.novo,`${f.novo>=f.atual?'+':'−'} ${brl(Math.abs(f.novo-f.atual))} (${f.atual?((f.novo/f.atual-1)*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):'0'}%) sobre a atual`,'var(--gold)')}
     </div>
-    <div class="linha" style="justify-content:flex-start;gap:8px"><label class="btn ouro" style="cursor:pointer">📥 Importar planilha de salários<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarSalarios(this.files[0])"></label>
-      <span style="font-size:11px;color:var(--txt3)">.xlsx ou .csv com uma coluna de nome e uma de TOTAL (ou salário). Antes de gravar, mostra quem casou.</span></div>
+    <div class="linha" style="justify-content:flex-start;gap:8px"><label class="btn ouro" style="cursor:pointer">📥 Importar planilha ou imagem<input type="file" multiple accept=".xlsx,.xls,.csv,image/*" style="display:none" onchange="importarSalarios(this.files)"></label>
+      <span style="font-size:11px;color:var(--txt3)">.xlsx/.csv (coluna de nome + TOTAL) ou print/foto da planilha (até 6 imagens). Antes de gravar, mostra quem casou.</span></div>
     <div class="res" id="flRes" style="max-height:52vh">${js.map(j=>`<div class="it" onclick="fecharPop();editarSalario('${j.id}')" title="Clique para digitar/corrigir"><div class="q"><b>${esc(nomeDe(j))}</b><small>${esc(NOME_SETOR[j.setor]||'')} · ${st(j)}</small></div><div class="n"><b>${salMes(j)?brl(salMes(j)):'<span style="color:#e8c25a">sem salário</span>'}</b></div></div>`).join('')}</div>
   </div></div>`;
 }
 async function carregarXLSX(){ if(window.XLSX) return; await new Promise((ok,er)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload=ok; sc.onerror=()=>er(new Error('não carregou o leitor de planilha')); document.head.appendChild(sc); }); }
 let IMP=null;
-async function importarSalarios(arq){
-  if(!arq) return; const r=document.getElementById('flRes'); r.innerHTML='<div class="vaz">Lendo a planilha…</div>';
+/* imagem (print/foto da planilha): o serviço do Scout System (agentes-bfr) lê com a IA e devolve nome + TOTAL */
+const SERV_IA='https://agentes-bfr-152294931768.southamerica-east1.run.app';
+function imgB64(arq){ return new Promise((ok,er)=>{ const im=new Image(); im.onload=()=>{ const m=Math.min(1,2200/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*m); c.height=Math.round(im.height*m); c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(im.src); ok(c.toDataURL('image/jpeg',.9).split(',')[1]); }; im.onerror=()=>er(new Error('não abri a imagem '+arq.name)); im.src=URL.createObjectURL(arq); }); }
+async function linhasDeImagens(arqs){
+  const u=firebase.auth().currentUser; if(!u) throw new Error('precisa estar logado');
+  const imagens=[]; for(const a of arqs.slice(0,6)) imagens.push({tipo:'image/jpeg',dados:await imgB64(a)});
+  const r=await fetch(SERV_IA+'/salarios',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await u.getIdToken()},body:JSON.stringify({imagens})});
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.erro||('serviço respondeu '+r.status));
+  return {linhas:(d.linhas||[]).map(l=>({nome:String(l.nome||'').trim(),val:+l.total})).filter(l=>l.nome&&l.val>0),obs:d.obs||''};
+}
+async function linhasDePlanilha(arq){
+  await carregarXLSX();
+  const wb=XLSX.read(await arq.arrayBuffer(),{type:'array'});
+  let linhas=[]; wb.SheetNames.forEach(n=>{ linhas=linhas.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})); });
+  let hi=-1,cn=-1,cv=-1;
+  for(let i=0;i<Math.min(linhas.length,40)&&hi<0;i++){ const h=linhas[i].map(x=>semAc(String(x)));
+    const n=h.findIndex(x=>/\b(nome|atleta|jogador)\b/.test(x)); let v=h.findIndex(x=>/\btotal\b/.test(x)); if(v<0) v=h.findIndex(x=>/salario|remunera/.test(x));
+    if(n>=0&&v>=0){ hi=i;cn=n;cv=v; } }
+  if(hi<0) throw new Error('não achei as colunas de NOME e de TOTAL (ou SALÁRIO) no cabeçalho de '+arq.name);
+  return linhas.slice(hi+1).map(l=>{ const raw=l[cv]; return {nome:String(l[cn]||'').trim(),val:typeof raw==='number'?raw:lerValor(raw)}; }).filter(l=>l.nome&&isFinite(l.val)&&l.val>0);
+}
+async function importarSalarios(arqs){
+  arqs=[...(arqs||[])]; if(!arqs.length) return; const r=document.getElementById('flRes');
+  const imgs=arqs.filter(a=>/^image\//.test(a.type)), plans=arqs.filter(a=>!/^image\//.test(a.type));
+  r.innerHTML=`<div class="vaz">${imgs.length?'Lendo a imagem com a IA (até 1 minuto)…':'Lendo a planilha…'}</div>`;
   try{
-    await carregarXLSX();
-    const wb=XLSX.read(await arq.arrayBuffer(),{type:'array'});
-    let linhas=[]; wb.SheetNames.forEach(n=>{ linhas=linhas.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})); });
-    // acha o cabeçalho: linha com uma coluna de nome e uma de total/salário
-    let hi=-1,cn=-1,cv=-1;
-    for(let i=0;i<Math.min(linhas.length,40)&&hi<0;i++){ const h=linhas[i].map(x=>semAc(String(x)));
-      const n=h.findIndex(x=>/\b(nome|atleta|jogador)\b/.test(x)); let v=h.findIndex(x=>/\btotal\b/.test(x)); if(v<0) v=h.findIndex(x=>/salario|remunera/.test(x));
-      if(n>=0&&v>=0){ hi=i;cn=n;cv=v; } }
-    if(hi<0) throw new Error('não achei as colunas de NOME e de TOTAL (ou SALÁRIO) no cabeçalho');
+    let linhas=[], obs='';
+    for(const a of plans) linhas=linhas.concat(await linhasDePlanilha(a));
+    if(imgs.length){ const d=await linhasDeImagens(imgs); linhas=linhas.concat(d.linhas); obs=d.obs; }
+    if(!linhas.length) throw new Error('não achei nenhuma linha com nome e valor');
     const tk=t=>semAc(String(t||'')).replace(/[^a-z ]/g,' ').split(/\s+/).filter(w=>w.length>2);
     const js=jogadores(), ok=[], fora=[], usados=new Set();
-    linhas.slice(hi+1).forEach(l=>{ const nome=String(l[cn]||'').trim(), raw=l[cv]; if(!nome) return;
-      const val=typeof raw==='number'?raw:lerValor(raw); if(!isFinite(val)||val<=0) return;
+    linhas.forEach(({nome,val})=>{
       const rt=tk(nome), rs=semAc(nome);
       let hit=js.filter(j=>[j.apelido,j.nome,j.curto].filter(Boolean).some(x=>semAc(x)===rs));
       if(hit.length!==1) hit=js.filter(j=>{ const w=tk(j.nome); return w.length&&w.every(x=>rt.includes(x)); });
       if(hit.length!==1) hit=js.filter(j=>{ const w=tk(j.apelido||j.curto||''); return w.length&&w.every(x=>rt.includes(x)); });
+      if(hit.length!==1) hit=js.filter(j=>{ const w=tk(nomeDe(j)); return rt.length&&rt.every(x=>w.includes(x)); });
       if(hit.length===1&&!usados.has(String(hit[0].id))){ usados.add(String(hit[0].id)); ok.push({id:String(hit[0].id),nome:nomeDe(hit[0]),plan:nome,val:Math.round(val)}); }
       else fora.push({plan:nome,val:Math.round(val),n:hit.length}); });
     IMP=ok;
-    r.innerHTML=`<div style="margin:2px 2px 8px;font-size:13px"><b style="color:#3fb36b">${ok.length}</b> jogadores casados · <b style="color:#e8c25a">${fora.length}</b> linhas da planilha sem jogador no planejamento
+    r.innerHTML=`${imgs.length?`<div style="margin:2px 2px 6px;font-size:12px;color:#e8c25a">Lido da imagem pela IA${obs?' ('+esc(obs)+')':''}: confira os valores antes de gravar.</div>`:''}<div style="margin:2px 2px 8px;font-size:13px"><b style="color:#3fb36b">${ok.length}</b> jogadores casados · <b style="color:#e8c25a">${fora.length}</b> linhas sem jogador no planejamento
       <button class="btn ouro" style="margin-left:8px" onclick="gravarImport()">✓ Gravar ${ok.length} salários</button> <button class="btn" onclick="janelaFolha()">Cancelar</button></div>`+
       ok.map(o=>`<div class="it"><div class="q"><b>${esc(o.nome)}</b><small>planilha: ${esc(o.plan)}</small></div><div class="n"><b>${brl(o.val)}</b></div></div>`).join('')+
       (fora.length?`<div style="margin:10px 2px 4px;color:#e8c25a;font-size:12px">Sem jogador (não está no elenco, ou o nome casou com mais de um — digite no jogador):</div>`+fora.map(o=>`<div class="it" style="opacity:.7"><div class="q"><b>${esc(o.plan)}</b><small>${o.n>1?'casou com mais de um jogador':'não achei no planejamento'}</small></div><div class="n">${brl(o.val)}</div></div>`).join(''):'');

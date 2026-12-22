@@ -101,6 +101,45 @@ def agente():
         return jsonify(erro=f"busca falhou: {type(e).__name__}"), 502
 
 
+PROMPT_SAL = """A imagem é uma planilha/lista de salários de jogadores de futebol de um clube.
+Leia TODAS as linhas de jogadores e devolva, para cada uma, o nome do jogador e o valor TOTAL mensal
+(se houver colunas separadas como CLT, imagem, auxílios e uma coluna TOTAL, use a TOTAL; se não houver TOTAL,
+some as colunas de valores mensais da linha; se só houver uma coluna de salário, use ela).
+Valores em reais, como número (ex.: 1204458.00). Não invente linhas nem valores; se não der para ler, pule.
+Responda SÓ com JSON: {"linhas":[{"nome":"...","total":123456.78}], "obs":"até 20 palavras sobre o que leu (colunas usadas)"}"""
+
+
+@app.route("/salarios", methods=["POST", "OPTIONS"])
+def salarios():
+    """Lê uma imagem de planilha de salários (Brunno, 22/12/2026). Corpo: {"imagens":[{"tipo":"image/jpeg","dados":"<base64>"}]}"""
+    if request.method == "OPTIONS":
+        return ("", 204)
+    tok = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    try:
+        if not tok or not _liberado(tok):
+            return jsonify(erro="sem acesso"), 403
+    except Exception:
+        return jsonify(erro="login inválido"), 401
+    ims = (request.get_json(silent=True) or {}).get("imagens") or []
+    ims = [i for i in ims if i.get("dados") and i.get("tipo", "").startswith("image/")][:6]
+    if not ims:
+        return jsonify(erro="faltou a imagem"), 400
+    conteudo = [{"type": "image", "source": {"type": "base64", "media_type": i["tipo"], "data": i["dados"]}} for i in ims]
+    conteudo.append({"type": "text", "text": PROMPT_SAL})
+    corpo = {"model": MODELO, "max_tokens": 8000, "messages": [{"role": "user", "content": conteudo}]}
+    try:
+        rq = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(corpo).encode(),
+                                    headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"],
+                                             "anthropic-version": "2023-06-01", "content-type": "application/json"})
+        with urllib.request.urlopen(rq, timeout=170) as r:
+            resp = json.loads(r.read())
+        txt = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text")
+        m = re.search(r"\{[\s\S]*\}", txt)
+        return jsonify(json.loads(m.group(0)) if m else {"linhas": [], "obs": "não consegui ler"})
+    except Exception as e:
+        return jsonify(erro=f"leitura falhou: {type(e).__name__}"), 502
+
+
 @app.get("/")
 def ok():
     return "agentes-bfr ok"
