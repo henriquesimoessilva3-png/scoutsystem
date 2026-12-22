@@ -21,7 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#15161a;--ink2:#1f2127;--ink3:#2a2d35;--line:#33363f;--txt:#eef0f4;--txt2:#a9aebb;--txt3:#6f7482;
-  --gold:#e8c84a;--fica:#1f9d55;--sai:#d64545;--chega:#3b7fe0;--cond:'Barlow Condensed',Arial,sans-serif}
+  --gold:#e8c84a;--fica:#1f9d55;--sai:#d64545;--talvez:#d9a400;--chega:#3b7fe0;--cond:'Barlow Condensed',Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--ink);color:var(--txt);font:13px -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button,select,input{font:inherit}
@@ -64,10 +64,10 @@ body.campo main{max-width:none;padding:6px 10px 6px}
 .setor-cab .q b{color:#fff;font-size:14px}
 .cards{display:flex;flex-wrap:wrap;gap:10px;padding:12px 14px}
 .card{width:128px;background:var(--ink3);border:2px solid transparent;border-radius:11px;position:relative;display:flex;flex-direction:column;overflow:hidden}
-.card.fica{border-color:var(--fica)}.card.sai{border-color:var(--sai);opacity:.82}.card.chega{border-color:var(--chega)}
+.card.fica{border-color:var(--fica)}.card.sai{border-color:var(--sai);opacity:.82}.card.chega{border-color:var(--chega)}.card.talvez{border-color:var(--talvez)}
 .card .ft{width:100%;aspect-ratio:1/1;object-fit:cover;background:#3a3d46;display:flex;align-items:center;justify-content:center;font-family:var(--cond);font-size:34px;color:#8a8f9c}
 .card .tag{position:absolute;top:6px;left:6px;font-family:var(--cond);font-weight:800;font-size:12px;letter-spacing:1px;padding:2px 7px;border-radius:5px}
-.card.fica .tag{background:var(--fica);color:#fff}.card.sai .tag{background:var(--sai);color:#fff}.card.chega .tag{background:var(--chega);color:#fff}
+.card.fica .tag{background:var(--fica);color:#fff}.card.sai .tag{background:var(--sai);color:#fff}.card.chega .tag{background:var(--chega);color:#fff}.card.talvez .tag{background:var(--talvez);color:#17181c}
 .card .mn{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:6px;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:14px;line-height:1}
 .card .nm{padding:6px 7px 0;font-weight:700;font-size:12.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .dt{padding:1px 7px;color:var(--txt2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -77,6 +77,7 @@ body.campo main{max-width:none;padding:6px 10px 6px}
 .acoes button{flex:1;border:1px solid var(--line);background:var(--ink2);color:var(--txt2);border-radius:6px;padding:4px 0;font-size:11px;font-weight:700;cursor:pointer}
 .acoes button.f.on{background:var(--fica);border-color:var(--fica);color:#fff}
 .acoes button.s.on{background:var(--sai);border-color:var(--sai);color:#fff}
+.acoes button.t.on{background:var(--talvez);border-color:var(--talvez);color:#17181c}
 .barra{flex-wrap:nowrap}
 .barra .extra{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
 @media (max-width:1400px){#infoBanco{display:none}.cg-leg{gap:3px}}
@@ -149,7 +150,7 @@ body.campo main{max-width:none;padding:6px 10px 6px}
 .cg-barra{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 4px}
 .cg-leg{display:flex;align-items:center;gap:6px;color:var(--txt2);font-size:11.5px;flex-wrap:wrap}
 .cg-leg i{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid;margin-left:6px}
-.cg-leg i.fica{border-color:#1f9d55}.cg-leg i.sai{border-color:#d64545;background:#f3c1bd}.cg-leg i.chega{border-color:#2f6fd0;background:#dbe8fb}.cg-leg i.def{border-color:#9aa0ab}
+.cg-leg i.fica{border-color:#1f9d55}.cg-leg i.sai{border-color:#d64545;background:#f3c1bd}.cg-leg i.chega{border-color:#2f6fd0;background:#dbe8fb}.cg-leg i.def{border-color:#9aa0ab}.cg-leg i.talvez{border-color:#d9a400;background:#fbeab0}
 .cg-leg i.vc{border-color:#2f6fd0;background:#3b7fe0}.cg-leg i.vb{border-color:#2f8a3a;background:#3a9a46}
 #cgWrap{overflow-x:auto}
 #cg{min-width:760px;width:100%;margin:0 auto;background:#e9ede6;border-radius:12px;padding:12px 12px 8px}
@@ -162,7 +163,8 @@ body.campo main{max-width:none;padding:6px 10px 6px}
 .cg-j.fica .cg-f{border-color:#1f9d55}
 .cg-j.sai .cg-f{border-color:#d64545;background:#f3c1bd}.cg-j.sai .cg-f img{opacity:.75}
 .cg-j.chega .cg-f{border-color:#2f6fd0;background:#dbe8fb}
-.cg-tag-ch.fica{background:#1f9d55}
+.cg-j.talvez .cg-f{border-color:#d9a400;background:#fbeab0}
+.cg-tag-ch.fica{background:#1f9d55}.cg-tag-ch.talvez{background:#d9a400;color:#17181c}
 .cg-ct{margin-top:1px;font:700 9px/1.1 -apple-system,Arial,sans-serif;color:#454a55;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .nomes-p .cg-ct{font-size:8px}
 .cg-tag-ch{margin-top:1px;background:#2f6fd0;color:#fff;border-radius:3px;font:700 8.5px/1 -apple-system,Arial,sans-serif;letter-spacing:.2px;padding:2px 4px;white-space:nowrap}
@@ -172,6 +174,7 @@ body.campo main{max-width:none;padding:6px 10px 6px}
 .cg-ac button{border:1px solid #c9ccd4;background:#fff;color:#5b6070;border-radius:4px;font:700 10px/1 -apple-system,Arial,sans-serif;padding:3px 6px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .cg-ac button.f:hover,.cg-ac button.f.on{background:#1f9d55;border-color:#1f9d55;color:#fff}
 .cg-ac button.s:hover,.cg-ac button.s.on{background:#d64545;border-color:#d64545;color:#fff}
+.cg-ac button.t:hover,.cg-ac button.t.on{background:#d9a400;border-color:#d9a400;color:#17181c}
 .cg-tipo{margin-top:0;border:0;background:#d64545;color:#fff;border-radius:3px;font:700 8px/1 -apple-system,Arial,sans-serif;letter-spacing:.2px;padding:2px 4px;cursor:pointer;white-space:nowrap}
 #cg.foto .cg-tipo{cursor:default}
 #cg.foto .cg-ac{display:none}
@@ -408,7 +411,7 @@ async function aplicarWyscout(lista){
 }
 /* ═══ visões salvas (26/10): o cenário inteiro (fica/sai, chegadas, posições, vagas e escalação) guardado com um nome,
    para comparar alternativas e voltar a qualquer uma. Ficam em planejador_visoes/<clube>/<id>, para a equipe toda. ═══ */
-const CAMPOS_VISAO=['elenco','vagas','esquema','escalacao','campoSai','campoContrato','mostraRes'];
+const CAMPOS_VISAO=['elenco','vagas','esquema','escalacao','campoSai','campoTalvez','campoContrato','mostraRes'];
 async function janelaVisoes(){
   if(!db){ alert('Sem conexão com o banco.'); return; }
   const v=(await db.ref('planejador_visoes/'+TIME.id).once('value')).val()||{};
@@ -493,15 +496,15 @@ const nomeDe=j=>j.apelido||j.nome;
 /* ═══ tela: elenco ═══ */
 function aba(a){ ABA=a; [['abaE','elenco'],['abaC','campo'],['abaX','esc']].forEach(([i,v])=>document.getElementById(i).classList.toggle('on',a===v)); render(); }
 function contagem(){
-  const js=jogadores(), c={fica:0,sai:0,chega:0,def:0,total:0};
-  js.forEach(j=>{ const s=status(j); if(s==='fica')c.fica++; else if(s==='sai')c.sai++; else if(s==='chega')c.chega++; else c.def++; });
+  const js=jogadores(), c={fica:0,sai:0,chega:0,def:0,talvez:0,total:0};
+  js.forEach(j=>{ const s=status(j); if(s==='fica')c.fica++; else if(s==='sai')c.sai++; else if(s==='chega')c.chega++; else if(s==='talvez')c.talvez++; else c.def++; });
   c.total=js.length-c.sai; c.atual=js.filter(j=>j.origem!=='chegada').length; return c;
 }
 function cabecalho(){
   const c=contagem(), esc_=fotoTime(TIME?.id);
   return `<div class="clube">${esc_?`<img src="${esc_}" alt="">`:''}<div><h1>${esc(TIME?.nome||P.clube||'')} <span>${ANO}</span></h1>
     <div class="sub">${esc((LIGAS.find(l=>l[0]===LIGA)||[])[1]||'')} · elenco atual com <b>${c.atual}</b> jogadores${P.wyscout?' (lista do Wyscout de '+new Date(P.wyscout.em).toLocaleDateString('pt-BR')+')':''}${P.atualizado?' · SofaScore em '+new Date(P.atualizado).toLocaleDateString('pt-BR'):''}</div></div>
-    <div class="conts"><div class="cont f"><b>${c.fica}</b><small>Ficam</small></div><div class="cont s"><b>${c.sai}</b><small>Saem</small></div>
+    <div class="conts"><div class="cont f"><b>${c.fica}</b><small>Ficam</small></div><div class="cont s"><b>${c.sai}</b><small>Saem</small></div><div class="cont" style="border-color:var(--talvez)"><b style="color:var(--talvez)">${c.talvez}</b><small>Possível saída</small></div>
     <div class="cont c"><b>${c.chega}</b><small>Chegam</small></div><div class="cont d"><b>${c.def}</b><small>A definir</small></div>
     <div class="cont t"><b>${c.total}</b><small>Elenco ${ANO}</small></div></div></div>${P.visaoAberta?`<div style="margin:-6px 0 10px;color:var(--gold);font-size:12px">📂 Visão aberta: <b>${esc(P.visaoAberta.nome)}</b> (mudanças feitas depois não alteram a visão salva — use "Atualizar" em 💾 Visões)</div>`:''}`;
 }
@@ -563,24 +566,25 @@ function editarSalario(k){
 function salarioTxt(j){ const n=salMes(j); if(n) return brlCurto(n)+'/mês';
   const u=+j.salarioUsd; if(!u) return ''; return 'US$ '+(u>=1e6?(u/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':Math.round(u/1e3).toLocaleString('pt-BR')+' mil')+'/ano'; }
 function folha(){
-  const js=jogadores(), at=js.filter(j=>j.origem!=='chegada'), sai=at.filter(j=>status(j)==='sai'), ch=js.filter(j=>j.origem==='chegada');
+  const js=jogadores(), at=js.filter(j=>j.origem!=='chegada'), sai=at.filter(j=>status(j)==='sai'), tv=at.filter(j=>status(j)==='talvez'), ch=js.filter(j=>j.origem==='chegada');
   const soma=L=>L.reduce((a,j)=>a+salMes(j),0), sem=L=>L.filter(j=>!salMes(j)).length;
-  const f={atual:soma(at),sai:soma(sai),chega:soma(ch),semAt:sem(at),semCh:sem(ch),nAt:at.length,nSai:sai.length,nCh:ch.length};
-  f.novo=f.atual-f.sai+f.chega; return f;
+  const f={atual:soma(at),sai:soma(sai),talvez:soma(tv),nTv:tv.length,chega:soma(ch),semAt:sem(at),semCh:sem(ch),nAt:at.length,nSai:sai.length,nCh:ch.length};
+  f.novo=f.atual-f.sai+f.chega; f.semTalvez=f.novo-f.talvez; return f;
 }
 const chipFolha=()=>P.campoSalario===true?`<button class="btn" onclick="janelaFolha()" title="Folha salarial: elenco atual, quem sai, quem chega">💰 Folha ${ANO}: ${brlCurto(folha().novo)}/mês</button>`:'';
 function janelaFolha(){
   const f=folha(), js=jogadores().slice().sort((a,b)=>salMes(b)-salMes(a)||nomeDe(a).localeCompare(nomeDe(b)));
-  const st=j=>{ const s=status(j); return s==='chega'?'<b style="color:#4f8ff7">CHEGA</b>':s==='sai'?'<b style="color:#e05a4f">SAI</b>':s==='fica'?'<b style="color:#3fb36b">FICA</b>':'<span style="color:var(--txt3)">a definir</span>'; };
+  const st=j=>{ const s=status(j); return s==='chega'?'<b style="color:#4f8ff7">CHEGA</b>':s==='sai'?'<b style="color:#e05a4f">SAI</b>':s==='talvez'?'<b style="color:#d9a400">POSSÍVEL SAÍDA</b>':s==='fica'?'<b style="color:#3fb36b">FICA</b>':'<span style="color:var(--txt3)">a definir</span>'; };
   const box=(t,v,sub,cor)=>`<div style="flex:1;min-width:150px;background:var(--bg2,#1c1f26);border-radius:10px;padding:10px 12px"><div style="font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px">${t}</div><div style="font-size:22px;font-weight:800;color:${cor}">${brl(v)}</div><div style="font-size:11px;color:var(--txt3)">${sub}</div></div>`;
   document.getElementById('camada').innerHTML=`<div class="fundo" onclick="if(event.target===this)fecharPop()"><div class="jan">
     <h3>Folha salarial · <span>${esc(TIME?.nome||'')}</span><button class="x" onclick="fecharPop()">×</button></h3>
     <div style="font-size:12px;color:var(--txt3);margin:-4px 0 10px">Total mensal bruto (CLT + imagem + auxílios), em R$. Atualiza sozinho quando alguém é marcado como Sai ou entra como contratação.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       ${box('Elenco atual',f.atual,`${f.nAt} jogadores${f.semAt?` · <b style="color:#e8c25a">${f.semAt} sem salário</b>`:''}`,'var(--txt)')}
-      ${box('Saem',f.sai,`${f.nSai} jogadores`,'#e05a4f')}
+      ${box('Saem',f.sai,`${f.nSai} jogadores (saída definida)`,'#e05a4f')}
+      ${box('Possíveis saídas',f.talvez,`${f.nTv} jogadores · ainda contam na folha`,'#d9a400')}
       ${box('Chegam',f.chega,`${f.nCh} contratações${f.semCh?` · <b style="color:#e8c25a">${f.semCh} sem salário</b>`:''}`,'#4f8ff7')}
-      ${box('Folha '+ANO,f.novo,`${f.novo>=f.atual?'+':'−'} ${brl(Math.abs(f.novo-f.atual))} (${f.atual?((f.novo/f.atual-1)*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):'0'}%) sobre a atual`,'var(--gold)')}
+      ${box('Folha '+ANO,f.novo,`${f.novo>=f.atual?'+':'−'} ${brl(Math.abs(f.novo-f.atual))} (${f.atual?((f.novo/f.atual-1)*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):'0'}%) sobre a atual${f.talvez?`<br>se saírem também os possíveis: <b>${brl(f.semTalvez)}</b>`:''}`,'var(--gold)')}
     </div>
     <div class="linha" style="justify-content:flex-start;gap:8px"><label class="btn ouro" style="cursor:pointer">📥 Importar planilha ou imagem<input type="file" multiple accept=".xlsx,.xls,.csv,image/*" style="display:none" onchange="importarSalarios(this.files)"></label>
       <span style="font-size:11px;color:var(--txt3)">.xlsx/.csv (coluna de nome + TOTAL) ou print/foto da planilha (até 6 imagens). Antes de gravar, mostra quem casou.</span></div>
@@ -649,14 +653,14 @@ function cardJog(j){
   const ct=j.origem==='chegada'?`de <b>${esc(j.clubeOrigem||'—')}</b>`:(cc?`contrato ${(j.contratoManual||contratoClube(j))?fimContrato(j):cc.slice(5,7)+'/'+cc.slice(0,4)}`:'contrato —');
   return `<div class="card ${s}">
     ${f?`<img class="ft" src="${f}" alt="">`:`<div class="ft">${iniciais(nomeDe(j))}</div>`}
-    ${s?`<span class="tag">${s==='fica'?'FICA':s==='sai'?'SAI':'CHEGA'}</span>`:''}
+    ${s?`<span class="tag">${s==='fica'?'FICA':s==='sai'?'SAI':s==='talvez'?'POSS. SAÍDA':'CHEGA'}</span>`:''}
     <button class="mn" onclick="menu(event,'${k}')" title="Opções">⋯</button>
     <div class="nm" title="${esc(j.nome)}">${esc(nomeDe(j))}</div>
     <div class="dt">${esc(pos)}${ida!==''?' · '+ida+' anos':''}</div>
     <div class="ct ${fimC?'alerta':''}" title="${j.nasc?'nascido em '+j.nasc.split('-').reverse().join('/'):''}">${fimC?'⚠ ':''}${ct}</div>
     ${P.campoSalario===true&&salarioTxt(j)?`<div class="ct" style="color:#e8c25a" title="Salário total mensal">${salarioTxt(j)}</div>`:''}
     ${j.origem==='chegada'?`<div class="acoes"><button onclick="tirar('${k}')">✕ Desfazer</button></div>`:
-      `<div class="acoes"><button class="f ${s==='fica'?'on':''}" onclick="marcar('${k}','fica')">Fica</button><button class="s ${s==='sai'?'on':''}" onclick="marcar('${k}','sai')">Sai</button></div>
+      `<div class="acoes"><button class="f ${s==='fica'?'on':''}" onclick="marcar('${k}','fica')">Fica</button><button class="t ${s==='talvez'?'on':''}" onclick="marcar('${k}','talvez')" title="Possível saída (queremos que saia)">Talvez</button><button class="s ${s==='sai'?'on':''}" onclick="marcar('${k}','sai')">Sai</button></div>
       ${s==='sai'?`<div class="tipos"><select onchange="tipoSaida('${k}',this.value)" title="Tipo de saída">${SAIDAS.map(([t])=>`<option value="${t}" ${(j.saida||'venda')===t?'selected':''}>${{venda:'Venda',emprestimo:'Empréstimo',fim:'Fim de contrato'}[t]}</option>`).join('')}</select></div>`:''}`}
   </div>`;
 }
@@ -852,7 +856,7 @@ function menuCampo(ev,k){
   document.getElementById('camada').innerHTML=`<div class="pop" style="left:${Math.min(r.right+4,innerWidth-220)}px;top:${Math.min(r.top,innerHeight-380)}px;min-width:210px" onclick="event.stopPropagation()">
     <div class="t" style="color:#17181c;font-size:12px;letter-spacing:0;text-transform:none">${esc(j.nome)}${chega?' · chega':''}</div>
     ${chega?`<div style="padding:4px 9px;color:#8a8f9c">Contratação planejada${j.clubeOrigem?' (de '+esc(j.clubeOrigem)+')':''}</div>`:
-      b(s==='fica','✓ Fica',`campoStatus('${k}','fica')`,'#1f9d55')+
+      b(s==='fica','✓ Fica',`campoStatus('${k}','fica')`,'#1f9d55')+b(s==='talvez','? Possível saída (queremos que saia)',`campoStatus('${k}','talvez')`,'#d9a400')+
       `<div class="t">Sai</div>`+SAIDAS.map(([t,n])=>b(s==='sai'&&(j.saida||'venda')===t,'↗ Sai · '+({venda:'venda',emprestimo:'empréstimo',fim:'fim de contrato'})[t],`campoStatus('${k}','sai','${t}')`,'#d64545')).join('')+
       b(!s,'○ A definir',`campoStatus('${k}','')`,'#6f7482')}
     <div class="t">Posição no campograma</div>
@@ -889,7 +893,7 @@ function arrSolta(ev){
 function nomeCampo(j){ const n=nomeDe(j); return j.apelido||n.length<=15?n:curto(n); }
 function acoesCampo(j,s){
   const k=j.id, p=(c,on,txt,st,tit)=>`<button class="${c}${on?' on':''}" title="${tit}" onclick="event.stopPropagation();campoStatus('${k}','${st}')">${txt}</button>`;
-  return `<div class="cg-ac">${p('f',s==='fica','Fica',s==='fica'?'':'fica','Fica')}${p('s',s==='sai','Sai',s==='sai'?'':'sai','Sai')}</div>`;
+  return `<div class="cg-ac">${p('f',s==='fica','Fica',s==='fica'?'':'fica','Fica')}${p('t',s==='talvez','Talvez',s==='talvez'?'':'talvez','Possível saída')}${p('s',s==='sai','Sai',s==='sai'?'':'sai','Sai')}</div>`;
 }
 // etiqueta do tipo de saída (clique troca: venda → empréstimo → fim de contrato)
 function tipoCampo(j){
@@ -924,7 +928,8 @@ function menuVaga(ev,z){
 function telaCampograma(){
   const mostraSai=P.campoSai!==false;
   const mostraCt=P.campoContrato===true;
-  const js=jogadores().filter(j=>mostraSai||status(j)!=='sai');
+  const mostraTalvez=P.campoTalvez!==false;
+  const js=jogadores().filter(j=>(mostraSai||status(j)!=='sai')&&(mostraTalvez||status(j)!=='talvez'));
   const por={}; ZONAS.forEach(([z])=>por[z]=[]);
   js.forEach(j=>por[zonaDe(j)].push(j));
   const H=Math.max(480,innerHeight-120-(VISAO?31:0)), fotoPx=pc=>Math.max(30,Math.min(54,Math.round(pc/100*H-32)));
@@ -978,13 +983,14 @@ function telaCampograma(){
     const j=it.j, s=status(j), f=fotoJog(j.id), aa=j.nasc?String(j.nasc).slice(2,4):'', bd=BANDEIRA(j.nac);
     return `<div class="cg-j ${s||'def'}${it.c2?' c2':''}" draggable="true" data-id="${j.id}" data-z="${it.z}" ondragstart="arrIni(event)" ondragover="arrSobre(event)" ondragleave="this.classList.remove('alvo')" ondrop="arrSolta(event)" ondragend="arrFim()" onclick="menuCampo(event,'${j.id}')" style="left:${it.x}%;top:${it.y}%;width:${it.w}%;cursor:pointer;--f:${it.f||54}px" title="${esc(j.nome)} · ${s==='sai'?'sai'+(j.saida?' ('+j.saida+')':''):s||'a definir'}">
       <div class="cg-f">${f?`<img src="${f}" alt="">`:`<span>${iniciais(nomeDe(j))}</span>`}${bd?`<i class="cg-b">${bd}</i>`:''}<button class="cg-x" onclick="event.stopPropagation();apagarCampo('${j.id}')" title="${j.origem==='chegada'?'Desfazer a contratação':'Excluir do elenco atual'}">×</button></div>
-      <div class="cg-n">${esc(nomeCampo(j))}${aa?` (${aa})`:''}</div>${mostraCt&&j.origem!=='chegada'&&contratoDe(j)?`<div class="cg-ct" title="Término do contrato">até ${fimContrato(j)}</div>`:''}${P.campoSalario===true&&salarioTxt(j)?`<div class="cg-ct" title="Salário total mensal">${salarioTxt(j)}</div>`:''}${s==='sai'?tipoCampo(j):s==='chega'?'<span class="cg-tag-ch">CONTRATAÇÃO</span>':s==='fica'?'<span class="cg-tag-ch fica">FICA</span>':''}${j.origem==='chegada'?'':acoesCampo(j,s)}</div>`;
+      <div class="cg-n">${esc(nomeCampo(j))}${aa?` (${aa})`:''}</div>${mostraCt&&j.origem!=='chegada'&&contratoDe(j)?`<div class="cg-ct" title="Término do contrato">até ${fimContrato(j)}</div>`:''}${P.campoSalario===true&&salarioTxt(j)?`<div class="cg-ct" title="Salário total mensal">${salarioTxt(j)}</div>`:''}${s==='sai'?tipoCampo(j):s==='chega'?'<span class="cg-tag-ch">CONTRATAÇÃO</span>':s==='fica'?'<span class="cg-tag-ch fica">FICA</span>':s==='talvez'?'<span class="cg-tag-ch talvez">POSSÍVEL SAÍDA</span>':''}${j.origem==='chegada'?'':acoesCampo(j,s)}</div>`;
   }).join('');
   const c=contagem(), esc_=fotoTime(TIME?.id);
   document.getElementById('barraExtra').innerHTML=`<label class="chk" style="margin:0"><input type="checkbox" ${mostraSai?'checked':''} onchange="gravar('campoSai',this.checked)"> Quem sai</label>
+      <label class="chk" style="margin:0" title="Mostra quem é possível saída (amarelo)"><input type="checkbox" ${mostraTalvez?'checked':''} onchange="gravar('campoTalvez',this.checked)"> Possível saída</label>
       <label class="chk" style="margin:0" title="Mostra o término do contrato embaixo do nome"><input type="checkbox" ${mostraCt?'checked':''} onchange="gravar('campoContrato',this.checked)"> Contrato</label>
       <label class="chk" style="margin:0" title="Mostra o salário total mensal (clique no jogador → Salário, ou planilha em 💰 Folha)"><input type="checkbox" ${P.campoSalario===true?'checked':''} onchange="gravar('campoSalario',this.checked)"> Salário</label>${chipFolha()}
-      <span class="cg-leg"><i class="fica"></i>Fica <i class="sai"></i>Sai <i class="chega"></i>Chega <i class="def"></i>A definir <i class="vc"></i>Contratação <i class="vb"></i>Base</span>
+      <span class="cg-leg"><i class="fica"></i>Fica <i class="talvez"></i>Possível saída <i class="sai"></i>Sai <i class="chega"></i>Chega <i class="def"></i>A definir <i class="vc"></i>Contratação <i class="vb"></i>Base</span>
       <span class="dica" title="Arraste o jogador para mudar a ordem ou a posição (solte em cima de outro ou no ＋) · Mouse no jogador: Fica / Sai · clique no jogador: posição, apelido ou excluir · etiqueta vermelha: troca o tipo de saída · ＋: contratar ou marcar vaga">ⓘ</span>
       <button class="btn" onclick="baixarCampograma()">⬇ Imagem</button>`;
   return `<div id="cgWrap"><div id="cg" class="${nomePequeno?'nomes-p':''}"><div class="cg-campo">
@@ -992,7 +998,7 @@ function telaCampograma(){
       <div class="l" style="left:0;top:22%;bottom:22%;width:15%;border-left:0"></div><div class="l" style="right:0;top:22%;bottom:22%;width:15%;border-right:0"></div>
       <div class="l" style="left:0;top:37%;bottom:37%;width:5%;border-left:0"></div><div class="l" style="right:0;top:37%;bottom:37%;width:5%;border-right:0"></div>
       ${quadros}${html}</div>
-      <div class="cg-rod"><span>${esc_?`<img src="${esc_}" alt="">`:''}${esc(TIME?.nome||'')} <b>${ANO}</b> · elenco <b>${c.total}</b> · saem <b style="color:#c23b3b">${c.sai}</b> · chegam <b style="color:#b8860b">${c.chega}</b>${P.campoSalario===true?` · folha <b>${brlCurto(folha().novo)}</b>/mês`:''}</span><span>Scout System · Botafogo</span></div></div></div>`;
+      <div class="cg-rod"><span>${esc_?`<img src="${esc_}" alt="">`:''}${esc(TIME?.nome||'')} <b>${ANO}</b> · elenco <b>${c.total}</b> · saem <b style="color:#c23b3b">${c.sai}</b>${c.talvez?` · possíveis saídas <b style="color:#b38600">${c.talvez}</b>`:''} · chegam <b style="color:#b8860b">${c.chega}</b>${P.campoSalario===true?` · folha <b>${brlCurto(folha().novo)}</b>/mês`:''}</span><span>Scout System · Botafogo</span></div></div></div>`;
 }
 async function baixarCampograma(){
   const el=document.getElementById('cg'); if(!el||!window.html2canvas){ alert('Não deu para gerar a imagem.'); return; }
