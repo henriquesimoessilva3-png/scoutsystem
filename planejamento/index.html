@@ -595,7 +595,7 @@ function imgB64(arq){ return new Promise((ok,er)=>{ const im=new Image(); im.onl
 async function linhasDeImagens(arqs){
   const u=firebase.auth().currentUser; if(!u) throw new Error('precisa estar logado');
   const imagens=[]; for(const a of arqs.slice(0,6)) imagens.push({tipo:'image/jpeg',dados:await imgB64(a)});
-  const r=await fetch(SERV_IA+'/salarios',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await u.getIdToken()},body:JSON.stringify({imagens})});
+  let r; try{ r=r=await fetch(SERV_IA+'/salarios',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await u.getIdToken()},body:JSON.stringify({imagens})}); }catch(e){ throw new Error('a leitura de imagem não respondeu (serviço fora do ar ou ainda não publicado) — use a planilha .xlsx/.csv por enquanto'); }
   const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.erro||('serviço respondeu '+r.status));
   return {linhas:(d.linhas||[]).map(l=>({nome:String(l.nome||'').trim(),val:+l.total})).filter(l=>l.nome&&l.val>0),obs:d.obs||''};
 }
