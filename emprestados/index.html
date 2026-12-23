@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoramento · Atletas Emprestados</title>
+<!-- Monitoramento de Atletas Emprestados (Scout System) — 23/12/2026, pedido do Pedro Martins.
+     Mesmo desenho do report semanal feito à mão (Keynote "Monitoramento Emprestados"): por jogador, os jogos do período
+     (placar, posição, minutos, gols, assistências), o total da temporada na liga e as últimas notas do SofaScore saem
+     sozinhos; o texto (performance em cada jogo e contexto do empréstimo) o scout escreve na própria tela.
+     Dados: SofaScore pela extensão BFR Relatório Jogadores (pedido 'baixar'); o que foi buscado fica guardado no
+     Firebase do Scout System (emprestados/), então quem abrir sem a extensão vê o último resultado. PDF: botão ⬇ PDF
+     (imprimir → salvar como PDF), 3 jogadores por página, como no modelo. -->
+<script>
+(function(){ const o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ try{ return o.call(this,k,v); }catch(e){ if(String(k).startsWith('firebase:')) return; throw e; } }; })();
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="../auth.js?v=20261217b"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cond:'Barlow Condensed',Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2a2c31;color:#111;font:13px Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,textarea{font:inherit}
+.barra{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#15161a;color:#eef0f4;border-bottom:1px solid #33363f}
+.barra b{font-family:var(--cond);font-size:18px;letter-spacing:.3px;margin-right:6px}
+.barra label{display:flex;align-items:center;gap:4px;font-size:12px;color:#a9aebb}
+.barra input[type=date]{background:#1f2127;border:1px solid #33363f;color:#eef0f4;border-radius:6px;padding:4px 6px}
+.btn{border:1px solid #33363f;background:#1f2127;color:#eef0f4;border-radius:7px;padding:6px 11px;cursor:pointer;font-weight:700;font-size:12px}
+.btn:hover{border-color:#e8c84a}.btn.ouro{background:#e8c84a;color:#15161a;border-color:#e8c84a}
+#log{font-size:12px;color:#e8c84a;margin-left:auto}
+.aviso{margin:10px 12px;padding:9px 12px;background:#3a2f12;color:#f3d77a;border-radius:8px;font-size:12.5px}
+.aviso a{color:#fff}
+#paginas{padding:14px 0 40px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pag-w{width:calc(100vw - 28px);max-width:1600px;overflow:hidden}
+/* página no tamanho do modelo (16:9), escalada para caber na largura */
+.pag{width:1920px;height:1080px;transform-origin:0 0;position:relative;background:#e9e9ea;
+  background-image:radial-gradient(ellipse at 20% 10%,#fff 0,rgba(255,255,255,0) 45%),radial-gradient(ellipse at 80% 70%,#fafafa 0,rgba(255,255,255,0) 50%),linear-gradient(160deg,#ececed,#d9dadc);
+  font-family:Arial,Helvetica,sans-serif;color:#111;overflow:hidden}
+.cab{position:absolute;left:30px;top:22px;right:40px;display:flex;align-items:center;gap:14px}
+.cab img{width:72px;height:80px;object-fit:contain}
+.cab .t1{font:800 54px/0.9 var(--cond);letter-spacing:.2px}
+.cab .t2{font:800 25px/1 var(--cond)}
+.cab .per{font:600 25px var(--cond);margin-left:44px;align-self:flex-start;margin-top:22px}
+.cab .saf{margin-left:auto;font:800 46px var(--cond);letter-spacing:-.5px}.cab .saf small{font-weight:500;font-size:46px;margin-right:4px}
+.col-esq{position:absolute;left:58px;top:156px;width:398px;bottom:0;background:#050505}
+.bloco{position:absolute;left:58px;right:100px}
+.esq{position:absolute;left:0;top:0;width:398px;height:100%;color:#fff;padding:20px 14px 0 14px}
+.esq .nm{font:800 64px/0.9 var(--cond);letter-spacing:-.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.esq .cl{font:500 19px var(--cond);text-transform:uppercase;margin-top:3px;letter-spacing:.2px}
+.esq .fotos{position:relative;height:170px;margin-top:14px}
+.esq .fotos .fj{position:absolute;left:62px;top:0;width:150px;height:170px;object-fit:cover;object-position:top;border-radius:4px}
+.esq .fotos .ft{position:absolute;left:178px;top:12px;width:132px;height:150px;object-fit:contain}
+.esq .sep{position:absolute;left:32px;right:40px;bottom:0;border-bottom:2px solid #fff}
+.dir{position:absolute;left:414px;right:0;top:0;height:100%}
+.faixa{position:absolute;height:30px;white-space:nowrap;overflow:hidden;background:#050505;color:#fff;font:500 21px/30px var(--cond);padding-left:12px;text-transform:uppercase;letter-spacing:.3px}
+.jogos{position:absolute;left:0;width:556px}
+.jg{position:relative;height:62px}
+.jg .lb{position:absolute;top:6px;font-size:12.5px}
+.jg .vl{position:absolute;top:26px;font:700 19px var(--cond);text-transform:uppercase;white-space:nowrap}
+.jg .jogo{left:15px;width:298px;overflow:hidden;border-bottom:1.5px solid #111;padding-bottom:2px}
+.jg .c{text-align:center;width:60px}
+.jg .pos{left:318px}.jg .min{left:374px}.jg .gol{left:430px}.jg .ass{left:488px}
+.jg .pos.vl{cursor:pointer}
+.tot{position:absolute;left:0;width:556px;height:80px}
+.tot .lb{position:absolute;top:2px;font-size:12.5px;width:120px;text-align:center}
+.tot .vl{position:absolute;top:16px;font:800 56px/1 var(--cond);width:120px;text-align:center}
+.perf{position:absolute;left:592px;width:354px;font-size:12px;line-height:1.22;text-align:justify}
+.ctx{position:absolute;left:968px;width:362px;font-size:13px;line-height:1.25;text-align:justify}
+textarea.ed,div.ed{width:100%;border:1px dashed transparent;background:transparent;resize:none;color:#111;font:inherit;line-height:inherit;text-align:inherit;padding:1px 2px;outline:none;overflow:hidden}
+textarea.ed:hover,textarea.ed:focus{border-color:#9aa0ab;background:rgba(255,255,255,.55)}
+textarea.ed::placeholder{color:#8a8f9c;font-style:italic}
+.rec-t{font:700 14px Arial;margin:6px 0 4px}
+.rec{background:#fff;border:1px solid #d7d8dc;box-shadow:0 1px 3px rgba(0,0,0,.18);height:112px;position:relative}
+.acoes{position:absolute;right:-92px;top:4px;display:flex;flex-direction:column;gap:4px}
+.acoes button{border:1px solid #c9ccd4;background:#fff;border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer}
+.vazio{color:#9aa0ab;font-style:italic}
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  body{background:#fff}
+  .barra,.aviso,.acoes,.naoimp{display:none!important}
+  #paginas{padding:0;gap:0;display:block}
+  .pag-w{width:1920px!important;max-width:none;height:1080px!important;overflow:hidden;page-break-after:always;break-after:page}
+  .pag{transform:none!important}
+  textarea.ed{border-color:transparent!important;background:transparent!important}
+  textarea.ed::placeholder{color:transparent}
+}
+</style>
+</head>
+<body>
+<div class="barra">
+  <b>Monitoramento · Emprestados</b>
+  <label>de <input type="date" id="dIni"></label>
+  <label>até <input type="date" id="dFim"></label>
+  <button class="btn ouro" onclick="atualizarTodos()" title="Busca no SofaScore os jogos do período, o total da temporada e as últimas notas de todos">↻ Atualizar dados</button>
+  <button class="btn" onclick="adicionar()">＋ Jogador</button>
+  <button class="btn" onclick="imprimir()">⬇ PDF</button>
+  <span id="log"></span>
+</div>
+<div id="avisos"></div>
+<div id="paginas"></div>
+<script>
+const FIREBASE_CONFIG={apiKey:"AIzaSyBi4pOl1hkP8t-NcIMAhYuTGWtMcm290HE",authDomain:"scout-system-2026.firebaseapp.com",databaseURL:"https://scout-system-2026-default-rtdb.firebaseio.com",projectId:"scout-system-2026",storageBucket:"scout-system-2026.firebasestorage.app",messagingSenderId:"152294931768",appId:"1:152294931768:web:91362c2bb38ad25acd55cd"};
+const RJ_EXT_ID='ohjijihiclegbdhbpphaofkjicenplla';
+const EXT_ZIP='../lista-observacao/extensao-bfr-relatorio-jogadores-1.5.1.zip';
+const BOTAFOGO=1958, POR_PAG=3, MAX_JOGOS=2;
+// lista inicial (report de outubro/2026): nome para a busca + clube atual para conferir que é o jogador certo
+const INICIAIS=[['Matías Segovia','América'],['Nathan Fernandes','Ludogorets'],['Artur','São Paulo'],['Jeffinho','Liaoning'],['Chris Ramos','Oviedo'],['Kayke','Kawasaki'],['Leo Linck','Estrela'],['Kauan Lindes','Athletic']];
+let db=null, EXT=false, L={}, C={}, PF={}, FOTOS={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const semAc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const log=t=>{ $('log').textContent=t||''; };
+const dia=d=>d.toISOString().slice(0,10);
+const chave=id=>String(id).replace(/[.#$\[\]\/]/g,'_');
+
+/* ═══ extensão (SofaScore) ═══ */
+function extPedido(msg,limite=40000){
+  return new Promise((res,rej)=>{
+    if(!(window.chrome&&chrome.runtime&&chrome.runtime.connect)) return rej(new Error('sem extensão'));
+    let port; try{ port=chrome.runtime.connect(RJ_EXT_ID,{name:'planejador'}); }catch(e){ return rej(new Error('sem extensão')); }
+    const id=Date.now()+Math.random(); let fim=false;
+    const t=setTimeout(()=>{ if(!fim){fim=true;try{port.disconnect()}catch(e){} rej(new Error('a extensão não respondeu'));} },limite);
+    port.onMessage.addListener(m=>{ if(m.id!==id||m.log) return; fim=true; clearTimeout(t); try{port.disconnect()}catch(e){} m.erro?rej(new Error(m.erro)):res(m); });
+    port.onDisconnect.addListener(()=>{ void chrome.runtime.lastError; if(!fim){fim=true;clearTimeout(t);rej(new Error('sem extensão'));} });
+    port.postMessage({id,...msg});
+  });
+}
+const sofa=async c=>JSON.parse((await extPedido({tipo:'baixar',url:'https://www.sofascore.com/api/v1'+c,como:'json'})).texto);
+async function checarExtensao(){
+  try{ await extPedido({tipo:'ping'},4000); EXT=true; }catch(e){ EXT=false; }
+  $('avisos').innerHTML=EXT?'':`<div class="aviso">Para buscar os jogos no SofaScore, este Chrome precisa da extensão <b>BFR Relatório Jogadores</b>. <a href="${EXT_ZIP}">Baixe aqui</a>. O que já foi buscado e os textos aparecem sem ela.</div>`;
+}
+/* fotos e escudos: SofaScore → Firebase (mesmo cache do Planejamento), para todos verem */
+function foto(k,url){
+  if(FOTOS[k]!==undefined) return FOTOS[k]; FOTOS[k]='';
+  if(db) db.ref('planejador_fotos/'+k).once('value').then(s=>{ const v=s.val(); if(v){ FOTOS[k]=v; agendar(); } else if(EXT) extPedido({tipo:'baixar',url,como:'bytes'}).then(r=>{ if(r.dataurl){ FOTOS[k]=r.dataurl; db.ref('planejador_fotos/'+k).set(r.dataurl); agendar(); } }).catch(()=>{}); });
+  return '';
+}
+const fotoJog=id=>foto(String(id),`https://img.sofascore.com/api/v1/player/${id}/image`);
+const fotoTime=id=>id?foto('t'+id,`https://img.sofascore.com/api/v1/team/${id}/image`):'';
+let tAg=null; const agendar=()=>{ clearTimeout(tAg); tAg=setTimeout(render,150); };
+
+/* ═══ dados de um jogador no SofaScore ═══ */
+const POS={G:'GOL',D:'ZAG',M:'MEI',F:'ATA'};
+async function buscarJogador(pid){
+  const p=(await sofa(`/player/${pid}`)).player||{};
+  const ev=((await sofa(`/player/${pid}/events/last/0`)).events||[]).filter(e=>e.status?.type==='finished').sort((a,b)=>b.startTimestamp-a.startTimestamp);
+  // liga principal = torneio com mais jogos dele entre os recentes (copa não entra se houver liga)
+  const cont={}; ev.slice(0,15).forEach(e=>{ const u=e.tournament?.uniqueTournament; if(u) cont[u.id]=(cont[u.id]||{n:0,u}), cont[u.id].n++; });
+  const liga=Object.values(cont).sort((a,b)=>b.n-a.n)[0]?.u||null;
+  let temporada=null;
+  if(liga){ try{
+    const ss=(await sofa(`/player/${pid}/statistics/seasons`)).uniqueTournamentSeasons||[];
+    const s=(ss.find(x=>x.uniqueTournament?.id===liga.id)?.seasons||[])[0];
+    if(s){ const st=(await sofa(`/player/${pid}/unique-tournament/${liga.id}/season/${s.id}/statistics/overall`)).statistics||{};
+      temporada={liga:liga.name,ano:s.year,jogos:st.appearances??null,min:st.minutesPlayed??null,gols:st.goals??null,ass:st.assists??null}; }
+  }catch(e){} }
+  // estatística do jogador em cada jogo recente (10 últimos): minutos, gols, assistências, nota e posição
+  const jogos=[];
+  for(const e of ev.slice(0,10)){
+    let s={}, pos='';
+    try{ const r=await sofa(`/event/${e.id}/player/${pid}/statistics`); s=r.statistics||{}; pos=r.position||''; }catch(err){}
+    jogos.push({id:e.id,ts:e.startTimestamp,casa:e.homeTeam?.shortName||e.homeTeam?.name,fora:e.awayTeam?.shortName||e.awayTeam?.name,
+      casaId:e.homeTeam?.id,foraId:e.awayTeam?.id,gc:e.homeScore?.current??'',gf:e.awayScore?.current??'',torneio:e.tournament?.uniqueTournament?.name||e.tournament?.name||'',
+      min:s.minutesPlayed||0,gols:s.goals||0,ass:s.goalAssist||0,nota:s.rating||null,pos:POS[pos]||pos||''});
+  }
+  return {nome:p.name,curto:p.shortName,time:p.team?{id:p.team.id,nome:p.team.name}:null,temporada,jogos,em:new Date().toISOString()};
+}
+async function atualizarUm(pid){
+  if(!EXT){ alert('Precisa da extensão BFR Relatório Jogadores neste Chrome.'); return; }
+  log('Buscando '+(L[pid]?.nome||pid)+'…');
+  try{ const d=await buscarJogador(pid); C[pid]=d; if(db) await db.ref('emprestados/cache/'+chave(pid)).set(d); }catch(e){ log('⚠ '+(L[pid]?.nome||pid)+': '+e.message); return; }
+  log(''); render();
+}
+async function atualizarTodos(){
+  if(!EXT){ alert('Precisa da extensão BFR Relatório Jogadores neste Chrome.'); return; }
+  const ids=ordenados(); let i=0;
+  for(const pid of ids){ i++; log(`Buscando ${i}/${ids.length}: ${L[pid].nome}…`); try{ const d=await buscarJogador(pid); C[pid]=d; if(db) await db.ref('emprestados/cache/'+chave(pid)).set(d); render(); }catch(e){} }
+  log('Atualizado ✓'); setTimeout(()=>log(''),3000);
+}
+
+/* ═══ lista de jogadores ═══ */
+const ordenados=()=>Object.keys(L).sort((a,b)=>(L[a].ordem??99)-(L[b].ordem??99));
+async function procurar(q,clube){
+  const r=(await sofa('/search/all?q='+encodeURIComponent(q))).results||[];
+  const ps=r.filter(x=>x.type==='player').map(x=>x.entity);
+  return clube?ps.filter(p=>semAc(p.team?.name).includes(semAc(clube))):ps;
+}
+async function adicionar(){
+  if(!EXT){ alert('Precisa da extensão BFR Relatório Jogadores neste Chrome para procurar no SofaScore.'); return; }
+  const q=prompt('Nome do jogador (como no SofaScore):'); if(!q||!q.trim()) return;
+  let ps; try{ ps=await procurar(q.trim()); }catch(e){ alert('Não consegui procurar: '+e.message); return; }
+  if(!ps.length){ alert('Nenhum jogador encontrado.'); return; }
+  const op=ps.slice(0,8).map((p,i)=>`${i+1}. ${p.name} — ${p.team?.name||'sem clube'}${p.position?' · '+p.position:''}`).join('\n');
+  const n=prompt(`Qual deles? (confira clube e posição)\n\n${op}\n\nNúmero:`,'1'); const p=ps[(+n||0)-1]; if(!p) return;
+  await gravar(p.id,{nome:p.name,ordem:ordenados().length});
+  atualizarUm(p.id);
+}
+async function tirar(pid){ if(!confirm(`Tirar ${L[pid].nome} do monitoramento?`)) return; await db.ref('emprestados/lista/'+chave(pid)).remove(); }
+async function mover(pid,d){
+  const ids=ordenados(), i=ids.indexOf(pid), j=i+d; if(j<0||j>=ids.length) return;
+  [ids[i],ids[j]]=[ids[j],ids[i]]; const upd={}; ids.forEach((id,k)=>upd[chave(id)+'/ordem']=k); await db.ref('emprestados/lista').update(upd);
+}
+const gravar=(pid,o)=>db.ref('emprestados/lista/'+chave(pid)).update(o);
+async function semear(){
+  if(!EXT) return; log('Montando a lista inicial…'); const falta=[];
+  for(const [q,cl] of INICIAIS){ try{ const ps=await procurar(q,cl); if(ps.length===1||(ps.length&&semAc(ps[0].name).includes(semAc(q).split(' ')[0]))){ const p=ps[0]; if(!L[p.id]) await gravar(p.id,{nome:p.name,ordem:Object.keys(L).length}); } else falta.push(q+' ('+cl+')'); }catch(e){ falta.push(q); } }
+  log(''); if(falta.length) alert('Não achei com segurança (adicione em ＋ Jogador): '+falta.join(', '));
+  atualizarTodos();
+}
+
+/* ═══ textos (gravados ao sair do campo) ═══ */
+const chavePer=()=>$('dIni').value+'_'+$('dFim').value;
+function salvarTxt(el){ const k=el.dataset.k; db.ref('emprestados/'+k).set(el.value.trim()||null); }
+function cresce(el){ el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
+function posMan(pid,eid,atual){ const v=prompt('Posição no jogo (ex.: MEI, SA, ED, EE, VOL, ZAG, LD, LE, GOL, CA):',atual||''); if(v===null) return; db.ref(`emprestados/lista/${chave(pid)}/pos/${eid}`).set(v.trim().toUpperCase()||null); }
+
+/* ═══ desenho ═══ */
+const nota=n=>n>=8?'#1ab6c9':n>=7?'#1fbf3a':n>=6.5?'#e6c300':n>=6?'#f08c1e':'#e2393a';
+function grafico(jogos,meu){
+  const J=jogos.filter(j=>j.min>0).slice(0,5).reverse(); if(!J.length) return '<div class="vazio" style="padding:50px 0;text-align:center">sem jogos recentes</div>';
+  const W=486,H=140,x=i=>J.length===1?W/2:40+i*(W-90)/(J.length-1), y=n=>n?118-(Math.max(5.5,Math.min(9,n))-5.5)/3.5*62:118;
+  const pts=J.map((j,i)=>`${x(i)},${y(j.nota)}`).join(' ');
+  const corL=nota(J.reduce((a,j)=>a+(j.nota||0),0)/J.length);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">
+    <polyline points="${pts}" fill="none" stroke="${corL}" stroke-width="2"/>
+    <rect x="${W-14}" y="34" width="4" height="96" fill="url(#gr)"/><defs><linearGradient id="gr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e2393a"/><stop offset=".35" stop-color="#f08c1e"/><stop offset=".55" stop-color="#e6c300"/><stop offset=".75" stop-color="#1fbf3a"/><stop offset="1" stop-color="#1ab6c9"/></linearGradient></defs>
+    ${J.map((j,i)=>{ const adv=j.casaId===meu?j.foraId:j.casaId, img=fotoTime(adv), d=new Date(j.ts*1000);
+      return `<text x="${x(i)}" y="16" font-size="11" fill="#9aa0ab" text-anchor="middle">${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','')}</text>
+      ${img?`<image href="${img}" x="${x(i)-10}" y="24" width="20" height="20"/>`:''}
+      ${j.nota?`<rect x="${x(i)-15}" y="${y(j.nota)-11}" width="30" height="22" rx="2" fill="${nota(j.nota)}"/><text x="${x(i)}" y="${y(j.nota)+5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${j.nota.toFixed(1)}</text>`:''}`; }).join('')}
+  </svg>`;
+}
+function blocoJogador(pid,topo,alt){
+  const l=L[pid]||{}, c=C[pid]||{}, t=c.time||{}, ini=$('dIni').value, fim=$('dFim').value;
+  const naSemana=(c.jogos||[]).filter(j=>{ const d=dia(new Date(j.ts*1000)); return d>=ini&&d<=fim&&j.min>0; }).sort((a,b)=>a.ts-b.ts);
+  const jogosTxt=naSemana.slice(0,MAX_JOGOS); while(jogosTxt.length<MAX_JOGOS) jogosTxt.push(null);
+  const tp=c.temporada||{}, v=n=>n===null||n===undefined?'—':(n===0?'-':n);
+  const fx=(top,txt,left,w)=>`<div class="faixa" style="top:${top}px;left:${left}px;width:${w}px">${txt}</div>`;
+  const hJ=62, topT=30+MAX_JOGOS*hJ+6;
+  const linhas=jogosTxt.map((j,i)=>{ const pos=j?(l.pos?.[j.id]||j.pos||'-'):'';
+    return `<div class="jg"><span class="lb" style="left:15px">Jogo ${i+1}</span><span class="lb c pos">Posição</span><span class="lb c min">Min.</span><span class="lb c gol">Gols</span><span class="lb c ass">Assists</span>
+      <span class="vl jogo">${j?esc(`${j.casa} ${j.gc}x${j.gf} ${j.fora}`):'-'}</span>
+      <span class="vl c pos" ${j?`onclick="posMan('${pid}',${j.id},'${esc(pos)}')" title="Clique para corrigir a posição"`:''}>${j?esc(pos):'-'}</span><span class="vl c min">${j?j.min:'-'}</span><span class="vl c gol">${j?(j.gols||'-'):'-'}</span><span class="vl c ass">${j?(j.ass||'-'):'-'}</span></div>`; }).join('');
+  const perf=jogosTxt.map((j,i)=>j?`<textarea class="ed" rows="3" data-k="perf/${chave(pid)}/${j.id}" placeholder="Jogo ${i+1}: como atuou (posição, função, o que fez bem e mal)…" oninput="cresce(this)" onchange="salvarTxt(this)">${esc(PF[chave(pid)]?.[j.id]||'')}</textarea>`:'').join('<div style="height:10px"></div>')
+    ||`<textarea class="ed" rows="3" data-k="perf/${chave(pid)}/sem_${chavePer()}" placeholder="Sem jogos no período (ex.: lesionado, não relacionado)…" oninput="cresce(this)" onchange="salvarTxt(this)">${esc(PF[chave(pid)]?.['sem_'+chavePer()]||'')}</textarea>`;
+  const fj=fotoJog(pid), ft=fotoTime(t.id);
+  return `<div class="bloco" style="top:${topo}px;height:${alt}px">
+    <div class="esq">${(()=>{ const nm=(c.curto&&(l.nome||'').length>18?c.curto:l.nome)||''; return `<div class="nm" style="font-size:${Math.min(64,Math.floor(372/(Math.max(nm.length,1)*0.47)))}px">${esc(nm)}</div>`; })()}<div class="cl">${esc(t.nome||'')}</div>
+      <div class="fotos">${fj?`<img class="fj" src="${fj}">`:''}${ft?`<img class="ft" src="${ft}">`:''}</div><div class="sep"></div></div>
+    <div class="dir">
+      ${fx(0,'Jogos da semana',0,1348)}<div class="faixa" style="top:0;left:592px;background:none;padding:0;width:354px;text-align:center">Performance nos jogos</div><div class="faixa" style="top:0;left:968px;background:none;padding:0;width:362px;text-align:center">Contexto geral do empréstimo</div>
+      <div class="jogos" style="top:30px">${linhas}</div>
+      ${fx(topT,'Total'+(tp.liga?` <span style="font-size:15px;opacity:.75;text-transform:none">· ${esc(tp.liga)}${tp.ano?' '+esc(tp.ano):''}</span>`:''),0,556)}
+      <div class="tot" style="top:${topT+30}px"><span class="lb" style="left:50px">Jogos</span><span class="lb" style="left:160px">Minutos</span><span class="lb" style="left:330px">GOLS</span><span class="lb" style="left:430px">ASSIST.</span>
+        <span class="vl" style="left:50px">${v(tp.jogos)}</span><span class="vl" style="left:160px;width:150px;margin-left:-15px">${v(tp.min)}</span><span class="vl" style="left:330px">${v(tp.gols)}</span><span class="vl" style="left:430px">${v(tp.ass)}</span></div>
+      <div class="perf" style="top:40px">${perf}</div>
+      <div class="ctx" style="top:40px"><textarea class="ed" rows="4" data-k="lista/${chave(pid)}/contexto" placeholder="Contexto geral do empréstimo (titular? lesão? momento)…" oninput="cresce(this)" onchange="salvarTxt(this)">${esc(l.contexto||'')}</textarea>
+        <div class="rec-t">Jogos recentes (Sofascore):</div><div class="rec">${grafico(c.jogos||[],t.id)}</div></div>
+      <div class="acoes naoimp"><button onclick="atualizarUm('${pid}')" title="Buscar de novo no SofaScore">↻</button><button onclick="mover('${pid}',-1)">▲</button><button onclick="mover('${pid}',1)">▼</button><button onclick="tirar('${pid}')" title="Tirar do monitoramento">✕</button></div>
+    </div></div>`;
+}
+function periodoTxt(){
+  const a=new Date($('dIni').value+'T12:00'), b=new Date($('dFim').value+'T12:00'), m=d=>d.toLocaleDateString('pt-BR',{month:'long'}).toUpperCase();
+  return a.getMonth()===b.getMonth()?`${String(a.getDate()).padStart(2,'0')} A ${String(b.getDate()).padStart(2,'0')} DE ${m(b)}`:`${String(a.getDate()).padStart(2,'0')} DE ${m(a)} A ${String(b.getDate()).padStart(2,'0')} DE ${m(b)}`;
+}
+function render(){
+  const ids=ordenados(), esc_=fotoTime(BOTAFOGO);
+  if(!ids.length){ $('paginas').innerHTML=`<div class="aviso">Nenhum jogador no monitoramento. ${EXT?'Use ＋ Jogador.':'Instale a extensão para adicionar.'}</div>`; return; }
+  const ativo=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null;
+  if(ativo) return;   // não redesenha enquanto alguém digita
+  const pags=[]; for(let i=0;i<ids.length;i+=POR_PAG) pags.push(ids.slice(i,i+POR_PAG));
+  const alt=272, gap=10, topo0=156;
+  $('paginas').innerHTML=pags.map(g=>`<div class="pag-w"><div class="pag">
+    <div class="cab">${esc_?`<img src="${esc_}">`:''}<div><div class="t1">MONITORAMENTO</div><div class="t2">ATLETAS EMPRESTADOS</div></div><div class="per">${periodoTxt()}</div><div class="saf"><small>SAF</small>BOTAFOGO</div></div>
+    <div class="col-esq"></div>
+    ${g.map((pid,i)=>blocoJogador(pid,topo0+i*(alt+gap)+(i?0:0),alt)).join('')}
+  </div></div>`).join('');
+  escalar(); document.querySelectorAll('textarea.ed').forEach(cresce);
+}
+function escalar(){ document.querySelectorAll('.pag-w').forEach(w=>{ const p=w.firstElementChild, k=w.clientWidth/1920; p.style.transform=`scale(${k})`; w.style.height=(1080*k)+'px'; }); }
+window.addEventListener('resize',escalar);
+function imprimir(){ document.activeElement?.blur(); setTimeout(()=>window.print(),100); }
+
+/* ═══ início ═══ */
+(async function(){
+  const h=new Date(), a=new Date(h); a.setDate(h.getDate()-7);
+  $('dIni').value=dia(a); $('dFim').value=dia(h);
+  ['dIni','dFim'].forEach(i=>$(i).addEventListener('change',render));
+  firebase.initializeApp(FIREBASE_CONFIG); await firebase.auth().signInAnonymously(); db=firebase.database();
+  await checarExtensao();
+  let primeira=true;
+  db.ref('emprestados/lista').on('value',s=>{ L=s.val()||{}; if(primeira){ primeira=false; if(!Object.keys(L).length) semear(); } agendar(); });
+  db.ref('emprestados/cache').on('value',s=>{ const v=s.val()||{}; Object.keys(v).forEach(k=>C[k]=v[k]); agendar(); });
+  db.ref('emprestados/perf').on('value',s=>{ PF=s.val()||{}; agendar(); });
+})();
+</script>
+</body>
+</html>

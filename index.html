@@ -1299,6 +1299,7 @@ function renderNav(){
     {id:'apresentacoes',label:'Apresentações',ic:'📑',t:'Apresentações: Plano de Ação (budget, mapas de investimento, fichas e controle), com busca dos atletas nas nossas bases e PDF'},
     {id:'raiox',label:'Raio X',ic:'🔬',t:'Raio X: elencos das Séries A e B (Transfermarkt + ogol, validados no Footlink), destaques no campograma e PDF'},
     {id:'elenco',label:'Elenco 2027',ic:'🧩',t:'Planejamento de Elenco 2027: quem fica, quem sai, quem chega e a escalação (dados do SofaScore)'},
+    {id:'emprestados',label:'Emprestados',ic:'🔁',t:'Monitoramento de Atletas Emprestados: jogos da semana, total da temporada e notas do SofaScore automáticos; o scout escreve a análise; PDF'},
     {id:'relatorio',label:'Player Report',ic:'📄',t:'Relatório Jogadores (mesmo conteúdo do site RANKING/relatorio-jogadores)'},
     {id:'sub20',label:'Sub-20',ic:'🌱',t:'Sub-20: Relatório de Transição dos atletas do Sub-20 (lista do Footlink + cadastro) e PDF'}];
   nav.innerHTML=`<div class="nv-top">
@@ -1458,8 +1459,24 @@ function elShow(on){
   else w.style.display='none';
 }
 window.addEventListener('resize',()=>{ if(currentView==='elenco') elShow(true); });
+/* Monitoramento de Atletas Emprestados (23/12/2026, pedido do Pedro) = página emprestados/ deste mesmo site, aberta aqui dentro. */
+function emShow(on){
+  let w=document.getElementById('emWrap');
+  if(on&&!w){
+    w=document.createElement('div'); w.id='emWrap';
+    w.innerHTML=`<iframe id="emFrame" src="emprestados/?v=${Date.now().toString(36)}" title="Emprestados" style="border:0;width:100%;height:100%;display:block;background:#2a2c31"></iframe>
+      <a href="emprestados/" target="_blank" rel="noopener" style="position:absolute;right:10px;bottom:8px;font-size:10px;color:#a9aebb;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:4px;text-decoration:none">abrir em nova aba ↗</a>`;
+    document.body.appendChild(w);
+  }
+  if(!w) return;
+  if(on){ const nav=document.querySelector('.nav'); const top=nav?nav.getBoundingClientRect().bottom:48; w.style.cssText=`position:fixed;left:0;right:0;bottom:0;top:${top}px;z-index:50;background:#2a2c31`; }
+  else w.style.display='none';
+}
+window.addEventListener('resize',()=>{ if(currentView==='emprestados') emShow(true); });
 function renderViews(preserveScroll){
   const views=document.getElementById('views');
+  emShow(currentView==='emprestados');
+  if(currentView==='emprestados'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(false); cpShow(false); rxShow(false); apShow(false); s2Show(false); cmShow(false); return; }
   if(currentView==='comparativo'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(false); cpShow(false); rxShow(false); apShow(false); s2Show(false); cmShow(true); return; }
   cmShow(false);
   if(currentView==='sub20'){ views.innerHTML=''; rjShow(false); mtShow(false); sgShow(false); elShow(false); loShow(false); cpShow(false); rxShow(false); apShow(false); s2Show(true); return; }
