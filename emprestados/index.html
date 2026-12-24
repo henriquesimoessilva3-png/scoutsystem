@@ -154,7 +154,12 @@ async function buscarJogador(pid){
   const p=(await sofa(`/player/${pid}`)).player||{};
   const ev=((await sofa(`/player/${pid}/events/last/0`)).events||[]).filter(e=>e.status?.type==='finished').sort((a,b)=>b.startTimestamp-a.startTimestamp);
   // liga principal = torneio com mais jogos dele entre os recentes (copa não entra se houver liga)
-  const tid=p.team?.id, doTime=ev.filter(e=>!tid||e.homeTeam?.id===tid||e.awayTeam?.id===tid);   // só jogos pelo clube atual (não pega a liga do Botafogo)
+  // clube onde ele está jogando: o time que aparece em mais jogos recentes dele (o SofaScore às vezes mantém o Botafogo no cadastro de quem está emprestado)
+  const freq={}; ev.slice(0,10).forEach(e=>[e.homeTeam,e.awayTeam].forEach(t=>{ if(t) (freq[t.id]=freq[t.id]||{n:0,t}).n++; }));
+  const top=Object.values(freq).sort((a,b)=>b.n-a.n)[0];
+  let time=p.team?{id:p.team.id,nome:p.team.name}:null;
+  if(top&&(!time||!freq[time.id]||freq[time.id].n<top.n)) time={id:top.t.id,nome:top.t.name};
+  const tid=time?.id, doTime=ev.filter(e=>!tid||e.homeTeam?.id===tid||e.awayTeam?.id===tid);   // só jogos pelo clube atual (não pega a liga do Botafogo)
   const cont={}; doTime.slice(0,15).forEach(e=>{ const u=e.tournament?.uniqueTournament; if(u) cont[u.id]=(cont[u.id]||{n:0,u}), cont[u.id].n++; });
   const liga=Object.values(cont).sort((a,b)=>b.n-a.n)[0]?.u||null;
   let temporada=null;
@@ -173,7 +178,7 @@ async function buscarJogador(pid){
       casaId:e.homeTeam?.id,foraId:e.awayTeam?.id,gc:e.homeScore?.current??'',gf:e.awayScore?.current??'',torneio:e.tournament?.uniqueTournament?.name||e.tournament?.name||'',
       min:s.minutesPlayed||0,gols:s.goals||0,ass:s.goalAssist||0,nota:s.rating||null,pos:POS[pos]||pos||''});
   }
-  return {nome:p.name,curto:p.shortName,time:p.team?{id:p.team.id,nome:p.team.name}:null,temporada,jogos,em:new Date().toISOString()};
+  return {nome:p.name,curto:p.shortName,time,temporada,jogos,em:new Date().toISOString()};
 }
 async function atualizarUm(pid){
   if(!EXT){ alert('Precisa da extensão BFR Relatório Jogadores neste Chrome.'); return; }
