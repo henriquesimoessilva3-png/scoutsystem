@@ -37,7 +37,7 @@ button,input,textarea{font:inherit}
 .pag-w{width:calc(100vw - 28px);max-width:1600px;overflow:hidden}
 /* página no tamanho do modelo (16:9), escalada para caber na largura */
 .pag{width:1920px;height:1080px;transform-origin:0 0;position:relative;background:#e9e9ea;
-  background-image:radial-gradient(ellipse at 20% 10%,#fff 0,rgba(255,255,255,0) 45%),radial-gradient(ellipse at 80% 70%,#fafafa 0,rgba(255,255,255,0) 50%),linear-gradient(160deg,#ececed,#d9dadc);
+  background:#ececec url(fundo.jpg) center/cover no-repeat;   /* fundo do Keynote do Pedro */
   font-family:Arial,Helvetica,sans-serif;color:#111;overflow:hidden}
 .cab{position:absolute;left:30px;top:22px;right:40px;display:flex;align-items:center;gap:14px}
 .cab img{width:72px;height:80px;object-fit:contain}
@@ -45,6 +45,11 @@ button,input,textarea{font:inherit}
 .cab .t2{font:800 25px/1 var(--cond)}
 .cab .per{font:600 25px var(--cond);margin-left:44px;align-self:flex-start;margin-top:22px}
 .cab .saf{margin-left:auto;font:800 46px var(--cond);letter-spacing:-.5px}.cab .saf small{font-weight:500;font-size:46px;margin-right:4px}
+.capa{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.capa .saf{position:absolute;top:44px;left:0;right:0;font:800 34px var(--cond)}.capa .saf small{font-weight:500;font-size:34px;margin-right:3px}
+.capa img{width:430px;height:470px;object-fit:contain;margin-top:30px}
+.capa .t1{font:800 118px/1 var(--cond);margin-top:26px}.capa .t2{font:800 52px/1 var(--cond);margin-top:4px}
+.capa .mes{font:italic 600 19px Arial;margin-top:64px;letter-spacing:.5px}
 .col-esq{position:absolute;left:58px;top:156px;width:398px;bottom:0;background:#050505}
 .bloco{position:absolute;left:58px;right:100px}
 .esq{position:absolute;left:0;top:0;width:398px;height:100%;color:#fff;padding:20px 14px 0 14px}
@@ -274,7 +279,8 @@ function render(){
   if(ativo) return;   // não redesenha enquanto alguém digita
   const pags=[]; for(let i=0;i<ids.length;i+=POR_PAG) pags.push(ids.slice(i,i+POR_PAG));
   const alt=272, gap=10, topo0=156;
-  $('paginas').innerHTML=pags.map(g=>`<div class="pag-w"><div class="pag">
+  const mes=new Date($('dFim').value+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase().replace(' DE ',' ');
+  $('paginas').innerHTML=`<div class="pag-w"><div class="pag capa"><div class="saf"><small>SAF</small>BOTAFOGO</div>${esc_?`<img src="${esc_}">`:''}<div class="t1">MONITORAMENTO</div><div class="t2">ATLETAS EMPRESTADOS</div><div class="mes">${mes}</div></div></div>`+pags.map(g=>`<div class="pag-w"><div class="pag">
     <div class="cab">${esc_?`<img src="${esc_}">`:''}<div><div class="t1">MONITORAMENTO</div><div class="t2">ATLETAS EMPRESTADOS</div></div><div class="per">${periodoTxt()}</div><div class="saf"><small>SAF</small>BOTAFOGO</div></div>
     <div class="col-esq"></div>
     ${g.map((pid,i)=>blocoJogador(pid,topo0+i*(alt+gap)+(i?0:0),alt)).join('')}
