@@ -264,6 +264,20 @@ async function semear(){
 const chavePer=()=>$('dIni').value+'_'+$('dFim').value;
 function salvarTxt(el){ const k=el.dataset.k; db.ref('emprestados/'+k).set(el.value.trim()||null); }
 function cresce(el){ el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
+/* trocar foto à mão (pedido do Pedro, 24/12): escolhe um arquivo; se o fundo for liso, recorta; vale para todos */
+function trocarFoto(pid){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; log('Preparando a foto…');
+    try{
+      const url=await new Promise((ok,er)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=er; r.readAsDataURL(f); });
+      const im=await new Promise((ok,er)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=er; i.src=url; });
+      const m=Math.min(1,500/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.round(im.width*m); cv.height=Math.round(im.height*m);
+      cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+      const base=cv.toDataURL('image/png'), rec=await recortarFundo(base).catch(()=>null), fim=rec||base;
+      FOTOS['emp_'+pid]=fim; await db.ref('planejador_fotos/emp_'+pid).set(fim); log(rec?'Foto trocada (fundo recortado) ✓':'Foto trocada ✓'); setTimeout(()=>log(''),2500); render();
+    }catch(e){ log('⚠ não consegui abrir a imagem'); } };
+  inp.click();
+}
 function editarJogo(pid,slot){
   const k=`emprestados/manual/${chave(pid)}/${chavePer()}/${slot}`, at=MAN[chave(pid)]?.[chavePer()]?.[slot];
   const v=prompt(`Jogo ${slot} digitado à mão (substitui o do SofaScore nesta linha). Separe por ponto e vírgula:\njogo ; posição ; minutos ; gols ; assistências\nEx.: Ceará 0x1 América ; MEI ; 89 ; 1 ; 0\nVazio = volta para o do SofaScore.`,
@@ -320,7 +334,7 @@ function blocoJogador(pid,topo,alt){
       <div class="perf" style="top:40px">${perf}</div>
       <div class="ctx" style="top:40px"><textarea class="ed" rows="4" data-k="lista/${chave(pid)}/contexto" placeholder="Contexto geral do empréstimo (titular? lesão? momento)…" oninput="cresce(this)" onchange="salvarTxt(this)">${esc(l.contexto||'')}</textarea>
         <div class="rec-t">Jogos recentes (Sofascore):</div><div class="rec">${grafico(c.jogos||[],t.id)}</div></div>
-      <div class="acoes naoimp"><button onclick="atualizarUm('${pid}')" title="Buscar de novo no SofaScore">↻</button><button onclick="mover('${pid}',-1)">▲</button><button onclick="mover('${pid}',1)">▼</button><button onclick="tirar('${pid}')" title="Tirar do monitoramento">✕</button></div>
+      <div class="acoes naoimp"><button onclick="atualizarUm('${pid}')" title="Buscar de novo no SofaScore">↻</button><button onclick="mover('${pid}',-1)">▲</button><button onclick="mover('${pid}',1)">▼</button><button onclick="trocarFoto('${pid}')" title="Trocar a foto do jogador (arquivo do computador)">📷</button><button onclick="tirar('${pid}')" title="Tirar do monitoramento">✕</button></div>
     </div></div>`;
 }
 function periodoTxt(){
