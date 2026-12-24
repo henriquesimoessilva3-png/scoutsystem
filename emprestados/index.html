@@ -50,17 +50,17 @@ button,input,textarea{font:inherit}
 .capa img{width:430px;height:470px;object-fit:contain;margin-top:30px}
 .capa .t1{font:800 118px/1 var(--cond);margin-top:26px}.capa .t2{font:800 52px/1 var(--cond);margin-top:4px}
 .capa .mes{font:italic 600 19px Arial;margin-top:64px;letter-spacing:.5px}
-.col-esq{position:absolute;left:58px;top:156px;width:398px;bottom:0;background:#050505}
+.col-esq{display:none}
 .bloco{position:absolute;left:58px;right:100px}
-.esq{position:absolute;left:0;top:0;width:398px;height:100%;color:#fff;padding:20px 14px 0 14px}
+.esq{position:absolute;left:0;top:0;width:398px;height:100%;color:#fff;padding:18px 18px 0 22px;background:#050505;border-radius:14px;overflow:hidden}
 .esq .nm{font:800 64px/0.9 var(--cond);letter-spacing:-.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .esq .cl{font:500 19px var(--cond);text-transform:uppercase;margin-top:3px;letter-spacing:.2px}
 .esq .fotos{position:relative;height:170px;margin-top:14px}
-.esq .fotos .fj{position:absolute;left:62px;top:0;width:150px;height:170px;object-fit:cover;object-position:top;border-radius:4px}
-.esq .fotos .ft{position:absolute;left:178px;top:12px;width:132px;height:150px;object-fit:contain}
-.esq .sep{position:absolute;left:32px;right:40px;bottom:0;border-bottom:2px solid #fff}
+.esq .fotos .fj{position:absolute;left:40px;top:0;width:160px;height:160px;object-fit:cover;object-position:top;border-radius:12px;background:#fff}
+.esq .fotos .ft{position:absolute;left:216px;top:14px;width:132px;height:132px;object-fit:contain}
+.esq .sep{display:none}
 .dir{position:absolute;left:414px;right:0;top:0;height:100%}
-.faixa{position:absolute;height:30px;white-space:nowrap;overflow:hidden;background:#050505;color:#fff;font:500 21px/30px var(--cond);padding-left:12px;text-transform:uppercase;letter-spacing:.3px}
+.faixa{position:absolute;height:30px;white-space:nowrap;overflow:hidden;background:#050505;border-radius:8px;color:#fff;font:500 21px/30px var(--cond);padding-left:12px;text-transform:uppercase;letter-spacing:.3px}
 .jogos{position:absolute;left:0;width:556px}
 .jg{position:relative;height:62px}
 .jg .lb{position:absolute;top:6px;font-size:12.5px}
@@ -78,7 +78,7 @@ textarea.ed,div.ed{width:100%;border:1px dashed transparent;background:transpare
 textarea.ed:hover,textarea.ed:focus{border-color:#9aa0ab;background:rgba(255,255,255,.55)}
 textarea.ed::placeholder{color:#8a8f9c;font-style:italic}
 .rec-t{font:700 14px Arial;margin:6px 0 4px}
-.rec{background:#fff;border:1px solid #d7d8dc;box-shadow:0 1px 3px rgba(0,0,0,.18);height:112px;position:relative}
+.rec{background:#fff;border:1px solid #d7d8dc;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.18);height:112px;position:relative}
 .acoes{position:absolute;right:-92px;top:4px;display:flex;flex-direction:column;gap:4px}
 .acoes button{border:1px solid #c9ccd4;background:#fff;border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer}
 .vazio{color:#9aa0ab;font-style:italic}
@@ -154,7 +154,8 @@ async function buscarJogador(pid){
   const p=(await sofa(`/player/${pid}`)).player||{};
   const ev=((await sofa(`/player/${pid}/events/last/0`)).events||[]).filter(e=>e.status?.type==='finished').sort((a,b)=>b.startTimestamp-a.startTimestamp);
   // liga principal = torneio com mais jogos dele entre os recentes (copa não entra se houver liga)
-  const cont={}; ev.slice(0,15).forEach(e=>{ const u=e.tournament?.uniqueTournament; if(u) cont[u.id]=(cont[u.id]||{n:0,u}), cont[u.id].n++; });
+  const tid=p.team?.id, doTime=ev.filter(e=>!tid||e.homeTeam?.id===tid||e.awayTeam?.id===tid);   // só jogos pelo clube atual (não pega a liga do Botafogo)
+  const cont={}; doTime.slice(0,15).forEach(e=>{ const u=e.tournament?.uniqueTournament; if(u) cont[u.id]=(cont[u.id]||{n:0,u}), cont[u.id].n++; });
   const liga=Object.values(cont).sort((a,b)=>b.n-a.n)[0]?.u||null;
   let temporada=null;
   if(liga){ try{
@@ -250,8 +251,9 @@ function blocoJogador(pid,topo,alt){
     return `<div class="jg"><span class="lb" style="left:15px">Jogo ${i+1}</span><span class="lb c pos">Posição</span><span class="lb c min">Min.</span><span class="lb c gol">Gols</span><span class="lb c ass">Assists</span>
       <span class="vl jogo">${j?esc(`${j.casa} ${j.gc}x${j.gf} ${j.fora}`):'-'}</span>
       <span class="vl c pos" ${j?`onclick="posMan('${pid}',${j.id},'${esc(pos)}')" title="Clique para corrigir a posição"`:''}>${j?esc(pos):'-'}</span><span class="vl c min">${j?j.min:'-'}</span><span class="vl c gol">${j?(j.gols||'-'):'-'}</span><span class="vl c ass">${j?(j.ass||'-'):'-'}</span></div>`; }).join('');
-  const perf=jogosTxt.map((j,i)=>j?`<textarea class="ed" rows="3" data-k="perf/${chave(pid)}/${j.id}" placeholder="Jogo ${i+1}: como atuou (posição, função, o que fez bem e mal)…" oninput="cresce(this)" onchange="salvarTxt(this)">${esc(PF[chave(pid)]?.[j.id]||'')}</textarea>`:'').join('<div style="height:10px"></div>')
-    ||`<textarea class="ed" rows="3" data-k="perf/${chave(pid)}/sem_${chavePer()}" placeholder="Sem jogos no período (ex.: lesionado, não relacionado)…" oninput="cresce(this)" onchange="salvarTxt(this)">${esc(PF[chave(pid)]?.['sem_'+chavePer()]||'')}</textarea>`;
+  // sempre 2 campos de texto: com jogo, o texto fica preso ao jogo; sem jogo, ao período (ex.: "Sem jogos no período. Lesionado")
+  const perf=jogosTxt.map((j,i)=>{ const k=j?String(j.id):`sem${i+1}_${chavePer()}`;
+    return `<textarea class="ed" rows="3" data-k="perf/${chave(pid)}/${k}" placeholder="${j?`Jogo ${i+1}: como atuou (posição, função, o que fez bem e mal)…`:(i?'':'Sem jogos no período (ex.: lesionado, não relacionado, de férias)…')}" oninput="cresce(this)" onchange="salvarTxt(this)">${esc(PF[chave(pid)]?.[k]||'')}</textarea>`; }).join('<div style="height:8px"></div>');
   const fj=fotoJog(pid), ft=fotoTime(t.id);
   return `<div class="bloco" style="top:${topo}px;height:${alt}px">
     <div class="esq">${(()=>{ const nm=(c.curto&&(l.nome||'').length>18?c.curto:l.nome)||''; return `<div class="nm" style="font-size:${Math.min(64,Math.floor(372/(Math.max(nm.length,1)*0.47)))}px">${esc(nm)}</div>`; })()}<div class="cl">${esc(t.nome||'')}</div>
