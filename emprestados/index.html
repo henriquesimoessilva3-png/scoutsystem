@@ -39,7 +39,7 @@ button,input,textarea{font:inherit}
 .pag{width:1920px;height:1080px;transform-origin:0 0;position:relative;background:#e9e9ea;
   background:#ececec url(fundo.jpg) center/cover no-repeat;   /* fundo do Keynote do Pedro */
   font-family:Arial,Helvetica,sans-serif;color:#111;overflow:hidden}
-.cab{position:absolute;left:30px;top:22px;right:40px;display:flex;align-items:center;gap:14px}
+.cab{position:absolute;left:30px;top:16px;right:40px;display:flex;align-items:center;gap:14px}
 .cab img{width:72px;height:80px;object-fit:contain}
 .cab .t1{font:800 54px/0.9 var(--cond);letter-spacing:.2px}
 .cab .t2{font:800 25px/1 var(--cond)}
@@ -55,9 +55,9 @@ button,input,textarea{font:inherit}
 .esq{position:absolute;left:0;top:0;width:398px;height:100%;color:#fff;padding:18px 18px 0 22px;background:#050505;border-radius:14px;overflow:hidden}
 .esq .nm{font:800 64px/0.9 var(--cond);letter-spacing:-.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .esq .cl{font:500 19px var(--cond);text-transform:uppercase;margin-top:3px;letter-spacing:.2px}
-.esq .fotos{position:relative;height:170px;margin-top:14px}
-.esq .fotos .fj{position:absolute;left:40px;top:0;width:160px;height:160px;object-fit:cover;object-position:top;border-radius:12px;background:#fff}
-.esq .fotos .ft{position:absolute;left:216px;top:14px;width:132px;height:132px;object-fit:contain}
+.esq .fotos{position:absolute;left:0;right:0;bottom:0;height:200px}
+.esq .fotos .fj{position:absolute;left:44px;bottom:0;width:200px;height:200px;object-fit:contain;object-position:bottom}
+.esq .fotos .ft{position:absolute;left:214px;bottom:24px;width:140px;height:150px;object-fit:contain}
 .esq .sep{display:none}
 .dir{position:absolute;left:414px;right:0;top:0;height:100%}
 .faixa{position:absolute;height:30px;white-space:nowrap;overflow:hidden;background:#050505;border-radius:8px;color:#fff;font:500 21px/30px var(--cond);padding-left:12px;text-transform:uppercase;letter-spacing:.3px}
@@ -68,17 +68,17 @@ button,input,textarea{font:inherit}
 .jg .jogo{left:15px;width:298px;overflow:hidden;border-bottom:1.5px solid #111;padding-bottom:2px}
 .jg .c{text-align:center;width:60px}
 .jg .pos{left:318px}.jg .min{left:374px}.jg .gol{left:430px}.jg .ass{left:488px}
-.jg .pos.vl{cursor:pointer}
+.jg .vl{cursor:pointer}
 .tot{position:absolute;left:0;width:556px;height:80px}
 .tot .lb{position:absolute;top:2px;font-size:12.5px;width:120px;text-align:center}
 .tot .vl{position:absolute;top:16px;font:800 56px/1 var(--cond);width:120px;text-align:center}
-.perf{position:absolute;left:592px;width:354px;font-size:12px;line-height:1.22;text-align:justify}
-.ctx{position:absolute;left:968px;width:362px;font-size:13px;line-height:1.25;text-align:justify}
+.perf{position:absolute;left:584px;width:330px;font-size:12px;line-height:1.22;text-align:justify}
+.ctx{position:absolute;left:936px;width:410px;font-size:13px;line-height:1.25;text-align:justify}
 textarea.ed,div.ed{width:100%;border:1px dashed transparent;background:transparent;resize:none;color:#111;font:inherit;line-height:inherit;text-align:inherit;padding:1px 2px;outline:none;overflow:hidden}
 textarea.ed:hover,textarea.ed:focus{border-color:#9aa0ab;background:rgba(255,255,255,.55)}
 textarea.ed::placeholder{color:#8a8f9c;font-style:italic}
 .rec-t{font:700 14px Arial;margin:6px 0 4px}
-.rec{background:#fff;border:1px solid #d7d8dc;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.18);height:112px;position:relative}
+.rec{background:#fff;border:1px solid #d7d8dc;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.18);height:150px;position:relative}
 .acoes{position:absolute;right:-92px;top:4px;display:flex;flex-direction:column;gap:4px}
 .acoes button{border:1px solid #c9ccd4;background:#fff;border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer}
 .vazio{color:#9aa0ab;font-style:italic}
@@ -113,7 +113,7 @@ const EXT_ZIP='../lista-observacao/extensao-bfr-relatorio-jogadores-1.5.1.zip';
 const BOTAFOGO=1958, POR_PAG=3, MAX_JOGOS=2;
 // lista inicial (report de outubro/2026): nome para a busca + clube atual para conferir que é o jogador certo
 const INICIAIS=[['Matías Segovia','América'],['Nathan Fernandes','Ludogorets'],['Artur','São Paulo'],['Jeffinho','Liaoning'],['Chris Ramos','Oviedo'],['Kayke','Kawasaki'],['Leo Linck','Estrela'],['Kauan Lindes','Athletic']];
-let db=null, EXT=false, L={}, C={}, PF={}, FOTOS={};
+let db=null, EXT=false, L={}, C={}, PF={}, MAN={}, FOTOS={};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const semAc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -144,7 +144,44 @@ function foto(k,url){
   if(db) db.ref('planejador_fotos/'+k).once('value').then(s=>{ const v=s.val(); if(v){ FOTOS[k]=v; agendar(); } else if(EXT) extPedido({tipo:'baixar',url,como:'bytes'}).then(r=>{ if(r.dataurl){ FOTOS[k]=r.dataurl; db.ref('planejador_fotos/'+k).set(r.dataurl); agendar(); } }).catch(()=>{}); });
   return '';
 }
-const fotoJog=id=>foto(String(id),`https://img.sofascore.com/api/v1/player/${id}/image`);
+/* foto do jogador sem o fundo branco (pedido do Pedro, 24/12): recorta a foto do SofaScore como na Lista de Observação e guarda pronta */
+function fotoJog(id){
+  const k='emp_'+id; if(FOTOS[k]!==undefined) return FOTOS[k]; FOTOS[k]='';
+  if(db) db.ref('planejador_fotos/'+k).once('value').then(async s=>{ const v=s.val(); if(v){ FOTOS[k]=v; agendar(); return; }
+    if(!EXT) return;
+    try{ const r=await extPedido({tipo:'baixar',url:`https://img.sofascore.com/api/v1/player/${id}/image`,como:'bytes'}); if(!r.dataurl) return;
+      const rec=await recortarFundo(r.dataurl).catch(()=>null); FOTOS[k]=rec||r.dataurl; db.ref('planejador_fotos/'+k).set(FOTOS[k]); agendar(); }catch(e){} });
+  return '';
+}
+async function recortarFundo(dataurl){
+  const im=await new Promise((ok,er)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>er(new Error('imagem inválida')); i.src=dataurl; });
+  const W=im.naturalWidth, H=im.naturalHeight; if(!W||!H) return null;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const cx=cv.getContext('2d'); cx.drawImage(im,0,0);
+  const d=cx.getImageData(0,0,W,H), px=d.data;
+  if([...Array(20)].some((_,k)=>px[((k*W/20|0))*4+3]<20)) return null;   // já tem transparência: não mexe
+  // cor do fundo = mediana da borda de cima e dos lados (a de baixo costuma ser a camisa)
+  const bord=[]; for(let x=0;x<W;x+=2) bord.push(0*W+x); for(let y=0;y<H*0.7;y+=2){ bord.push(y*W); bord.push(y*W+W-1); }
+  const med=c=>{ const v=bord.map(i=>px[i*4+c]).sort((a,b)=>a-b); return v[v.length>>1]; };
+  const bg=[med(0),med(1),med(2)];
+  const dist=i=>Math.hypot(px[i*4]-bg[0],px[i*4+1]-bg[1],px[i*4+2]-bg[2]);
+  if(bord.filter(i=>dist(i)<40).length<bord.length*0.6) return null;   // borda não é um fundo liso
+  const TOL=42, fora=new Uint8Array(W*H), fila=new Int32Array(W*H); let a=0,b=0;
+  const pos=i=>{ if(!fora[i]&&dist(i)<TOL){ fora[i]=1; fila[b++]=i; } };
+  for(let x=0;x<W;x++){ pos(x); pos((H-1)*W+x); } for(let y=0;y<H;y++){ pos(y*W); pos(y*W+W-1); }
+  while(a<b){ const i=fila[a++], x=i%W, y=(i/W)|0; if(x>0) pos(i-1); if(x<W-1) pos(i+1); if(y>0) pos(i-W); if(y<H-1) pos(i+W); }
+  let n=0; for(let i=0;i<W*H;i++) if(fora[i]){ px[i*4+3]=0; n++; }
+  if(n<W*H*0.08) return null;   // quase nada de fundo: melhor não arriscar
+  // contorno: pixel da pessoa encostado no fundo fica semitransparente conforme a cor se parece com o fundo
+  for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const i=y*W+x; if(fora[i]) continue;
+    if(fora[i-1]||fora[i+1]||fora[i-W]||fora[i+W]){ const t=Math.min(1,dist(i)/(TOL*2.2)); px[i*4+3]=Math.round(255*Math.max(.15,t)); } }
+  cx.putImageData(d,0,0);
+  let x0=W,y0=H,x1=0,y1=0; for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(px[(y*W+x)*4+3]>10){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1<=x0||y1<=y0) return null;
+  const out=document.createElement('canvas'); out.width=x1-x0+1; out.height=y1-y0+1;
+  out.getContext('2d').drawImage(cv,x0,y0,out.width,out.height,0,0,out.width,out.height);
+  return out.toDataURL('image/png');
+}
+
 const fotoTime=id=>id?foto('t'+id,`https://img.sofascore.com/api/v1/team/${id}/image`):'';
 let tAg=null; const agendar=()=>{ clearTimeout(tAg); tAg=setTimeout(render,150); };
 
@@ -227,35 +264,46 @@ async function semear(){
 const chavePer=()=>$('dIni').value+'_'+$('dFim').value;
 function salvarTxt(el){ const k=el.dataset.k; db.ref('emprestados/'+k).set(el.value.trim()||null); }
 function cresce(el){ el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
+function editarJogo(pid,slot){
+  const k=`emprestados/manual/${chave(pid)}/${chavePer()}/${slot}`, at=MAN[chave(pid)]?.[chavePer()]?.[slot];
+  const v=prompt(`Jogo ${slot} digitado à mão (substitui o do SofaScore nesta linha). Separe por ponto e vírgula:\njogo ; posição ; minutos ; gols ; assistências\nEx.: Ceará 0x1 América ; MEI ; 89 ; 1 ; 0\nVazio = volta para o do SofaScore.`,
+    at?[at.jogo,at.pos,at.min,at.gols,at.ass].join(' ; '):'');
+  if(v===null) return; if(!v.trim()){ db.ref(k).remove(); return; }
+  const [jogo,pos,min,gols,ass]=v.split(';').map(x=>x.trim());
+  db.ref(k).set({jogo:jogo||'-',pos:(pos||'').toUpperCase(),min:+min||0,gols:+gols||0,ass:+ass||0});
+}
 function posMan(pid,eid,atual){ const v=prompt('Posição no jogo (ex.: MEI, SA, ED, EE, VOL, ZAG, LD, LE, GOL, CA):',atual||''); if(v===null) return; db.ref(`emprestados/lista/${chave(pid)}/pos/${eid}`).set(v.trim().toUpperCase()||null); }
 
 /* ═══ desenho ═══ */
 const nota=n=>n>=8?'#1ab6c9':n>=7?'#1fbf3a':n>=6.5?'#e6c300':n>=6?'#f08c1e':'#e2393a';
 function grafico(jogos,meu){
   const J=jogos.filter(j=>j.min>0).slice(0,5).reverse(); if(!J.length) return '<div class="vazio" style="padding:50px 0;text-align:center">sem jogos recentes</div>';
-  const W=486,H=140,x=i=>J.length===1?W/2:40+i*(W-90)/(J.length-1), y=n=>n?118-(Math.max(5.5,Math.min(9,n))-5.5)/3.5*62:118;
+  const W=410,H=150,x=i=>J.length===1?W/2:36+i*(W-84)/(J.length-1), y=n=>n?132-(Math.max(5.5,Math.min(9,n))-5.5)/3.5*66:132;
   const pts=J.map((j,i)=>`${x(i)},${y(j.nota)}`).join(' ');
   const corL=nota(J.reduce((a,j)=>a+(j.nota||0),0)/J.length);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">
     <polyline points="${pts}" fill="none" stroke="${corL}" stroke-width="2"/>
-    <rect x="${W-14}" y="34" width="4" height="96" fill="url(#gr)"/><defs><linearGradient id="gr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e2393a"/><stop offset=".35" stop-color="#f08c1e"/><stop offset=".55" stop-color="#e6c300"/><stop offset=".75" stop-color="#1fbf3a"/><stop offset="1" stop-color="#1ab6c9"/></linearGradient></defs>
+    <rect x="${W-12}" y="56" width="5" height="86" fill="url(#gr)"/><defs><linearGradient id="gr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e2393a"/><stop offset=".35" stop-color="#f08c1e"/><stop offset=".55" stop-color="#e6c300"/><stop offset=".75" stop-color="#1fbf3a"/><stop offset="1" stop-color="#1ab6c9"/></linearGradient></defs>
     ${J.map((j,i)=>{ const adv=j.casaId===meu?j.foraId:j.casaId, img=fotoTime(adv), d=new Date(j.ts*1000);
-      return `<text x="${x(i)}" y="16" font-size="11" fill="#9aa0ab" text-anchor="middle">${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','')}</text>
-      ${img?`<image href="${img}" x="${x(i)-10}" y="24" width="20" height="20"/>`:''}
-      ${j.nota?`<rect x="${x(i)-15}" y="${y(j.nota)-11}" width="30" height="22" rx="2" fill="${nota(j.nota)}"/><text x="${x(i)}" y="${y(j.nota)+5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${j.nota.toFixed(1)}</text>`:''}`; }).join('')}
+      return `<text x="${x(i)}" y="16" font-size="12" fill="#8a8f9c" text-anchor="middle">${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','')}</text>
+      ${img?`<image href="${img}" x="${x(i)-13}" y="23" width="26" height="26"/>`:''}
+      ${j.nota?`<rect x="${x(i)-18}" y="${y(j.nota)-13}" width="36" height="26" rx="3" fill="${nota(j.nota)}"/><text x="${x(i)}" y="${y(j.nota)+6}" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">${j.nota.toFixed(1)}</text>`:''}`; }).join('')}
   </svg>`;
 }
 function blocoJogador(pid,topo,alt){
   const l=L[pid]||{}, c=C[pid]||{}, t=c.time||{}, ini=$('dIni').value, fim=$('dFim').value;
   const naSemana=(c.jogos||[]).filter(j=>{ const d=dia(new Date(j.ts*1000)); return d>=ini&&d<=fim&&j.min>0; }).sort((a,b)=>a.ts-b.ts);
   const jogosTxt=naSemana.slice(0,MAX_JOGOS); while(jogosTxt.length<MAX_JOGOS) jogosTxt.push(null);
+  // jogo digitado à mão (pedido do Pedro): substitui o do SofaScore naquela linha
+  const man=MAN[chave(pid)]?.[chavePer()]||{};
+  for(let i=0;i<MAX_JOGOS;i++) if(man[i+1]) jogosTxt[i]={...man[i+1],manual:true,id:`m${i+1}_${chavePer()}`};
   const tp=c.temporada||{}, v=n=>n===null||n===undefined?'—':(n===0?'-':n);
   const fx=(top,txt,left,w)=>`<div class="faixa" style="top:${top}px;left:${left}px;width:${w}px">${txt}</div>`;
   const hJ=62, topT=30+MAX_JOGOS*hJ+6;
-  const linhas=jogosTxt.map((j,i)=>{ const pos=j?(l.pos?.[j.id]||j.pos||'-'):'';
+  const linhas=jogosTxt.map((j,i)=>{ const pos=j?(j.manual?(j.pos||'-'):(l.pos?.[j.id]||j.pos||'-')):'';
     return `<div class="jg"><span class="lb" style="left:15px">Jogo ${i+1}</span><span class="lb c pos">Posição</span><span class="lb c min">Min.</span><span class="lb c gol">Gols</span><span class="lb c ass">Assists</span>
-      <span class="vl jogo">${j?esc(`${j.casa} ${j.gc}x${j.gf} ${j.fora}`):'-'}</span>
-      <span class="vl c pos" ${j?`onclick="posMan('${pid}',${j.id},'${esc(pos)}')" title="Clique para corrigir a posição"`:''}>${j?esc(pos):'-'}</span><span class="vl c min">${j?j.min:'-'}</span><span class="vl c gol">${j?(j.gols||'-'):'-'}</span><span class="vl c ass">${j?(j.ass||'-'):'-'}</span></div>`; }).join('');
+      <span class="vl jogo" onclick="editarJogo('${pid}',${i+1})" title="Clique para digitar ou corrigir este jogo">${j?esc(j.manual?j.jogo:`${j.casa} ${j.gc}x${j.gf} ${j.fora}`):'-'}${j&&j.manual?' ✎':''}</span>
+      <span class="vl c pos" ${j&&!j.manual?`onclick="posMan('${pid}',${j.id},'${esc(pos)}')" title="Clique para corrigir a posição"`:`onclick="editarJogo('${pid}',${i+1})"`}>${j?esc(pos):'-'}</span><span class="vl c min" onclick="editarJogo('${pid}',${i+1})">${j?(j.min||'-'):'-'}</span><span class="vl c gol" onclick="editarJogo('${pid}',${i+1})">${j?(+j.gols||'-'):'-'}</span><span class="vl c ass" onclick="editarJogo('${pid}',${i+1})">${j?(+j.ass||'-'):'-'}</span></div>`; }).join('');
   // sempre 2 campos de texto: com jogo, o texto fica preso ao jogo; sem jogo, ao período (ex.: "Sem jogos no período. Lesionado")
   const perf=jogosTxt.map((j,i)=>{ const k=j?String(j.id):`sem${i+1}_${chavePer()}`;
     return `<textarea class="ed" rows="3" data-k="perf/${chave(pid)}/${k}" placeholder="${j?`Jogo ${i+1}: como atuou (posição, função, o que fez bem e mal)…`:(i?'':'Sem jogos no período (ex.: lesionado, não relacionado, de férias)…')}" oninput="cresce(this)" onchange="salvarTxt(this)">${esc(PF[chave(pid)]?.[k]||'')}</textarea>`; }).join('<div style="height:8px"></div>');
@@ -264,7 +312,7 @@ function blocoJogador(pid,topo,alt){
     <div class="esq">${(()=>{ const nm=(c.curto&&(l.nome||'').length>18?c.curto:l.nome)||''; return `<div class="nm" style="font-size:${Math.min(64,Math.floor(372/(Math.max(nm.length,1)*0.47)))}px">${esc(nm)}</div>`; })()}<div class="cl">${esc(t.nome||'')}</div>
       <div class="fotos">${fj?`<img class="fj" src="${fj}">`:''}${ft?`<img class="ft" src="${ft}">`:''}</div><div class="sep"></div></div>
     <div class="dir">
-      ${fx(0,'Jogos da semana',0,1348)}<div class="faixa" style="top:0;left:592px;background:none;padding:0;width:354px;text-align:center">Performance nos jogos</div><div class="faixa" style="top:0;left:968px;background:none;padding:0;width:362px;text-align:center">Contexto geral do empréstimo</div>
+      ${fx(0,'Jogos da semana',0,1348)}<div class="faixa" style="top:0;left:584px;background:none;padding:0;width:330px;text-align:center">Performance nos jogos</div><div class="faixa" style="top:0;left:936px;background:none;padding:0;width:410px;text-align:center">Contexto geral do empréstimo</div>
       <div class="jogos" style="top:30px">${linhas}</div>
       ${fx(topT,'Total'+(tp.liga?` <span style="font-size:15px;opacity:.75;text-transform:none">· ${esc(tp.liga)}${tp.ano?' '+esc(tp.ano):''}</span>`:''),0,556)}
       <div class="tot" style="top:${topT+30}px"><span class="lb" style="left:50px">Jogos</span><span class="lb" style="left:160px">Minutos</span><span class="lb" style="left:330px">GOLS</span><span class="lb" style="left:430px">ASSIST.</span>
@@ -285,7 +333,7 @@ function render(){
   const ativo=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null;
   if(ativo) return;   // não redesenha enquanto alguém digita
   const pags=[]; for(let i=0;i<ids.length;i+=POR_PAG) pags.push(ids.slice(i,i+POR_PAG));
-  const alt=272, gap=10, topo0=156;
+  const alt=298, gap=10, topo0=142;
   const mes=new Date($('dFim').value+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase().replace(' DE ',' ');
   $('paginas').innerHTML=`<div class="pag-w"><div class="pag capa"><div class="saf"><small>SAF</small>BOTAFOGO</div>${esc_?`<img src="${esc_}">`:''}<div class="t1">MONITORAMENTO</div><div class="t2">ATLETAS EMPRESTADOS</div><div class="mes">${mes}</div></div></div>`+pags.map(g=>`<div class="pag-w"><div class="pag">
     <div class="cab">${esc_?`<img src="${esc_}">`:''}<div><div class="t1">MONITORAMENTO</div><div class="t2">ATLETAS EMPRESTADOS</div></div><div class="per">${periodoTxt()}</div><div class="saf"><small>SAF</small>BOTAFOGO</div></div>
@@ -309,6 +357,7 @@ function imprimir(){ document.activeElement?.blur(); setTimeout(()=>window.print
   db.ref('emprestados/lista').on('value',s=>{ L=s.val()||{}; if(primeira){ primeira=false; if(!Object.keys(L).length) semear(); } agendar(); });
   db.ref('emprestados/cache').on('value',s=>{ const v=s.val()||{}; Object.keys(v).forEach(k=>C[k]=v[k]); agendar(); });
   db.ref('emprestados/perf').on('value',s=>{ PF=s.val()||{}; agendar(); });
+  db.ref('emprestados/manual').on('value',s=>{ MAN=s.val()||{}; agendar(); });
 })();
 </script>
 </body>
