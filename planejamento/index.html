@@ -412,7 +412,7 @@ async function aplicarWyscout(lista){
 }
 /* ═══ visões salvas (26/10): o cenário inteiro (fica/sai, chegadas, posições, vagas e escalação) guardado com um nome,
    para comparar alternativas e voltar a qualquer uma. Ficam em planejador_visoes/<clube>/<id>, para a equipe toda. ═══ */
-const CAMPOS_VISAO=['elenco','vagas','esquema','escalacao','campoSai','campoTalvez','campoContrato','mostraRes'];
+const CAMPOS_VISAO=['elenco','vagas','esquema','escalacao','campoSai','campoTalvez','campoChega','campoPalvo','campoContrato','mostraRes'];
 async function janelaVisoes(){
   if(!db){ alert('Sem conexão com o banco.'); return; }
   const v=(await db.ref('planejador_visoes/'+TIME.id).once('value')).val()||{};
@@ -930,7 +930,8 @@ function telaCampograma(){
   const mostraSai=P.campoSai!==false;
   const mostraCt=P.campoContrato===true;
   const mostraTalvez=P.campoTalvez!==false;
-  const js=jogadores().filter(j=>(mostraSai||status(j)!=='sai')&&(mostraTalvez||status(j)!=='talvez'));
+  const mostraChega=P.campoChega!==false, mostraPalvo=P.campoPalvo!==false;
+  const js=jogadores().filter(j=>{ const s=status(j); return (mostraSai||s!=='sai')&&(mostraTalvez||s!=='talvez')&&(mostraChega||s!=='chega')&&(mostraPalvo||s!=='palvo'); });
   const por={}; ZONAS.forEach(([z])=>por[z]=[]);
   js.forEach(j=>por[zonaDe(j)].push(j));
   const H=Math.max(480,innerHeight-120-(VISAO?31:0)), fotoPx=pc=>Math.max(30,Math.min(54,Math.round(pc/100*H-32)));
@@ -989,6 +990,8 @@ function telaCampograma(){
   const c=contagem(), esc_=fotoTime(TIME?.id);
   document.getElementById('barraExtra').innerHTML=`<label class="chk" style="margin:0"><input type="checkbox" ${mostraSai?'checked':''} onchange="gravar('campoSai',this.checked)"> Quem sai</label>
       <label class="chk" style="margin:0" title="Mostra quem é possível saída (amarelo)"><input type="checkbox" ${mostraTalvez?'checked':''} onchange="gravar('campoTalvez',this.checked)"> Possível saída</label>
+      <label class="chk" style="margin:0" title="Mostra as contratações fechadas (azul)"><input type="checkbox" ${mostraChega?'checked':''} onchange="gravar('campoChega',this.checked)"> Contratações</label>
+      <label class="chk" style="margin:0" title="Mostra os possíveis alvos (rosa)"><input type="checkbox" ${mostraPalvo?'checked':''} onchange="gravar('campoPalvo',this.checked)"> Possíveis alvos</label>
       <label class="chk" style="margin:0" title="Mostra o término do contrato embaixo do nome"><input type="checkbox" ${mostraCt?'checked':''} onchange="gravar('campoContrato',this.checked)"> Contrato</label>
       <label class="chk" style="margin:0" title="Mostra o salário total mensal (clique no jogador → Salário, ou planilha em 💰 Folha)"><input type="checkbox" ${P.campoSalario===true?'checked':''} onchange="gravar('campoSalario',this.checked)"> Salário</label>${chipFolha()}
       <span class="cg-leg"><i class="fica"></i>Fica <i class="talvez"></i>Possível saída <i class="palvo"></i>Possível alvo <i class="sai"></i>Sai <i class="chega"></i>Chega <i class="def"></i>A definir <i class="vc"></i>Contratação <i class="vb"></i>Base</span>
