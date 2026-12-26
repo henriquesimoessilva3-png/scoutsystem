@@ -1053,7 +1053,7 @@ function initFirebase(){
         });
         refreshIndView();
       });
-      db.ref('ind_jog').on('value',snap=>{ IND_JOG=snap.val()||{}; try{localStorage.setItem('ind_jog',JSON.stringify(IND_JOG));}catch(e){} refreshIndView(); });
+      db.ref('ind_jog').on('value',snap=>{ IND_JOG=indLimparNomes(snap.val()||{}); try{localStorage.setItem('ind_jog',JSON.stringify(IND_JOG));}catch(e){} refreshIndView(); });
       if(!window.__sofaRotinaIniciada){ window.__sofaRotinaIniciada=true; setTimeout(()=>{ try{ sofaRotinaSemanal(); }catch(e){} },20000); }
       db.ref('ind_tre').on('value',snap=>{ IND_TRE=snap.val()||{}; try{localStorage.setItem('ind_tre',JSON.stringify(IND_TRE));}catch(e){} refreshIndView(); });
       db.ref('deb_jog').on('value',snap=>{ DEB_JOG=snap.val()||{}; try{localStorage.setItem('deb_jog',JSON.stringify(DEB_JOG));}catch(e){} if(currentView==='debatidos'){ if(debEditandoInline()) window._debPendRender=true; else renderViews(); } });
@@ -1133,7 +1133,7 @@ function pruneDeleted(){
 }
 function loadDataLocal(){
   try{ const qs=localStorage.getItem('qts'); if(qs) QTS=JSON.parse(qs); }catch(e){}
-  try{ const j=localStorage.getItem('ind_jog'); if(j) IND_JOG=JSON.parse(j); }catch(e){}
+  try{ const j=localStorage.getItem('ind_jog'); if(j) IND_JOG=indLimparNomes(JSON.parse(j)); }catch(e){}
   try{ const t=localStorage.getItem('ind_tre'); if(t) IND_TRE=JSON.parse(t); }catch(e){}
   try{ const d=localStorage.getItem('deb_jog'); if(d) DEB_JOG=JSON.parse(d); }catch(e){}
   try{ const dl=localStorage.getItem('scout_deleted_2026'); if(dl) DELETED=JSON.parse(dl); }catch(e){}
@@ -2200,7 +2200,7 @@ function ffls(lbl,id,options,val){
 
 function submitIndForm(type){
   if(type==='jog'){
-    const nome=gvi('iNome');
+    const nome=nomeIndLimpo(gvi('iNome'),gvi('iClube'));
     if(!nome){alert('Informe o nome do atleta.');return;}
     const prevRec=editingIndId?(IND_JOG[editingIndId]||{}):{};
     const data={
@@ -3478,7 +3478,17 @@ function indDataObj(r){
 }
 
 /* ── chave do atleta (para achar indicações anteriores) ── */
-function indPlayerKey(r){ return slugInd(r.nome); }
+// tira do nome o clube colado (ex.: "LUCAS BLONDEL - HURACÁN", "Fulano (Tigre)") quando bate com o clube do registro,
+// para o atleta casar com as indicações anteriores (pedido do Brunno, 26/12). O original fica em r.nomeOriginal.
+function nomeIndLimpo(nome,clube){
+  const n=String(nome||'').trim(), m=n.match(/^(.+?)\s*(?:[-–—|\/]\s*|\(\s*)([^()\-–—|\/]+?)\s*\)?$/);
+  if(!m) return n;
+  const suf=slugInd(m[2]).replace(/_?(arg|bra|uru|par|chi|col|per|ecu|bol|ven|mex|por|esp)$/,''), cl=slugInd(String(clube||'').replace(/\([^)]*\)/g,''));
+  if(suf.length<3||!cl) return n;
+  return (cl.includes(suf)||suf.includes(cl)) ? m[1].trim() : n;
+}
+function indLimparNomes(o){ Object.values(o||{}).forEach(r=>{ if(!r||!r.nome) return; const l=nomeIndLimpo(r.nome,r.clube); if(l!==r.nome){ r.nomeOriginal=r.nome; r.nome=l; } }); return o; }
+function indPlayerKey(r){ return slugInd(nomeIndLimpo(r.nome,r.clube)); }
 let IND_IDX=null, IND_IDX_SRC=null;
 // refeito só quando os dados mudam (o Firebase troca o objeto IND_JOG; salvar/excluir chamam indInvalidateIdx)
 function indIndex(){
