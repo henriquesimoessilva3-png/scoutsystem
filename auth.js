@@ -7,7 +7,7 @@
    Quem protege de verdade são as regras do Realtime Database (só lê/grava e-mail liberado). */
 (function(){
   if(!window.firebase||!firebase.auth||!firebase.auth.Auth) return;
-  const ADMIN=['henrique.simoes@safbfr.com.br','henriquesimoessilva3@gmail.com'];
+  const ADMIN=['henrique.simoes@safbfr.com.br','henriquesimoessilva3@gmail.com','yuri.ribeiro@safbfr.com.br','victor.miranda@safbfr.com.br'];
   const chave=e=>String(e||'').trim().toLowerCase().replace(/\./g,',');
   const topo=window.top===window;
   // o localStorage do github.io é dividido entre todos os sites do Henrique e pode estar cheio: cai no cookie
